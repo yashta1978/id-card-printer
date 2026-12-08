@@ -99,7 +99,7 @@ $('#go').onclick=async()=>{
     const parts=[tpl.slice(0,at)];
     for(const [k] of FILES)parts.push(`<script type="application/octet-stream" id="emb-${k}">`,await b64(got[k]),'<\/script>\n');
     parts.push(tpl.slice(at+'<!--EMBED-->'.length));
-    result=new File(parts,'wene-editor-v9-pc.html',{type:'text/html'});
+    result=new File(parts,'wene-editor-v10-pc.html',{type:'text/html'});
     w.textContent=(ok?'✔ ':'⚠ ')+L('فایل ئامادەیە','الملف جاهز','the file is ready')+` — ${(result.size/1e6).toFixed(0)} MB`;
     const a=$('#save');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(result);a.download=result.name;a.hidden=false;
     $('#share').hidden=!(navigator.canShare&&navigator.canShare({files:[result]}));
