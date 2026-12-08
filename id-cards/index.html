@@ -65,9 +65,127 @@ input[type=number],select{font:inherit;padding:7px 10px;border:1px solid #d0d5dd
 </style>
 </head>
 <body>
+<script>
+/* ===== languages: the page is written in Badini; Arabic and English are laid over what is on screen.
+   Saved data, typed text and everything that gets printed are never changed. ===== */
+(function(){
+const KEY='tools-lang',DICT=[["چاپکرنا ناسنامان — v3", "طباعة الهويات — v3", "ID card printing — v3"], ["⌂ لاپەڕێ سەرەکی", "⌂ الصفحة الرئيسية", "⌂ Main page"], ["چاپکرنا ناسنامان", "طباعة الهويات", "ID card printing"], ["ڕووێ پێشی ل لاپەڕەکێ و ڕووێ پاشی ل پشتا وێ، ب مەزناهیا ڕاستەقینە (85.6×54 ملم) ل سەر A4", "الوجه في صفحة والظهر خلفها، بالقياس الحقيقي (85.6×54 ملم) على A4", "Fronts on one page, backs behind it, at real size (85.6×54 mm) on A4"], ["🔒 وێنەیێن تە ل سەر ئامیرێ تە دمینن، چ ناهێنە بارکرن و نەهێنە پاراستن", "🔒 صورك تبقى على جهازك، لا تُرفع ولا تُحفظ", "🔒 Your photos stay on your device: nothing is uploaded or saved"], ["وێنەکان زێدە بکە", "أضف الصور", "Add the photos"], ["+ وێنەیێن ناسنامان هەلبژێرە", "+ اختر صور الهويات", "+ Choose ID card photos"], ["هەتا 8 وێنە ب جارەکێ: هەر 2 وێنە یەک ناسنامەنە (پێشی و پاشی). ئەپ ب دەمێ وێنەگرتنێ ڕیز دکەت و پێشی ژ پاشی جودا دکەت. ئەگەر چ نەکر، دگەل ڕیزبەندیا هەلبژارتنێ دهێت. یان ل سەر هەر چوارگۆشەکێ ل خوارێ بکلیک بکە", "حتى 8 صور دفعة واحدة: كل صورتين هوية واحدة (وجه وظهر). يرتبها التطبيق حسب وقت التصوير ويفصل الوجه عن الظهر، وإن تعذر فحسب ترتيب الاختيار. أو اضغط على أي مربع في الأسفل", "Up to 8 photos at once: every 2 photos are one card (front and back). They are ordered by capture time and fronts are told from backs; otherwise your selection order is used. Or tap any box below"], ["قصکرنا ئۆتۆماتیک یا ناسنامێ ل دەمێ زێدەکرنێ", "قص الهوية تلقائياً عند الإضافة", "Auto-crop the card when adding"], ["ڕیزکرن ب دەمێ وێنەگرتنێ و دیتنا پێشی/پاشی ئۆتۆماتیک", "الترتيب بوقت التصوير وكشف الوجه/الظهر تلقائياً", "Order by capture time and detect front/back"], ["پاقژکرنا هەمیان", "مسح الكل", "Clear all"], ["پێشدیتن", "المعاينة", "Preview"], ["لاپەڕێ 1 — ڕووێ پێشی", "الصفحة 1 — الوجه", "Page 1 — fronts"], ["لاپەڕێ 2 — ڕووێ پاشی (جهێ وان ئاوەژووکریە بۆ ڕێککەفتنێ)", "الصفحة 2 — الظهر (مواقعها معكوسة لتتطابق)", "Page 2 — backs (mirrored so they line up)"], ["چاپ", "الطباعة", "Print"], ["⬇ دابەزاندنا PDF", "⬇ تنزيل PDF", "⬇ Download PDF"], ["🖨 ڤەکرن بۆ چاپێ", "🖨 فتح للطباعة", "🖨 Open to print"], ["ل دەمێ چاپێ:", "عند الطباعة:", "When printing:"], ["چاپکرنا ل سەر 2 ڕووان هەلبژێرە، و", "اختر الطباعة على الوجهين، و", "choose two-sided printing, and"], ["(ڤەگێڕان ل لایێ درێژ). مەزناهیێ بکە", "(القلب على الحافة الطويلة). اجعل الحجم", "(flip on long edge). Set the scale to"], ["، نەک Fit to page، ژبەر کو ناسنامە ب مەزناهیا ڕاستەقینە بنە.", "وليس Fit to page، لتكون الهويات بالقياس الحقيقي.", "not Fit to page, so the cards come out at real size."], ["خیارێن پێشکەفتی", "خيارات متقدمة", "Advanced options"], ["ڤالاهی د ناڤبەرا ناسنامان دا (ملم)", "المسافة بين الهويات (ملم)", "Gap between cards (mm)"], ["جهێ ناسنامان ل لاپەڕێ", "موضع الهويات في الصفحة", "Card position on the page"], ["ل ناڤەڕاستێ", "في الوسط", "Centred"], ["ل سەرێ", "في الأعلى", "At the top"], ["دووری ژ سەرێ لاپەڕێ (ملم)", "البعد عن أعلى الصفحة (ملم)", "Distance from top (mm)"], ["شێوازێ چاپکرنا ل سەر 2 ڕووان", "طريقة الطباعة على الوجهين", "Two-sided method"], ["ڤەگێڕان ل لایێ درێژ (ستاندارد)", "القلب على الحافة الطويلة (القياسي)", "Flip on long edge (standard)"], ["ڤەگێڕان ل لایێ کورت", "القلب على الحافة القصيرة", "Flip on short edge"], ["جهگۆڕینا ڕووێ پاشی بەرەڤ ڕاستێ (+) یان چەپێ (−) (ملم)", "إزاحة الظهر نحو اليمين (+) أو اليسار (−) (ملم)", "Shift backs right (+) or left (−) (mm)"], ["جهگۆڕینا ڕووێ پاشی بەرەڤ خوارێ (+) یان سەرێ (−) (ملم)", "إزاحة الظهر نحو الأسفل (+) أو الأعلى (−) (ملم)", "Shift backs down (+) or up (−) (mm)"], ["نیشانێن بڕینێ (ل لاپەڕێ 1)", "علامات القص (في الصفحة 1)", "Cut marks (page 1)"], ["کەنارەکێ تەنک ل دۆر ناسنامان", "إطار رفيع حول الهويات", "Thin outline around cards"], ["مەعایرەکرنا چاپگەری (جارەکێ)", "معايرة الطابعة (مرة واحدة)", "Printer calibration (once)"], ["— ئەڤ ڕێکخستنێن ل سەرێ ل سەر ئەڤ ئامیرێ دهێنە پاراستن.", "— الإعدادات أعلاه تُحفظ على هذا الجهاز.", "— the settings above are saved on this device."], ["لاپەڕا مەعایرەکرنێ ب هەمان شێوازێ چاپا 2 ڕووان بچاپکە.", "اطبع صفحة المعايرة بنفس طريقة الطباعة على الوجهين.", "Print the calibration page with the same two-sided settings."], ["لاپەڕێ بەرامبەری ڕووناهیێ بگرە و ل ڕووێ پاشی بنێرە.", "ضع الورقة أمام الضوء وانظر من جهة الظهر.", "Hold the sheet to the light and look at the back."], ["ببینە صلیبا ڕووێ پێشی (ل ڕووناهیێ دیار دبیت) ل سەر کام ژمارا ڕێزکێ دکەڤیت.", "انظر على أي رقم من المسطرة يقع صليب الوجه (يظهر مع الضوء).", "See which ruler number the front cross falls on (visible against the light)."], ["ژمارا ئاسۆیی (ڕاست +) و ستوونی (خوار +) د خانەیێن «جهگۆڕین» ل سەرێ بنڤیسە. ئەگەر 0 بوو، چاپگەرێ تە ڕێککەفتیە.", "اكتب الرقم الأفقي (يمين +) والعمودي (أسفل +) في خانتي «الإزاحة» أعلاه. إن كان 0 فطابعتك مضبوطة.", "Enter the horizontal (right +) and vertical (down +) numbers in the shift fields above. If both are 0 your printer is aligned."], ["چاپکرنا لاپەڕا مەعایرەکرنێ (PDF)", "طباعة صفحة المعايرة (PDF)", "Print calibration page (PDF)"], ["بڕینا وێنەی", "قص الصورة", "Crop photo"], ["وێنەی ب دەست بکێشە بۆ جهگۆڕینێ، و ب سلایدەری یان دوو پەنجان زووم بکە. ناسنامە دڤێت چوارچێوەیێ پڕ بکەت.", "اسحب الصورة لتحريكها، وكبّر بالمنزلق أو بإصبعين. يجب أن تملأ الهوية الإطار.", "Drag to move; zoom with the slider or two fingers. The card should fill the frame."], ["زووم", "التكبير", "Zoom"], ["ڕاستکرنا لارییێ", "تعديل الميلان", "Straighten tilt"], ["ڕووناهی", "الإضاءة", "Brightness"], ["جیاوازی", "التباين", "Contrast"], ["قصکرنا ئۆتۆماتیک", "قص تلقائي", "Auto crop"], ["پڕکرنا چوارچێوەی", "ملء الإطار", "Fill frame"], ["هەمی وێنە", "كل الصورة", "Whole photo"], ["ڤەگەڕاندن", "استرجاع", "Reset"], ["هەلوەشاندن", "إلغاء", "Cancel"], ["تمام", "تم", "Done"], ["ئەڤ فایلە وێنە نینە", "هذا الملف ليس صورة", "This file is not an image"], ["ئەڤ وێنە نەهاتە خواندن", "تعذر قراءة هذه الصورة", "Could not read this photo"], ["ڕووێ پاشی", "الظهر", "Back"], ["ڕووێ پێشی", "الوجه", "Front"], ["+ وێنەکی زێدە بکە", "+ أضف صورة", "+ Add a photo"], ["نەشیام ڕێکێن ناسنامێ بدۆزم؛ ب دەست ڕێک بێخە", "لم أجد حواف الهوية؛ عدّلها بيدك", "Card edges not found; adjust by hand"], ["هەمی جه پڕ بوون، هندەک وێنە هاتنە فەرامۆشکرن", "كل الخانات ممتلئة، أُهملت بعض الصور", "All slots are full; some photos were skipped"], ["— پێدڤی ب ڕێکخستنا ب دەست: {}", "— تحتاج ضبطاً يدوياً: {}", "— need manual adjustment: {}"], ["— ب دەمێ وێنەگرتنێ هاتنە ڕیزکرن", "— رُتبت حسب وقت التصوير", "— ordered by capture time"], ["— پێشی/پاشی هاتە ڤەگۆڕین: {}", "— تم تبديل الوجه/الظهر: {}", "— front/back swapped: {}"], ["هاتنە زێدەکرن: {} — ئۆتۆماتیک: {}{}{}{}", "أُضيفت: {} — تلقائياً: {}{}{}{}", "Added: {} — automatic: {}{}{}{}"], ["هەمی وێنە بهێنە ژێبرن؟", "حذف كل الصور؟", "Delete all photos?"], ["دروستکرنا PDF ...", "جارٍ إنشاء PDF ...", "Creating PDF ..."], ["PDF ئامادەیە ✓", "PDF جاهز ✓", "PDF ready ✓"], ["سەرەتا وێنەکان زێدە بکە", "أضف الصور أولاً", "Add photos first"], ["خەلەتیەک چێبوو:", "حدث خطأ:", "An error occurred:"], ["⇄ ڤەگۆڕینا پێشی و پاشی", "⇄ تبديل الوجه والظهر", "⇄ Swap front and back"], ["ناسنامە {}", "هوية {}", "Card {}"], ["⚠ ب دەست ڕێک بێخە", "⚠ اضبط يدوياً", "⚠ Adjust by hand"], ["بڕین و ڕێکخستن", "قص وضبط", "Crop and adjust"], ["ژێبرن", "حذف", "Delete"], ["🔁 گوهۆڕینا وێنەی", "🔁 تبديل الصورة", "🔁 Replace photo"], ["✂ بڕین و ڕێکخستن", "✂ قص وضبط", "✂ Crop and adjust"], ["⟳ زڤڕاندن", "⟳ تدوير", "⟳ Rotate"], ["🗑 ژێبرن", "🗑 حذف", "🗑 Delete"], ["➕ زێدەکرنا وێنەیەکێ", "➕ إضافة صورة", "➕ Add a photo"], ["➕ زێدەکرنا چەند وێنەیان", "➕ إضافة عدة صور", "➕ Add several photos"], ["🧹 پاقژکرنا هەمیان", "🧹 مسح الكل", "🧹 Clear all"], ["ئەڤ ڕێکخستنێن ل سەرێ ل سەر ئەڤ ئامیرێ دهێنە پاراستن.", "الإعدادات أعلاه تُحفظ على هذا الجهاز.", "the settings above are saved on this device."], ["پێدڤی ب ڕێکخستنا ب دەست: {}", "تحتاج ضبطاً يدوياً: {}", "need manual adjustment: {}"], ["ب دەمێ وێنەگرتنێ هاتنە ڕیزکرن", "رُتبت حسب وقت التصوير", "ordered by capture time"], ["پێشی/پاشی هاتە ڤەگۆڕین: {}", "تم تبديل الوجه/الظهر: {}", "front/back swapped: {}"], ["⌂ لاپەڕێ سەرەکی", "⌂ الصفحة الرئيسية", "⌂ Main page"], ["لاپەڕێ سەرەکی", "الصفحة الرئيسية", "Main page"]],SKIP="",FRAG=true;
+const AR=/[\u0600-\u06FF]/;
+let lang='ku';try{const v=localStorage.getItem(KEY);if(v==='ar'||v==='en')lang=v}catch(e){}
+const flat=s=>s.replace(/\s+/g,' ').trim();
+const exact=new Map(),pats=[],frags=[];
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+for(const [k,a,e] of DICT){
+  const f=flat(k),v=[a,e];
+  if(f.includes('{}')||f.includes('{#}')){
+    const parts=f.split(/\{#?\}/),kinds=f.match(/\{#?\}/g);           // {#} stands for a number only
+    const src=parts.map((p,i)=>esc(p)+(i<kinds.length?(kinds[i]==='{#}'?'([0-9\u0660-\u0669]+)':'([\\s\\S]*?)'):'')).join('');
+    pats.push([new RegExp('^'+src+'$'),v,parts.join('').length]);
+  }else{exact.set(f,v);if(f.length>3)frags.push([f,v])}
+}
+pats.sort((x,y)=>y[2]-x[2]);frags.sort((x,y)=>y[0].length-x[0].length);
+const idx=()=>lang==='ar'?0:1;
+const digits=s=>lang!=='en'?s:s.replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660);
+function core(s,depth){
+  const f=flat(s);if(!f)return s;
+  let v=exact.get(f);if(v)return v[idx()];
+  for(const [re,val] of pats){
+    const m=f.match(re);
+    if(m){let i=1;return val[idx()].replace(/\{\}/g,()=>core(m[i++]||'',depth+1))}
+  }
+  if(!AR.test(f))return s;
+  const dot=f.match(/^(·\s*)?([\s\S]*?)(\s*·)?$/);                    // "· text ·" between other pieces
+  if((dot[1]||dot[3])&&dot[2]&&depth<7)return (dot[1]||'')+core(dot[2],depth+1)+(dot[3]||'');
+  // whole phrases that themselves contain a separator go first, so splitting cannot break them
+  for(const [k,val] of frags)if(k.includes(' — ')&&f!==k&&f.includes(k))return core(f.split(k).join(val[idx()]),depth+1);
+  if(depth<7){
+    // "icon text", "text: rest", "a — b", "a · b"
+    const ic=f.match(/^([^\p{L}\p{N}(«"]+)([\s\S]+)$/u);
+    if(ic&&exact.has(ic[2]))return ic[1]+exact.get(ic[2])[idx()];
+    for(const sep of['\n',' — ',' · ',': ','، ']){
+      const src=sep==='\n'?s:f;
+      if(src.includes(sep))return src.split(sep).map(p=>core(p,depth+1)).join(sep==='، '&&lang==='en'?', ':sep);
+    }
+  }
+  // last resort: swap the known longer phrases inside the sentence
+  let out=f;
+  if(FRAG)for(const [k,val] of frags)if(out.includes(k))out=out.split(k).join(val[idx()]);
+  return out===f?s:digits(out);
+}
+function tr(s){
+  if(lang==='ku'||s==null)return s;
+  s=String(s);if(!AR.test(s)&&!/[\u0660-\u0669]/.test(s))return s;
+  const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  return m[1]+digits(core(m[2],0))+m[3];
+}
+const skipped=n=>{const el=n.nodeType===1?n:n.parentElement;return !el||!!el.closest('script,style,textarea,[data-noi18n],[contenteditable="true"]'+(SKIP?','+SKIP:''))};
+const ATTRS=['title','placeholder','aria-label','alt','label'];
+function text(n){
+  if(skipped(n))return;
+  const cur=n.nodeValue;if(cur!==n.__t)n.__o=cur;
+  const p=n.parentElement;
+  if(p&&p.tagName==='OPTION'&&!p.hasAttribute('value'))p.setAttribute('value',n.__o);   // the option keeps its real value
+  const out=tr(n.__o);n.__t=out;if(out!==cur)n.nodeValue=out;
+}
+function attrs(el){
+  if(skipped(el))return;
+  for(const a of ATTRS){
+    if(!el.hasAttribute(a))continue;
+    const cur=el.getAttribute(a),m=el.__a||(el.__a={}),r=m[a]||(m[a]={});
+    if(cur!==r.t)r.o=cur;
+    const out=tr(r.o);r.t=out;if(out!==cur)el.setAttribute(a,out);
+  }
+}
+function walk(root){
+  if(root.nodeType===3)return text(root);
+  if(root.nodeType!==1)return;
+  attrs(root);
+  for(const c of root.childNodes)walk(c);
+}
+function direction(){
+  const d=document.documentElement,ltr=lang==='en';
+  d.lang=lang==='ku'?'ku':lang;d.setAttribute('data-lang',lang);
+  d.dir=ltr?'ltr':'rtl';
+  document.querySelectorAll('[dir]').forEach(el=>{
+    if(el===d||skipped(el))return;
+    if(el.__dir===undefined)el.__dir=el.getAttribute('dir');
+    if(el.__dir==='rtl')el.setAttribute('dir',ltr?'ltr':'rtl');
+  });
+}
+let titleKu=null;
+function apply(){
+  direction();
+  if(titleKu===null)titleKu=document.title;
+  document.title=tr(titleKu);
+  walk(document.body);
+  document.querySelectorAll('select.langsel').forEach(s=>s.value=lang);
+}
+function set(l){
+  lang=(l==='ar'||l==='en')?l:'ku';
+  try{localStorage.setItem(KEY,lang)}catch(e){}
+  apply();window.dispatchEvent(new Event('langchange'));
+}
+const nc=window.confirm.bind(window),na=window.alert.bind(window),np=window.prompt.bind(window);
+window.confirm=m=>nc(tr(m));window.alert=m=>na(tr(m));window.prompt=(m,d)=>d===undefined?np(tr(m)):np(tr(m),d);
+window.I18N={get lang(){return lang},tr,set,apply};
+function start(){
+  document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select.langsel'))set(e.target.value)});
+  apply();
+  new MutationObserver(list=>{
+    for(const m of list){
+      if(m.type==='characterData')text(m.target);
+      else if(m.type==='attributes')attrs(m.target);
+      else m.addedNodes.forEach(n=>{walk(n);if(lang!=='ku'&&n.nodeType===1&&n.querySelector&&(n.hasAttribute('dir')||n.querySelector('[dir]')))direction()});
+    }
+  }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
 <div class="wrap">
   <header>
     <a class="homelink" href="../" style="display:inline-block;padding:8px 14px;border:1px solid #e4e7ec;border-radius:10px;background:#fff;color:#14213d;text-decoration:none">⌂ لاپەڕێ سەرەکی</a>
+    <select class="langsel" data-noi18n aria-label="Language"><option value="ku">کوردی</option><option value="ar">العربية</option><option value="en">English</option></select>
     <h1>چاپکرنا ناسنامان</h1>
     <p>ڕووێ پێشی ل لاپەڕەکێ و ڕووێ پاشی ل پشتا وێ، ب مەزناهیا ڕاستەقینە (85.6×54 ملم) ل سەر A4</p>
     <span class="badge">🔒 وێنەیێن تە ل سەر ئامیرێ تە دمینن، چ ناهێنە بارکرن و نەهێنە پاراستن</span>
@@ -597,7 +715,62 @@ $('#calBtn').onclick=()=>makePDF('cal',false);
 
 window.__app={slots,S,detectCard,buildPDF,idPages,calPages,loadFile,bulk,skinScore,whichIsFront};   // للاختبار فقط
 renderAll();
+window.IDAPP={slots,openCrop,swapCard,clearSlot,use:i=>{curSlot=i}};
 })();
+</script>
+<script>
+/* right-click / long-press menu for a normal scrolling page */
+function ctxMenu(build){
+  const el=document.createElement('div');el.id='ctx';document.body.appendChild(el);
+  let armed=false,lp=null,opened=0;
+  const close=()=>{el.style.display='none'};
+  el.addEventListener('pointerdown',()=>{armed=true});
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('#ctx'))close()},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  addEventListener('scroll',()=>{if(Date.now()-opened>400)close()});
+  function open(x,y,target){
+    const items=build(target);if(!items||!items.length)return false;
+    el.replaceChildren(...items.map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v[0];
+      b.onclick=e=>{if(!armed&&e.detail)return;close();v[1]()};return b}));
+    armed=false;opened=Date.now();el.style.display='block';
+    el.style.left=Math.max(6,Math.min(x-el.offsetWidth/2,innerWidth-el.offsetWidth-6))+'px';
+    el.style.top=Math.max(6,Math.min(y,innerHeight-el.offsetHeight-6))+'px';
+    return true;
+  }
+  const own=t=>t.closest('input,select,textarea,a,#ctx,#modal,summary');
+  document.addEventListener('contextmenu',e=>{
+    if(own(e.target))return;
+    if(lp){clearTimeout(lp.t);lp=null}
+    if(Date.now()-opened<700&&el.style.display==='block'){e.preventDefault();return}
+    if(open(e.clientX,e.clientY,e.target))e.preventDefault();
+  });
+  const stop=()=>{if(lp){clearTimeout(lp.t);lp=null}};
+  document.addEventListener('pointerdown',e=>{
+    stop();if(e.pointerType==='mouse'||!e.isPrimary||own(e.target))return;
+    const x=e.clientX,y=e.clientY,t=e.target;
+    lp={x,y,t:setTimeout(()=>{lp=null;open(x,y,t)},600)};
+  });
+  document.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)stop()});
+  document.addEventListener('pointerup',stop);document.addEventListener('pointercancel',stop);
+  // the tap that ends a long press must not also press what is under the finger
+  document.addEventListener('click',e=>{if(el.style.display==='block'&&Date.now()-opened<900&&!e.target.closest('#ctx')){e.stopPropagation();e.preventDefault()}},true);
+}
+const CTXCSS='#ctx{position:fixed;z-index:60;display:none;background:#fff;border:1px solid #d0d5dd;border-radius:12px;box-shadow:0 8px 30px #0005;padding:4px;width:min(260px,92vw);max-height:80vh;overflow:auto;-webkit-user-select:none;user-select:none}#ctx button{display:block;width:100%;text-align:start;border:0;background:transparent;color:#14213d;padding:10px 12px;border-radius:8px;font:inherit}#ctx button:hover{background:#eef4ff}.tile,#drop{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.tile img{pointer-events:none}.langsel{font:inherit;padding:7px 10px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;color:#14213d;width:auto}';
+
+document.head.insertAdjacentHTML('beforeend','<style>'+CTXCSS+'#toast,.toast{pointer-events:none}</style>');
+ctxMenu(target=>{
+  const {slots,openCrop,swapCard,clearSlot,use}=IDAPP,$=q=>document.querySelector(q);
+  const tile=target.closest('.tile'),add=[['➕ زێدەکرنا چەند وێنەیان',()=>$('#many').click()]];
+  const page=[['⬇ دابەزاندنا PDF',()=>$('#dlBtn').click()],['🖨 ڤەکرن بۆ چاپێ',()=>$('#openBtn').click()],['🧹 پاقژکرنا هەمیان',()=>$('#clearBtn').click()]];
+  if(tile){
+    const i=+tile.dataset.i,pick=()=>{use(i);$('#one').click()};
+    if(!slots[i].img)return[['➕ زێدەکرنا وێنەیەکێ',pick],...add];
+    const c=Math.floor(i/2);
+    return[['✂ بڕین و ڕێکخستن',()=>{use(i);openCrop(i)}],['⟳ زڤڕاندن',()=>{use(i);openCrop(i);$('#mR').click();$('#mOk').click()}],['🔁 گوهۆڕینا وێنەی',pick],
+      ...(slots[c*2].img&&slots[c*2+1].img?[['⇄ ڤەگۆڕینا پێشی و پاشی',()=>swapCard(c)]]:[]),['🗑 ژێبرن',()=>clearSlot(i)]];
+  }
+  return[...add,...page];
+});
 </script>
 </body>
 </html>

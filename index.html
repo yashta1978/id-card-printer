@@ -14,10 +14,129 @@ a:active{background:#e8f4f2;border-color:#0b6e69}
 i{font-style:normal;font-size:36px}
 b{display:block;font-size:19px}
 small{color:#667085;font-size:14px}
+.langsel{font:inherit;padding:7px 12px;border:1px solid #dfe3e8;border-radius:10px;background:#fff}
 </style>
 </head>
 <body>
+<script>
+/* ===== languages: the page is written in Badini; Arabic and English are laid over what is on screen.
+   Saved data, typed text and everything that gets printed are never changed. ===== */
+(function(){
+const KEY='tools-lang',DICT=[["ئامرازێن من", "أدواتي", "My tools"], ["چاپکرنا ناسنامان", "طباعة الهويات", "ID card printing"], ["ڕووێ پێشی و پاشی ل سەر A4", "الوجه والظهر على A4", "Front and back on A4"], ["دەستکاریا وێنەیان", "محرر الصور", "Photo editor"], ["وێنێن مامەلەیان و ڕێزکرنا وێنەیان", "صور المعاملات وترتيب الصور", "Document photos and photo layouts"], ["عەریزا مۆلەتێ — یا من", "عريضة الإجازة — الخاصة بي", "Leave request — mine"], ["ب پاسۆۆردێ", "بكلمة سر", "Password protected"], ["عەریزا مۆلەتێ — بۆ فەرمانبەران", "عريضة الإجازة — للموظفين", "Leave request — for staff"], ["چێکرنا عەریزێ و PDF", "إنشاء العريضة وملف PDF", "Create the request and PDF"]],SKIP="",FRAG=true;
+const AR=/[\u0600-\u06FF]/;
+let lang='ku';try{const v=localStorage.getItem(KEY);if(v==='ar'||v==='en')lang=v}catch(e){}
+const flat=s=>s.replace(/\s+/g,' ').trim();
+const exact=new Map(),pats=[],frags=[];
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+for(const [k,a,e] of DICT){
+  const f=flat(k),v=[a,e];
+  if(f.includes('{}')||f.includes('{#}')){
+    const parts=f.split(/\{#?\}/),kinds=f.match(/\{#?\}/g);           // {#} stands for a number only
+    const src=parts.map((p,i)=>esc(p)+(i<kinds.length?(kinds[i]==='{#}'?'([0-9\u0660-\u0669]+)':'([\\s\\S]*?)'):'')).join('');
+    pats.push([new RegExp('^'+src+'$'),v,parts.join('').length]);
+  }else{exact.set(f,v);if(f.length>3)frags.push([f,v])}
+}
+pats.sort((x,y)=>y[2]-x[2]);frags.sort((x,y)=>y[0].length-x[0].length);
+const idx=()=>lang==='ar'?0:1;
+const digits=s=>lang!=='en'?s:s.replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660);
+function core(s,depth){
+  const f=flat(s);if(!f)return s;
+  let v=exact.get(f);if(v)return v[idx()];
+  for(const [re,val] of pats){
+    const m=f.match(re);
+    if(m){let i=1;return val[idx()].replace(/\{\}/g,()=>core(m[i++]||'',depth+1))}
+  }
+  if(!AR.test(f))return s;
+  const dot=f.match(/^(·\s*)?([\s\S]*?)(\s*·)?$/);                    // "· text ·" between other pieces
+  if((dot[1]||dot[3])&&dot[2]&&depth<7)return (dot[1]||'')+core(dot[2],depth+1)+(dot[3]||'');
+  // whole phrases that themselves contain a separator go first, so splitting cannot break them
+  for(const [k,val] of frags)if(k.includes(' — ')&&f!==k&&f.includes(k))return core(f.split(k).join(val[idx()]),depth+1);
+  if(depth<7){
+    // "icon text", "text: rest", "a — b", "a · b"
+    const ic=f.match(/^([^\p{L}\p{N}(«"]+)([\s\S]+)$/u);
+    if(ic&&exact.has(ic[2]))return ic[1]+exact.get(ic[2])[idx()];
+    for(const sep of['\n',' — ',' · ',': ','، ']){
+      const src=sep==='\n'?s:f;
+      if(src.includes(sep))return src.split(sep).map(p=>core(p,depth+1)).join(sep==='، '&&lang==='en'?', ':sep);
+    }
+  }
+  // last resort: swap the known longer phrases inside the sentence
+  let out=f;
+  if(FRAG)for(const [k,val] of frags)if(out.includes(k))out=out.split(k).join(val[idx()]);
+  return out===f?s:digits(out);
+}
+function tr(s){
+  if(lang==='ku'||s==null)return s;
+  s=String(s);if(!AR.test(s)&&!/[\u0660-\u0669]/.test(s))return s;
+  const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  return m[1]+digits(core(m[2],0))+m[3];
+}
+const skipped=n=>{const el=n.nodeType===1?n:n.parentElement;return !el||!!el.closest('script,style,textarea,[data-noi18n],[contenteditable="true"]'+(SKIP?','+SKIP:''))};
+const ATTRS=['title','placeholder','aria-label','alt','label'];
+function text(n){
+  if(skipped(n))return;
+  const cur=n.nodeValue;if(cur!==n.__t)n.__o=cur;
+  const p=n.parentElement;
+  if(p&&p.tagName==='OPTION'&&!p.hasAttribute('value'))p.setAttribute('value',n.__o);   // the option keeps its real value
+  const out=tr(n.__o);n.__t=out;if(out!==cur)n.nodeValue=out;
+}
+function attrs(el){
+  if(skipped(el))return;
+  for(const a of ATTRS){
+    if(!el.hasAttribute(a))continue;
+    const cur=el.getAttribute(a),m=el.__a||(el.__a={}),r=m[a]||(m[a]={});
+    if(cur!==r.t)r.o=cur;
+    const out=tr(r.o);r.t=out;if(out!==cur)el.setAttribute(a,out);
+  }
+}
+function walk(root){
+  if(root.nodeType===3)return text(root);
+  if(root.nodeType!==1)return;
+  attrs(root);
+  for(const c of root.childNodes)walk(c);
+}
+function direction(){
+  const d=document.documentElement,ltr=lang==='en';
+  d.lang=lang==='ku'?'ku':lang;d.setAttribute('data-lang',lang);
+  d.dir=ltr?'ltr':'rtl';
+  document.querySelectorAll('[dir]').forEach(el=>{
+    if(el===d||skipped(el))return;
+    if(el.__dir===undefined)el.__dir=el.getAttribute('dir');
+    if(el.__dir==='rtl')el.setAttribute('dir',ltr?'ltr':'rtl');
+  });
+}
+let titleKu=null;
+function apply(){
+  direction();
+  if(titleKu===null)titleKu=document.title;
+  document.title=tr(titleKu);
+  walk(document.body);
+  document.querySelectorAll('select.langsel').forEach(s=>s.value=lang);
+}
+function set(l){
+  lang=(l==='ar'||l==='en')?l:'ku';
+  try{localStorage.setItem(KEY,lang)}catch(e){}
+  apply();window.dispatchEvent(new Event('langchange'));
+}
+const nc=window.confirm.bind(window),na=window.alert.bind(window),np=window.prompt.bind(window);
+window.confirm=m=>nc(tr(m));window.alert=m=>na(tr(m));window.prompt=(m,d)=>d===undefined?np(tr(m)):np(tr(m),d);
+window.I18N={get lang(){return lang},tr,set,apply};
+function start(){
+  document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select.langsel'))set(e.target.value)});
+  apply();
+  new MutationObserver(list=>{
+    for(const m of list){
+      if(m.type==='characterData')text(m.target);
+      else if(m.type==='attributes')attrs(m.target);
+      else m.addedNodes.forEach(n=>{walk(n);if(lang!=='ku'&&n.nodeType===1&&n.querySelector&&(n.hasAttribute('dir')||n.querySelector('[dir]')))direction()});
+    }
+  }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
 <main>
+  <p style="text-align:center;margin:0 0 6px"><select class="langsel" data-noi18n aria-label="Language"><option value="ku">کوردی</option><option value="ar">العربية</option><option value="en">English</option></select></p>
   <h1>ئامرازێن من</h1>
   <a href="id-cards/"><i>🪪</i><span><b>چاپکرنا ناسنامان</b><small>ڕووێ پێشی و پاشی ل سەر A4</small></span></a>
   <a href="photo-editor/"><i>🖼</i><span><b>دەستکاریا وێنەیان</b><small>وێنێن مامەلەیان و ڕێزکرنا وێنەیان</small></span></a>
