@@ -73,9 +73,12 @@ canvas.prev{width:100%;height:auto;border:1px solid var(--line);background:#fff}
 .tag{font-size:.75rem;color:var(--muted)}
 .hol{list-style:none;padding:0;margin:8px 0}.hol li{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 input[type=range]{width:100%}
+@media print{.homelink{display:none!important}}
 </style></head><body>
 <div class="app" dir="rtl">
   <header class="top">
+    <a class="homelink btn" href="../../" title="لاپەڕێ سەرەکی" aria-label="لاپەڕێ سەرەکی" style="text-decoration:none;display:none">⌂</a>
+    <script>if([new URL('../../',location.href).href,new URL('../../index.html',location.href).href].indexOf(document.referrer)>-1)document.querySelector('.homelink').style.display=''</script>
     <h1>عەریزا مۆلەتێ <small id="ver" style="font-size:11px;font-weight:400;opacity:.55;direction:ltr;unicode-bidi:isolate">v10.1</small></h1>
     <button class="btn" id="btn-more" type="button">زیاتر</button>
   </header>
