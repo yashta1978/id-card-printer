@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نوسخا کۆمپیوتەری</title>
+<style>
+body{margin:0;font-family:Tahoma,"Noto Sans Arabic",system-ui,sans-serif;background:#eef1f4;color:#1b2733;line-height:1.7}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:6px 0 10px}
+.card{background:#fff;border:1px solid #d6dde4;border-radius:14px;padding:14px;margin-bottom:12px}
+button,a.btn{display:block;box-sizing:border-box;width:100%;font:inherit;font-weight:bold;font-size:16px;padding:12px;margin-top:8px;border-radius:11px;border:1px solid #0b6e69;background:#0b6e69;color:#fff;text-align:center;text-decoration:none}
+button.sec{background:#fff;color:#0b6e69}
+button:disabled{opacity:.5}
+ul{padding-inline-start:20px;margin:6px 0}
+#log div{padding:3px 0;border-bottom:1px solid #eef1f4;word-break:break-word}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+select{font:inherit;padding:6px;border-radius:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a href="../../" id="home"></a><select id="lang"><option value="ku">کوردی</option><option value="ar">العربية</option><option value="en">English</option></select></div>
+  <h1 id="t"></h1>
+  <div class="card"><div id="intro"></div></div>
+  <div class="card">
+    <button id="go"></button>
+    <div id="log"></div>
+    <a class="btn" id="save" hidden></a>
+    <button class="sec" id="share" hidden></button>
+  </div>
+  <div class="card" id="after"></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+let lang='ku';try{const v=localStorage.getItem('tools-lang');if(v==='ar'||v==='en')lang=v}catch(e){}
+const L=(ku,ar,en)=>lang==='ar'?ar:lang==='en'?en:ku;
+const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
+// key, name, smallest believable size, addresses
+const FILES=[
+ ['lib','vision_bundle.mjs',1e5,[MPV+'vision_bundle.mjs']],
+ ['loader','vision_wasm_internal.js',1e5,[MPV+'wasm/vision_wasm_internal.js']],
+ ['wasm','vision_wasm_internal.wasm',8e6,[MPV+'wasm/vision_wasm_internal.wasm']],
+ ['seg','selfie_multiclass_256x256.tflite',1e6,['https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite','https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass/resolve/main/selfie_multiclass_256x256.tflite']],
+ ['face','face_landmarker.task',1e6,['https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task','https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/resolve/main/face_landmarker.task']]
+];
+const got={};let result=null,busy=false;
+function texts(){
+  const d=document.documentElement;d.lang=lang;d.dir=lang==='en'?'ltr':'rtl';$('#lang').value=lang;
+  document.title=$('#t').textContent=L('نوسخا کۆمپیوتەری (بێ ئینترنێت)','نسخة الحاسوب (بلا إنترنت)','Computer copy (offline)');
+  $('#home').textContent=L('⌂ لاپەڕێ سەرەکی','⌂ الصفحة الرئيسية','⌂ Main page');
+  $('#intro').textContent=L('ڤی دوگمەی ل سەر مۆبایلێ ب وای فای دابگرە. دێ ئامرازان داگریت و دگەل دەستکارێ وێنەیان کەتە ناڤ ئێک فایل (نێزیکی ٤٠ مێگابایت).','اضغط الزر على الهاتف والأفضل بالواي فاي. ينزّل الأدوات ويدمجها مع محرر الصور في ملف واحد (نحو 40 ميغابايت).','Press the button on the phone, preferably on Wi‑Fi. It downloads the tools and packs them with the photo editor into one file (about 40 MB).');
+  $('#go').textContent=L('نوسخا کۆمپیوتەری چێکە','اصنع نسخة الحاسوب','Make the computer copy');
+  $('#save').textContent=L('⬇ فایلی دابگرە','⬇ تنزيل الملف','⬇ Download the file');
+  $('#share').textContent=L('↗ هنارتن / پاشەکەفت د «فایلان» دا','↗ مشاركة / حفظ في الملفات','↗ Share / save to Files');
+  $('#after').textContent=L('پشتی داگرتنێ: فایلی ب فلاشێ یان کێبلێ ببە سەر کۆمپیوتەری و ب Chrome یان Edge ڤەکە. وێنە ژ کۆمپیوتەری دەرناکەڤن.','بعد التنزيل: انقل الملف إلى الحاسوب بفلاشة أو كيبل وافتحه بكروم أو إيدج. الصور لا تخرج من الحاسوب.','Then move the file to the computer by USB stick or cable and open it with Chrome or Edge. Photos stay on the computer.');
+}
+$('#lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('tools-lang',lang)}catch(x){}texts()};
+const line=t=>{const d=document.createElement('div');d.textContent=t;$('#log').append(d);return d};
+async function grab(url){
+  const r=await fetch(url);if(!r.ok)throw new Error(r.status);
+  return r.blob();
+}
+const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result.slice(f.result.indexOf(',')+1));f.onerror=rej;f.readAsDataURL(blob)});
+// really start the tools once, so a bad file is found here and not on the computer
+async function trial(){
+  const url=(k,type)=>URL.createObjectURL(new Blob([got[k]],{type}));
+  const lib=await import(url('lib','text/javascript'));
+  const files={wasmLoaderPath:url('loader','text/javascript'),wasmBinaryPath:url('wasm','application/wasm')};
+  const bytes=async k=>new Uint8Array(await got[k].arrayBuffer());
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#ccc';x.fillRect(0,0,256,256);x.fillStyle='#753';x.fillRect(70,60,116,196);
+  const seg=await lib.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetBuffer:await bytes('seg')},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false});
+  const m=seg.segment(c);if(!(m.confidenceMasks[0].getAsFloat32Array().length>0))throw new Error('mask');m.close&&m.close();
+  const face=await lib.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:await bytes('face')},runningMode:'IMAGE',numFaces:1,outputFaceBlendshapes:true});
+  face.detect(c);
+}
+$('#go').onclick=async()=>{
+  if(busy)return;busy=true;$('#go').disabled=true;$('#log').replaceChildren();$('#save').hidden=$('#share').hidden=true;
+  let step='';
+  try{
+    for(let i=0;i<FILES.length;i++){
+      const [k,name,min,urls]=FILES[i];step=name;
+      if(got[k]){line('✔ '+name);continue}
+      const row=line(`… ${i+1}/${FILES.length} ${name}`);
+      let blob=null,why='';
+      for(const u of urls){try{const b=await grab(u);if(b.size<min){why='size '+b.size;continue}blob=b;break}catch(e){why=e.message}}
+      if(!blob){row.textContent='✖ '+name;throw new Error(why)}
+      got[k]=blob;row.textContent=`✔ ${name} — ${(blob.size/1e6).toFixed(1)} MB`;
+    }
+    step='test';const t=line(L('… پشکنینا ئامرازان','… فحص الأدوات','… testing the tools'));
+    let ok=true;
+    try{await trial();t.textContent='✔ '+L('ئامراز کار دکەن','الأدوات تعمل','the tools work')}
+    catch(e){ok=false;t.textContent='⚠ '+L('ئامراز ل ڤێرێ کار نەکر','لم تعمل الأدوات عند الفحص','the tools did not start')+': '+(e&&e.message||e)}
+    step='build';const w=line(L('… چێکرنا فایلی','… تجهيز الملف','… building the file'));
+    const tpl=await (await grab('template.html')).text(),at=tpl.indexOf('<!--EMBED-->');
+    if(at<0)throw new Error('template');
+    const parts=[tpl.slice(0,at)];
+    for(const [k] of FILES)parts.push(`<script type="application/octet-stream" id="emb-${k}">`,await b64(got[k]),'<\/script>\n');
+    parts.push(tpl.slice(at+'<!--EMBED-->'.length));
+    result=new File(parts,'wene-editor-v8-pc.html',{type:'text/html'});
+    w.textContent=(ok?'✔ ':'⚠ ')+L('فایل ئامادەیە','الملف جاهز','the file is ready')+` — ${(result.size/1e6).toFixed(0)} MB`;
+    const a=$('#save');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(result);a.download=result.name;a.hidden=false;
+    $('#share').hidden=!(navigator.canShare&&navigator.canShare({files:[result]}));
+  }catch(e){line('✖ '+L('نەبوو — ئینترنێتێ بپشکنە و دووبارە بکە','لم ينجح — تأكد من الإنترنت وأعد المحاولة','failed — check the connection and try again')+` (${step}: ${e&&e.message||e})`)}
+  busy=false;$('#go').disabled=false;
+};
+$('#share').onclick=()=>navigator.share({files:[result]}).catch(()=>{});
+texts();
+</script>
+</body>
+</html>
