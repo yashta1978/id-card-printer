@@ -200,7 +200,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="app" dir="rtl">
   <header class="top">
     <a class="homelink btn" href="../" title="لاپەڕێ سەرەکی" aria-label="لاپەڕێ سەرەکی" style="text-decoration:none">⌂</a>
-    <h1>عەریزا مۆلەتێ <small id="ver" style="font-size:11px;font-weight:400;opacity:.55;direction:ltr;unicode-bidi:isolate">v10.2</small></h1>
+    <h1>عەریزا مۆلەتێ <small id="ver" style="font-size:11px;font-weight:400;opacity:.55;direction:ltr;unicode-bidi:isolate">v10.3</small></h1>
     <select class="langsel btn" data-noi18n aria-label="Language"><option value="ku">کوردی</option><option value="ar">العربية</option><option value="en">English</option></select>
     <button class="btn" id="btn-more" type="button">زیاتر</button>
   </header>
@@ -274,7 +274,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function cmpD(a, b) { return a.y !== b.y ? a.y - b.y : a.m !== b.m ? a.m - b.m : a.d - b.d; }
   function same(a, b) { return a.y === b.y && a.m === b.m && a.d === b.d; }
   function dow(o) { return dt(o).getDay(); }
-  function fmtD(o, sep) { sep = sep || '/'; return ar(o.y) + sep + ar(pad2(o.m)) + sep + ar(pad2(o.d)); }
+  function fmtD(o, sep) { sep = sep || '/'; return ar(pad2(o.d)) + sep + ar(pad2(o.m)) + sep + ar(o.y); }
   function parseKey(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? { y: +m[1], m: +m[2], d: +m[3] } : null; }
   var TODAY = new Date();
   function today() { return { y: TODAY.getFullYear(), m: TODAY.getMonth() + 1, d: TODAY.getDate() }; }
@@ -508,7 +508,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       emit(t, cx - ctx.measureText(t).width / 2, y, ctx.measureText(t).width);
     }
     function words(t, dir) { return t.split(/\s+/).filter(Boolean).map(function (x) { return { t: x, dir: dir || 'rtl' }; }); }
-    function dstr(o, sep) { return ar(o.y) + sep + ar(pad2(o.m)) + sep + ar(pad2(o.d)); }
+    function dstr(o, sep) { var a = [ar(o.y), ar(pad2(o.m)), ar(pad2(o.d))]; if (sep === '/') a.reverse(); return a.join(sep); }
     function fitImg(img, cx, cy, mw, mh, blend) {
       var iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
       var k = Math.min(mw / iw, mh / ih), w = iw * k, hh = ih * k;
@@ -1909,11 +1909,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function csvCell(v) { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function csvOf(rows) { return '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n'); }
+  function dmy(o) { return pad2(o.d) + '/' + pad2(o.m) + '/' + o.y; }
   function detailRows(list) {
     var out = [['ژمارە', 'ناڤ', 'ناڤنیشان', 'هوبە', 'جۆر', 'ژ ڕێکەفتی', 'هەتا ڕێکەفتی', 'ڤەگەڕان بو کاری', 'ڕۆژ', 'سەعەت', 'ڕێکەفتا نڤیسینێ', 'جهێ کاری']];
     list.forEach(function (r) {
       var hourly = r.type === 'hourly', e = hourly ? r.leave : endOf(r.leave, Math.max(1, r.days));
-      out.push([r.serial ? r.serial.y + '/' + pad4(r.serial.n) : '', r.name, r.title, r.dept, typeOf(r.type).name, dkey(r.leave), dkey(e), hourly ? '' : dkey(retAfter(e)), hourly ? 0 : r.days, hourly ? r.hours : 0, dkey(r.write), r.place]);
+      out.push([r.serial ? r.serial.y + '/' + pad4(r.serial.n) : '', r.name, r.title, r.dept, typeOf(r.type).name, dmy(r.leave), dmy(e), hourly ? '' : dmy(retAfter(e)), hourly ? 0 : r.days, hourly ? r.hours : 0, dmy(r.write), r.place]);
     });
     return out;
   }
