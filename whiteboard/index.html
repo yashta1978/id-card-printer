@@ -10,8 +10,8 @@
 <!-- Designed & Developed by Mahir Mohammed Hassan · ماهر محمد حسن · © 2026 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#9aa3ad;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;color:#1b2433;touch-action:none;user-select:none;-webkit-user-select:none}
-#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+html,body{-webkit-touch-callout:none;-webkit-text-size-adjust:100%;margin:0;height:100%;overflow:hidden;background:#9aa3ad;font-family:Tahoma,"Segoe UI",system-ui,sans-serif;color:#1b2433;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{-webkit-touch-callout:none;-webkit-user-drag:none;position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 button{font:inherit;color:inherit;cursor:pointer}
 #top{position:fixed;top:6px;inset-inline:6px;display:flex;gap:5px;z-index:5;justify-content:flex-start;pointer-events:none}
 #top>*{pointer-events:auto}
@@ -102,6 +102,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.cgrid.itm{grid-template-columns:repeat(5,1fr)}
 .cb{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:#f8fafb;border-radius:10px;padding:7px 2px;min-height:54px}.cb:active{background:#e3f2fd}
 .cb i{font-style:normal;font-size:20px;line-height:1.1}.cb span{font-size:11px;line-height:1.15;text-align:center;word-break:break-word}
+
+input,textarea,select{font-size:max(16px,1em)}
+@supports(height:100dvh){html,body{height:100dvh}}
+#tools{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
 
 </style>
 </head>
@@ -304,23 +308,40 @@ function drawLive(c,z){const l=DRAWING.live;if(l&&l.item)drawItem(c,l.item,z);if
 function snapEdge(x,y){const z=page().view.z;let best=null,bd=18/z;for(const it of page().items){for(const e of edges(it)){const d=distSeg(x,y,e[0],e[1],e[2],e[3]);if(d<bd){bd=d;best=e}}}return best}
 function projEdge(e,x,y){const dx=e[2]-e[0],dy=e[3]-e[1],l=dx*dx+dy*dy,t=((x-e[0])*dx+(y-e[1])*dy)/l;return[e[0]+t*dx,e[1]+t*dy]}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointerdown',e=>{if(MODAL.open)return;cv.setPointerCapture(e.pointerId);const[sx,sy]=scr(e);ptrs.set(e.pointerId,{sx,sy,type:e.pointerType});if(e.pointerType==='pen')S.penSeen=Date.now();
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let TFB=false;/* TFB: pointer events do not reach us (old iOS / odd Safari) -> real touch events drive the same handlers */
+const pdown=e=>{if(MODAL.open)return;if(TFB&&e.pointerType==='touch'&&!e.__t)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const[sx,sy]=scr(e);ptrs.set(e.pointerId,{sx,sy,type:e.pointerType});if(e.pointerType==='pen')S.penSeen=Date.now();
   if(ptrs.size>=2){cancelLive();const a=[...ptrs.values()];G={d:Math.hypot(a[0].sx-a[1].sx,a[0].sy-a[1].sy)||1,mx:(a[0].sx+a[1].sx)/2,my:(a[0].sy+a[1].sy)/2,v:{...page().view}};return}
-  if(e.pointerType==='touch'&&Math.max(e.width||0,e.height||0)>=40&&DRAWTOOLS.includes(S.tool)&&S.tool!=='laser'){S.eraseR=clamp(Math.max(e.width,e.height)/2,22,90);const[px,py]=toW(sx,sy);OP={k:'erase',last:[px,py],hit:false,palm:1};eraseAt(px,py,px,py);return}
-  const palm=e.pointerType==='touch'&&Date.now()-S.penSeen<4000&&DRAWTOOLS.includes(S.tool);
+  if(!IOS&&e.pointerType==='touch'&&Math.max(e.width||0,e.height||0)>=40&&Math.min(e.width||0,e.height||0)>=28&&DRAWTOOLS.includes(S.tool)&&S.tool!=='laser'){S.eraseR=clamp(Math.max(e.width,e.height)/2,22,90);const[px,py]=toW(sx,sy);OP={k:'erase',last:[px,py],hit:false,palm:1};eraseAt(px,py,px,py);return}
+  const palm=e.pointerType==='touch'&&Date.now()-S.penSeen<(IOS?1200:4000)&&DRAWTOOLS.includes(S.tool);
   if(palm||S.tool==='pan'||(OVER.mode&&OVER.begin(sx,sy)===false)){G={pan:1,sx,sy,v:{...page().view}};return}
   if(OVER.mode){return}
-  begin(sx,sy,e)});
-cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p){if(S.tool==='laser'&&e.pointerType==='mouse'&&FX.laserOn){const[x,y]=toW(...scr(e));FX.laserPt(x,y)}return}
+  begin(sx,sy,e)};
+const pmove=e=>{if(TFB&&e.pointerType==='touch'&&!e.__t)return;const p=ptrs.get(e.pointerId);if(!p){if(S.tool==='laser'&&e.pointerType==='mouse'&&FX.laserOn){const[x,y]=toW(...scr(e));FX.laserPt(x,y)}return}
   const[sx,sy]=scr(e);p.sx=sx;p.sy=sy;
   if(G&&G.d){const a=[...ptrs.values()];if(a.length<2)return;const d=Math.hypot(a[0].sx-a[1].sx,a[0].sy-a[1].sy)||1,mx=(a[0].sx+a[1].sx)/2,my=(a[0].sy+a[1].sy)/2,v=page().view;
     const z=clamp(G.v.z*d/G.d,.08,10);const wx=(G.mx-G.v.x)/G.v.z,wy=(G.my-G.v.y)/G.v.z;v.z=z;v.x=mx-wx*z;v.y=my-wy*z;paint();return}
   if(G&&G.pan){const v=page().view;v.x=G.v.x+sx-G.sx;v.y=G.v.y+sy-G.sy;paint();return}
   if(OVER.mode&&OVER.drag){OVER.move(sx,sy);return}
-  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of(evs.length?evs:[e])){const[qx,qy]=scr(ev);move(qx,qy,ev)}});
-const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(G&&(G.d||G.pan)){if(ptrs.size===0)G=null;else if(G.d){G=null;const a=[...ptrs.values()];if(a[0])G={pan:1,sx:a[0].sx,sy:a[0].sy,v:{...page().view}}}return}
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of(evs.length?evs:[e])){const[qx,qy]=scr(ev);move(qx,qy,ev)}};
+cv.addEventListener('pointerdown',pdown);cv.addEventListener('pointermove',pmove);
+const up=e=>{if(TFB&&e.pointerType==='touch'&&!e.__t)return;if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(G&&(G.d||G.pan)){if(ptrs.size===0)G=null;else if(G.d){G=null;const a=[...ptrs.values()];if(a[0])G={pan:1,sx:a[0].sx,sy:a[0].sy,v:{...page().view}}}return}
   if(OVER.mode){OVER.drag=false;return}end(e)};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);cancelLive();G=null});
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{/* Safari cancels on system edge gestures: keep what was drawn instead of throwing it away */if(!ptrs.has(e.pointerId))return;if(ptrs.size>1||G){ptrs.delete(e.pointerId);cancelLive();G=null}else up(e)});
+/* ---- iOS / Safari safety nets ---- */
+const noZoom=e=>e.preventDefault();
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,noZoom,{passive:false}));
+cv.addEventListener('touchmove',e=>{e.preventDefault()},{passive:false});
+cv.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTap=0;cv.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTap<350)e.preventDefault();lastTap=t},{passive:false});
+/* fallback: real touch events (used when no pointerdown follows a touchstart, or PointerEvent is missing) */
+const tfake=(t,type,e)=>({__t:1,pointerId:1000+t.identifier,pointerType:'touch',isPrimary:t.identifier===(e.touches[0]||e.changedTouches[0]).identifier,clientX:t.clientX,clientY:t.clientY,width:1,height:1,pressure:.5,preventDefault(){},getCoalescedEvents:null});
+let tcheck=0;const PD={t:0};cv.addEventListener('pointerdown',()=>{PD.t=Date.now()},true);
+cv.addEventListener('touchstart',e=>{if(!window.PointerEvent){TFB=true}else if(!TFB&&Date.now()-PD.t>250){TFB=true}
+  if(TFB)for(const t of e.changedTouches)pdown(tfake(t,'down',e))},{passive:false});
+cv.addEventListener('touchmove',e=>{if(TFB)for(const t of e.changedTouches)pmove(tfake(t,'move',e))},{passive:false});
+const tend=e=>{if(TFB)for(const t of e.changedTouches)up(tfake(t,'up',e))};cv.addEventListener('touchend',tend);cv.addEventListener('touchcancel',tend);
+
 cv.addEventListener('wheel',e=>{e.preventDefault();const[sx,sy]=scr(e),v=page().view;if(e.ctrlKey||e.metaKey||true){const f=Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),z=clamp(v.z*f,.08,10),wx=(sx-v.x)/v.z,wy=(sy-v.y)/v.z;v.z=z;v.x=sx-wx*z;v.y=sy-wy*z;paint()}},{passive:false});
 function cancelLive(){DRAWING.live=null;OP=null;paint()}
 function topHit(x,y){const p=page(),tol=10/p.view.z;for(let i=p.items.length-1;i>=0;i--){const it=p.items[i];if(hit(it,x,y,tol))return it}return null}
@@ -2021,6 +2042,9 @@ cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.isPrimary===
   const mv=ev=>{if(ev.pointerId===id&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>8){clearTimeout(lp);cleanup()}},up=()=>{clearTimeout(lp);cleanup()},cleanup=()=>{cv.removeEventListener('pointermove',mv);cv.removeEventListener('pointerup',up);cv.removeEventListener('pointercancel',up)};
   cv.addEventListener('pointermove',mv);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)},true);
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary===false)clearTimeout(lp)});
+/* touch fallback (no pointer events, e.g. some Safari): same long-press with real touch events */
+cv.addEventListener('touchstart',e=>{if(e.touches.length!==1){clearTimeout(lp);return}if(Date.now()-(window.__pdT||0)<250)return;const t=e.touches[0],sx=t.clientX,sy=t.clientY;clearTimeout(lp);lp=setTimeout(()=>{lp=null;try{cancelLive()}catch(_){}at(sx,sy)},650);const mv=ev=>{const q=ev.touches[0];if(!q||Math.hypot(q.clientX-sx,q.clientY-sy)>8)off()},off=()=>{clearTimeout(lp);cv.removeEventListener('touchmove',mv);cv.removeEventListener('touchend',off);cv.removeEventListener('touchcancel',off)};cv.addEventListener('touchmove',mv,{passive:true});cv.addEventListener('touchend',off);cv.addEventListener('touchcancel',off)},{passive:true});
+cv.addEventListener('pointerdown',()=>{window.__pdT=Date.now()},true);
 /* AI: "قائمة الرياضيات" */
 const A=AI.reg,Rr=AI.R;
 A('context_menu','Open the tools menu for a subject. args: subject=gen|lang|math|sci|soc|class',a=>{const s=SETS[a.subject]?a.subject:cur;const r=cv.getBoundingClientRect();show(r.left+r.width/2-170,r.top+60,s,false);return '🧰 '+s},{nocommit:1});
