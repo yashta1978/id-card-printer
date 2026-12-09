@@ -112,6 +112,11 @@ input,textarea,select{font-size:max(16px,1em)}
 .lvtabs{display:flex;gap:6px;flex-wrap:wrap}.lvt.on{background:#dbe8ff;border-color:#1a73e8;font-weight:700}.lvbody .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.lvbody .chip{direction:ltr;text-align:left}
 .dlg{max-height:min(90vh,calc(var(--vvh,100vh)*.96))}
 
+.mtop{position:sticky;top:0;z-index:3;background:#fff;padding:4px 0 6px;flex:0 0 auto}
+.mtop textarea{min-height:64px;flex:0 0 auto;width:100%;box-sizing:border-box}
+.kpad{gap:4px}.kpad .k{min-height:36px;padding:3px 0;font-size:15px}
+.kpad.less .xr{display:none}.kpad .kmore{grid-column:1/-1;font-size:13px;min-height:30px}
+
 </style>
 </head>
 <body>
@@ -360,6 +365,7 @@ function begin(sx,sy,e){const[x,y]=toW(sx,sy),p=page(),t=S.tool;
       if(it.t==='tool'&&it.k==='comp'&&Math.hypot(x-it.px,y-it.py)<22/p.view.z){OP={k:'comp',it,start:null,stroke:it.draw?{...newItemBase(),t:'s',pts:[],c:S.color,w:S.width,kind:'pen'}:null}}
       paint();return}
     S.sel=[];updCtx();OP={k:'marq'};DRAWING.live={marq:{x1:x,y1:y,x2:x,y2:y}};paint();return}
+  if(t==='region'){OP={k:'marq',region:true};DRAWING.live={marq:{x1:x,y1:y,x2:x,y2:y}};paint();return}
   if(t==='pen'||t==='hl'||t==='spen'){const st={...newItemBase(),t:'s',pts:[x,y],c:S.color,w:t==='hl'?Math.max(14,S.width*3.2):S.width,kind:t==='hl'?'hl':'pen'};
     const ed=snapEdge(x,y);OP={k:'draw',item:st,snap:ed,spen:t==='spen',t0:Date.now()};if(ed){const q=projEdge(ed,x,y);st.pts=[q[0],q[1]]}DRAWING.live={item:st};paint();return}
   if(t==='magic'){OP={k:'magic',tr:{pts:[x,y],t0:performance.now(),c:S.color,w:Math.max(S.width,4)}};FX.magic.push(OP.tr);FX.kick();return}
@@ -393,6 +399,7 @@ function end(e){const op=OP;OP=null;const p=page();if(!op)return;
     case 'move':if(op.moved)commit();break;
     case 'comp':if(op.stroke&&op.stroke.pts.length>3){p.items.push(op.stroke);commit()}else if(op.moved!==false)commit();DRAWING.live=null;paint();break;
     case 'marq':{const m=DRAWING.live.marq;DRAWING.live=null;const a=Math.min(m.x1,m.x2),b=Math.min(m.y1,m.y2),c=Math.max(m.x1,m.x2),d=Math.max(m.y1,m.y2);
+      if(op.region){S.tool='select';markTool();paint();if(c-a>8&&d-b>8&&typeof REGION!=='undefined')REGION.done(a,b,c,d);break}
       if(c-a>4&&d-b>4)S.sel=p.items.filter(it=>{const bb=bbox(it);return bb[0]>=a&&bb[2]<=c&&bb[1]>=b&&bb[3]<=d}).map(i=>i.id);updCtx();paint();break}
     case 'draw':{DRAWING.live=null;const st=op.item;st.dur=Date.now()-op.t0;let it=st;
       if(op.spen||S.snapShapes){const r=recognize(st.pts);if(r){it={...newItemBase(),...r,c:st.c,w:st.w,fill:false,len:S.showLen}}}
@@ -2003,7 +2010,7 @@ const SETS={
   ['✍️',T('هێلێن نڤیسینێ','أسطر الكتابة','Writing lines'),S1('template',{name:'lines'})],['📘',T('پلانا دەرسی','خطة الدرس','Lesson plan'),S1('template',{name:'lesson'})],['🧩',T('نەخشەیا بیرکرنێ','خريطة ذهنية','Mind map'),()=>fill('خريطة ذهنية: ')],['🪢',T('ئاخڤتن','المشنقة','Hangman'),()=>fill('المشنقة: ')],
   ['🗒',T('کورنێل','كورنيل','Cornell'),S1('template',{name:'cornell'})],['📝',T('پرسیار','اختبار قصير','Quiz'),S1('template',{name:'quiz'})]],
  math:[['📏',T('پێڤەر','مسطرة','Ruler'),S1('geo',{tool:'ruler'})],['📐',T('گۆشەپێڤ','منقلة','Protractor'),S1('geo',{tool:'prot'})],['◿',T('گونیا ٤٥','مثلث 45','Set square 45'),S1('geo',{tool:'sq45'})],['◺',T('گونیا ٣٠/٦٠','مثلث 30/60','Set square 30/60'),S1('geo',{tool:'sq3060'})],
-  ['🧭',T('پەرگار','فرجار','Compass'),S1('geo',{tool:'comp'})],['△',T('سێگۆشە','مثلث','Triangle'),S1('shape',{kind:'tri',lengths:true})],['⬠',T('کۆلەگ','مضلع','Polygon'),S1('polygon',{sides:6})],['📈',T('تەوەر','محاور','Axes'),S1('axes')],
+  ['🔲',T('چارەسەرکرنا دیاریکری','حل المحدَّد بمستطيل','Solve selection'),S1('solve_region')],['🧭',T('پەرگار','فرجار','Compass'),S1('geo',{tool:'comp'})],['△',T('سێگۆشە','مثلث','Triangle'),S1('shape',{kind:'tri',lengths:true})],['⬠',T('کۆلەگ','مضلع','Polygon'),S1('polygon',{sides:6})],['📈',T('تەوەر','محاور','Axes'),S1('axes')],
   ['➖',T('هێلا ژمارا','خط الأعداد','Number line'),S1('number_line')],['▦',T('خشتە','جدول','Table'),S1('table')],['〰️',T('گراف','ارسم دالة','Plot'),()=>fill('ارسم الدالة y=')],['🧮',T('چارەسەر','حل مسألة','Solve'),()=>fill('حل ')],
   ['✍️',T('خەتێ دەستی','قراءة الخط اليدوي','Handwriting'),()=>CTX.hw()],['✖️',T('خشتەیا ژماردنێ','جدول الضرب','Times table'),S1('template',{name:'mult'})],['💯',T('١٠٠','لوحة المئة','Hundred chart'),S1('template',{name:'hundred'})],['🧊',T('شێوێن ٣ڤانی','مجسمات','3D solids'),S1('solids_dialog')],
   ['🎲',T('زار','نرد','Dice'),S1('dice',{n:1})],['🎰',T('هەرەمەکی','رقم عشوائي','Random'),()=>fill('رقم عشوائي من 1 الى 10')]],
@@ -2505,12 +2512,13 @@ function back(f){if(!f||!f.isConnected)return;if(f.type==='number'){f.value=(f.v
 const ROWS=[
  [['+','+'],['−','-'],['×','*'],['÷','/'],['=','='],['^','^'],['(','('],[')',')'],['⌫',null]],
  [['7'],['8'],['9'],['x'],['y'],['π','pi'],['√','sqrt('],['|x|','abs('],['%','%']],
- [['4'],['5'],['6'],['<','<'],['>','>'],['≤','<='],['≥','>='],['!','!'],[',',',']],
- [['1'],['2'],['3'],['0'],['.','.'],['/','/'],[';','; '],[':',':'],['␣',' ']],
+ [['4'],['5'],['6'],['1'],['2'],['3'],['0'],['.','.'],['␣',' ']],
+ [['<','<'],['>','>'],['≤','<='],['≥','>='],['!','!'],[',',','],[';','; '],[':',':'],['/','/']],
  [['sin','sin('],['cos','cos('],['tan','tan('],['log','log('],['ln','ln('],['e^','e^('],['x²','^2'],['x³','^3'],['i','i']]];
-MPUI.pad=(getF)=>{const g=el('div',{class:'keys kpad'});
-  ROWS.forEach(row=>row.forEach(([lab,ins])=>g.append(el('button',{type:'button',class:'k'+(ins===null?' kb':''),onpointerdown:ev=>ev.preventDefault(),onmousedown:ev=>ev.preventDefault(),onclick:()=>{const f=getF()||lastField;if(ins===null)back(f);else put(f,ins===undefined?lab:ins)}},lab))));
-  return g};
+MPUI.pad=(getF)=>{const g=el('div',{class:'keys kpad less'});
+  ROWS.forEach((row,ri)=>row.forEach(([lab,ins])=>g.append(el('button',{type:'button',class:'k'+(ins===null?' kb':'')+(ri>2?' xr':''),onpointerdown:ev=>ev.preventDefault(),onmousedown:ev=>ev.preventDefault(),onclick:()=>{const f=getF()||lastField;if(ins===null)back(f);else put(f,ins===undefined?lab:ins)}},lab))));
+  const more=el('button',{type:'button',class:'k kmore',onpointerdown:ev=>ev.preventDefault(),onmousedown:ev=>ev.preventDefault(),onclick:()=>{const l=g.classList.toggle('less');more.textContent=l?T('▾ زێدەتر (sin cos log …)','▾ المزيد (sin cos log …)','▾ More (sin cos log …)'):T('▴ کێمتر','▴ أقل','▴ Less')}},T('▾ زێدەتر (sin cos log …)','▾ المزيد (sin cos log …)','▾ More (sin cos log …)'));
+  g.append(more);return g};
 MPUI.kbToggle=(getFs)=>{const b=el('button',{type:'button',class:'chip',onclick:()=>{const on=b.dataset.off!=='1';b.dataset.off=on?'1':'0';getFs().forEach(f=>f.setAttribute('inputmode',on?'none':'text'));b.textContent=on?T('⌨ کلاڤیێ سیستەمی ڤەکە','⌨ إظهار لوحة النظام','⌨ Show system keyboard'):T('⌨ بەس کلاڤیێ من','⌨ لوحتي فقط (إخفاء لوحة النظام)','⌨ My keypad only')}},T('⌨ بەس کلاڤیێ من','⌨ لوحتي فقط (إخفاء لوحة النظام)','⌨ My keypad only'));return b};
 /* ---------- grade levels ---------- */
 const LV=[
@@ -2555,7 +2563,7 @@ MATHUI.open=function(seed,level){const inp=el('textarea',{rows:2,class:'ta',dir:
   const add=btn(L('بنێرە سەر تەختێ','أضف إلى اللوح','Put on board'),()=>{if(!last)return;const v=page().view,it={...newItemBase(),t:'tx',x:(VW/2-v.x)/v.z-180,y:(VH/2-v.y)/v.z-120,s:last.lines.join('\n')+(last.value?'\n⟹ '+last.value:''),c:'#12263f',size:26,box:true,bg:'#e8f1ff'};page().items.push(it);S.sel=[it.id];S.tool='select';markTool();updCtx();MODAL.close();commit();paint()});add.hidden=true;
   const plot=btn(L('بکێشە گراف','ارسم الدالة','Plot'),()=>{const f=last&&last.plot&&last.plot[0];MODAL.close();GRAPH.dlg(null,f)});plot.hidden=true;
   const copy=btn(L('کۆپی','نسخ','Copy'),()=>{if(last)navigator.clipboard&&navigator.clipboard.writeText(last.lines.join('\n')).then(()=>toast('✔'),()=>{})});
-  dlg(L('ماتماتیک','الرياضيات','Math'),[inp,el('div',{class:'row'},btn(L('چارەسەر بکە','احسب / حل','Solve'),run,'pri big'),kb),outd,tabs,body,kp],[add,plot,copy],true);setTimeout(()=>{if(!/iP(hone|ad|od)/.test(navigator.userAgent))inp.focus()},80);if(seed)run()};
+  dlg(L('ماتماتیک','الرياضيات','Math'),[el('div',{class:'mtop'},inp,el('div',{class:'row'},btn(L('چارەسەر بکە','احسب / حل','Solve'),run,'pri big'),kb)),outd,tabs,body,kp],[add,plot,copy],true);setTimeout(()=>{if(!/iP(hone|ad|od)/.test(navigator.userAgent))inp.focus()},80);if(seed)run()};
 /* ---------- the graph dialog gets the same keypad + quick functions ---------- */
 MPUI.plotExtras=(ins)=>{const FUNS=['x^2','x^3','2x+1','sin(x)','cos(x)','tan(x)','sqrt(x)','abs(x)','1/x','e^x','ln(x)','x^2-4'];let cur=ins[0];ins.forEach(i=>i.addEventListener('focus',()=>{cur=i}));
   const chips=el('div',{class:'chips sm'});FUNS.forEach(f=>chips.append(el('button',{type:'button',class:'chip',onclick:()=>{const t=ins.find(i=>!i.value)||cur;t.value=f;cur=t}},f)));
@@ -2574,6 +2582,52 @@ const DRAW=/(?:ارسم|ارسمي|draw|بكيشه|بکێشە|ضع|اضف|أضف
 Rr('.*[\\d].*',(t,raw)=>{if(DRAW.test(AI.RX?AI.RX(t):t)||DRAW.test(t))return null;try{const r=MP.runNamed(raw||t);if(!r)return null;if(r.name==='geometry'&&!MP.kw(raw||t,'area|perimeter|circumference|volume|surface|مساحه|محيط|حجم|سطح|ڕووبهر|دهوروبهر|قهبارە|pythag|فيثاغور'))return null;if(r.name==='column')return null;return{act:'solve',expr:raw||t}}catch(e){return null}});
 Object.assign(AI.CAT,{math_open:['math','ماتماتیک ب پۆلان','لوحة الرياضيات حسب الصف (1–12)','Maths by grade (1–12)','رياضيات للصف 5','math grade 8']});
 })();
+
+/* region solve: draw a rectangle around questions on the board (page image, photo, PDF page) -> Groq reads them -> detailed step-by-step solutions on the board */
+const REGION=(()=>{
+const T=(k,a,e)=>L(k,a,e);
+const LANGN={ku:'Kurdish Badini (Latin-free: Arabic script, Badini dialect)',ar:'Arabic',en:'English'};
+const lang=()=>LANGN[LANG]||'Arabic';
+const ok=()=>{if(!AI.conf.key){toast(T('کلیلا Groq دانە (⚙ ل یاریدەدەری)','أضف مفتاح Groq من ⚙ في المساعد','Add a Groq key in the assistant ⚙'),4000);return false}if(!navigator.onLine){toast(T('ئینتەرنێت نینە','لا يوجد إنترنت','No internet'),3000);return false}return true};
+async function groq(body,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||60000);try{const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+AI.conf.key},body:JSON.stringify(body)});if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(_){}const e=new Error(m||('HTTP '+r.status));e.status=r.status;throw e}return JSON.parse((await r.json()).choices[0].message.content)}finally{clearTimeout(t)}}
+let vmodel=null;
+async function pickVision(force){if(vmodel&&!force)return vmodel;const pref=['meta-llama/llama-4-scout-17b-16e-instruct','meta-llama/llama-4-maverick-17b-128e-instruct'];
+  try{const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+AI.conf.key}});const ids=(await r.json()).data.map(m=>m.id);vmodel=pref.find(p=>ids.includes(p))||ids.find(i=>/scout|maverick|vision/i.test(i))||pref[0]}catch(e){vmodel=pref[0]}return vmodel}
+async function crop(a,b,c,d){const p=page(),w=c-a,h=d-b,sc=Math.max(1,Math.min(4,1800/Math.max(w,h)));
+  const full=await IO.renderPage(p,sc,{max:4096,noTools:true}),[x0,y0]=IO.bounds(p),k=full.width/((IO.bounds(p)[2]-x0));
+  const cv2=document.createElement('canvas'),m=Math.min(1,1600/Math.max(w*k,h*k));cv2.width=Math.max(8,Math.round(w*k*m));cv2.height=Math.max(8,Math.round(h*k*m));const g=cv2.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv2.width,cv2.height);g.drawImage(full,(a-x0)*k,(b-y0)*k,w*k,h*k,0,0,cv2.width,cv2.height);full.width=full.height=0;return cv2.toDataURL('image/jpeg',.88)}
+async function read(url){let m=await pickVision();const msg=[{role:'user',content:[{type:'text',text:'This image is a cropped part of a school page. Extract EVERY question/exercise visible, in reading order, as separate items. Keep the original language and numbering of each item. Write all maths in plain keyboard text (x^2, sqrt(x), a/b, pi, <=, >=). Describe figures in words inside the item when they matter. Do not solve anything. Reply JSON only: {"questions":["...","..."]}. If nothing readable: {"questions":[]}.'},{type:'image_url',image_url:{url}}]}];
+  const call=mm=>groq({model:mm,temperature:0,response_format:{type:'json_object'},messages:msg,max_completion_tokens:2000});
+  try{return await call(m)}catch(e){if(e.status===404||e.status===400||e.status===403){m=await pickVision(true);return await call(m)}throw e}}
+const cleanNum=s=>String(s==null?'':s).replace(/[−–]/g,'-').replace(/\s+/g,'').replace(/[^0-9.\-/e]/g,'');
+function verify(q,sol){const ex=sol.expr&&String(sol.expr).trim();if(!ex)return null;try{const r=MATH.solve(ex);const mine=r&&(r.value!=null?String(r.value):'');if(!mine)return null;const a=cleanNum(mine),b=cleanNum(sol.answer);if(a&&b&&(a===b||Math.abs(parseFloat(a)-parseFloat(b))<1e-6))return{ok:true,mine};
+    if(/x\s*=/.test(mine)||/x\s*=/.test(String(sol.answer))){const nm=s=>String(s).replace(/\s/g,'').replace(/[−–]/g,'-');if(nm(mine)===nm(sol.answer))return{ok:true,mine};const nn=(String(mine).match(/-?\d+(\.\d+)?/g)||[]).sort().join(),mm=(String(sol.answer).match(/-?\d+(\.\d+)?/g)||[]).sort().join();if(nn&&nn===mm)return{ok:true,mine}}
+    return{ok:false,mine}}catch(e){return null}}
+async function solveOne(q){const sys=`You are a patient school maths/science teacher. Solve the student's question and explain EVERY step in great detail, as if to a slow learner: for each step say what we do, WHY we do it, and which rule or law is used, then show the working. Write the explanations in ${lang()}. Maths symbols in plain keyboard text (x^2, sqrt(), /). Never skip a step. Reply JSON only: {"topic":"short","steps":[{"title":"short","explain":"detailed why","work":"the calculation"}],"answer":"final answer, short","expr":"if the question is a pure equation or arithmetic that a calculator can solve, give it in plain text e.g. 2x+3=11 or 125/5, else empty"}`;
+  return await groq({model:AI.conf.model,temperature:0,reasoning_effort:'medium',response_format:{type:'json_object'},messages:[{role:'system',content:sys},{role:'user',content:q}],max_completion_tokens:4000},90000)}
+const wrap=(s,n)=>String(s).split('\n').map(l=>{const w=l.split(' '),o=[];let cur='';for(const x of w){if((cur+' '+x).trim().length>n&&cur){o.push(cur);cur=x}else cur=(cur+' '+x).trim()}o.push(cur);return o.join('\n')}).join('\n');
+function textOf(i,q,sol,v){const H=T('پرسیار','السؤال','Question'),S=T('هەنگاڤ','الخطوة','Step'),A=T('ئەنجام','الجواب','Answer');let o=H+' '+i+': '+q+'\n'+'─'.repeat(20)+'\n';
+  (sol.steps||[]).forEach((s,j)=>{o+='\n'+S+' '+(j+1)+': '+(s.title||'')+'\n'+(s.explain||'')+(s.work?'\n   '+s.work:'')+'\n'});
+  o+='\n'+'─'.repeat(20)+'\n⟹ '+A+': '+(sol.answer||'')+(v?(v.ok?'  ✔ '+T('پشتڕاستکرن ب ئامێرێ ژمارەیان','تحقق بالحاسبة المحلية','verified by the local calculator'):'  ⚠ '+T('ئامێر جیاواز دا: ','الحاسبة المحلية أعطت: ','local calculator gave: ')+v.mine):'  ('+T('نەهاتە پشتڕاستکرن','غير محقَّق','not verified')+')');return wrap(o,52)}
+function place(items,a,b,c,d){const p=page();let x=c+30,y=b;const wMax=520;if(p.size!=='inf'&&x+wMax>p.w){x=a;y=d+30}
+  const made=[];for(const [i,tx] of items){const it={...newItemBase(),t:'tx',x,y,s:tx,c:'#12263f',size:22,box:true,bg:i%2?'#e8f5e9':'#e8f1ff'};p.items.push(it);made.push(it);let m;try{m=txMeasure(it)}catch(e){m={h:tx.split('\n').length*28}}y+=(m.h||m.height||tx.split('\n').length*28)+24}
+  S.sel=made.map(i=>i.id);updCtx();commit();paint()}
+function done(a,b,c,d){if(!ok())return;const prev=el('img',{style:'max-width:100%;max-height:200px;border:1px solid #ccc;border-radius:8px;background:#fff'}),st=el('p',{class:'hint'},T('دخوینم…','جارٍ القراءة…','Reading…')),list=el('div');let qs=[],solving=false;
+  const go=btn(T('چارەسەر بکە','حل الأسئلة','Solve'),async()=>{if(solving)return;const arr=[...list.querySelectorAll('textarea')].map(t=>t.value.trim()).filter(Boolean);if(!arr.length)return;solving=true;go.disabled=true;const res=[];
+    for(let i=0;i<arr.length;i++){st.textContent=T('دچارەسەرکرن ','يحل السؤال ','Solving ')+(i+1)+'/'+arr.length+' …';try{const sol=await solveOne(arr[i]);res.push([i+1,textOf(i+1,arr[i],sol,verify(arr[i],sol))])}catch(e){res.push([i+1,T('پرسیار','السؤال','Question')+' '+(i+1)+': '+arr[i]+'\n⚠ '+(e.status===429?T('سنۆر تمام بوو، کێمەکێ بمینە','انتهت الحصة، انتظر قليلاً','Rate limit, wait a little'):e.message||e)])}}
+    MODAL.close();place(res,a,b,c,d);toast('✔ '+res.length)},'pri');go.disabled=true;
+  dlg(T('چارەسەرکرنا دیاریکری','حل المحدَّد','Solve selection'),[prev,st,list],[go]);
+  (async()=>{try{const url=await crop(a,b,c,d);prev.src=url;const j=await read(url);qs=(j.questions||[]).map(String).filter(Boolean);list.replaceChildren();if(!qs.length){st.textContent=T('پرسیار نەهاتنە دیتن. مستطیلەکێ بچووکتر یان ڕوونتر دیار بکە.','لم أجد أسئلة مقروءة. حدّد مستطيلاً أوضح.','No readable questions found. Select a clearer area.');return}
+      st.textContent=T('ئەڤە ئەوە ئەز خواندم؛ ئەگەر خەلەتی هەبیت ڕاستڤە بکە پاشی چارەسەر بکە:','هذا ما قرأته؛ صحّح أي خطأ ثم اضغط حل:','This is what I read; fix any mistake, then press Solve:');
+      qs.forEach((q,i)=>list.append(el('div',null,el('b',{class:'sm'},(i+1)+')'),el('textarea',{rows:Math.min(5,Math.max(2,Math.ceil(q.length/38))),class:'ta',dir:'auto',style:'width:100%;box-sizing:border-box;font-size:17px',value:q}))));
+      list.querySelectorAll('textarea').forEach((t,i)=>t.value=qs[i]);go.disabled=false}
+    catch(e){st.textContent='⚠ '+(e.status===401?T('کلیل نە دروستە','المفتاح غير صحيح','wrong key'):e.status===429?T('سنۆر تمام بوو','انتهت الحصة المجانية مؤقتاً','free limit reached'):(e.message||e))}})()}
+function start(){if(!ok())return;S.sel=[];S.tool='region';markTool();updCtx();paint();toast(T('چوارگۆشەکێ ل دور پرسیارێ/پرسیاران بکێشە','ارسم مستطيلاً حول السؤال أو الأسئلة','Draw a rectangle around the question(s)'),6000)}
+return{start,done}})();
+(()=>{const A=AI.reg,T=(k,a,e)=>L(k,a,e);
+A('solve_region','Let the user draw a rectangle around questions on the page/image; the app reads them with Groq and writes detailed step-by-step solutions on the board.',()=>{REGION.start();return T('چوارگۆشەکێ بکێشە','ارسم المستطيل حول الأسئلة','Draw the rectangle around the questions')},{nocommit:true});
+AI.R('(?:حل|اشرح|حلل|چارەسەر|solve|explain)\\s*(?:هذا|هذه|هاذ|المحدد|المحدَّد|المستطيل|المربع|ئەڤە|selected|selection|region|this)|حل المحدد|solve (?:the )?(?:selection|region|rectangle)',()=>({act:'solve_region'}));
+Object.assign(AI.CAT,{solve_region:['math','چارەسەرکرنا دیاریکری (ب وێنە)','حل المحدَّد (مستطيل حول الأسئلة)','Solve selection (draw around questions)','حل المحدد','solve selection']})})();
 
 /* startup */
 (function(){
