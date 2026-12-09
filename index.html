@@ -28,7 +28,7 @@ small{color:#667085;font-size:14px}
 /* ===== languages: the page is written in Badini; Arabic and English are laid over what is on screen.
    Saved data, typed text and everything that gets printed are never changed. ===== */
 (function(){
-const KEY='tools-lang',DICT=[["ئامرازێن من", "أدواتي", "My tools"], ["چاپکرنا ناسنامان", "طباعة الهويات", "ID card printing"], ["ڕووێ پێشی و پاشی ل سەر A4", "الوجه والظهر على A4", "Front and back on A4"], ["دەستکاریا وێنەیان", "محرر الصور", "Photo editor"], ["وێنێن مامەلەیان و ڕێزکرنا وێنەیان", "صور المعاملات وترتيب الصور", "Document photos and photo layouts"], ["عەریزا مۆلەتێ — یا من", "عريضة الإجازة — الخاصة بي", "Leave request — mine"], ["ب پاسۆۆردێ", "بكلمة سر", "Password protected"], ["عەریزا مۆلەتێ — بۆ فەرمانبەران", "عريضة الإجازة — للموظفين", "Leave request — for staff"], ["چێکرنا عەریزێ و PDF", "إنشاء العريضة وملف PDF", "Create the request and PDF"]],SKIP="",FRAG=true;
+const KEY='tools-lang',DICT=[["ئامرازێن من", "أدواتي", "My tools"], ["چاپکرنا ناسنامان", "طباعة الهويات", "ID card printing"], ["ڕووێ پێشی و پاشی ل سەر A4", "الوجه والظهر على A4", "Front and back on A4"], ["دەستکاریا وێنەیان", "محرر الصور", "Photo editor"], ["وێنێن مامەلەیان و ڕێزکرنا وێنەیان", "صور المعاملات وترتيب الصور", "Document photos and photo layouts"], ["عەریزا مۆلەتێ — یا من", "عريضة الإجازة — الخاصة بي", "Leave request — mine"], ["ب پاسۆۆردێ", "بكلمة سر", "Password protected"], ["عەریزا مۆلەتێ — بۆ فەرمانبەران", "عريضة الإجازة — للموظفين", "Leave request — for staff"], ["چێکرنا عەریزێ و PDF", "إنشاء العريضة وملف PDF", "Create the request and PDF"], ["وایت بورد", "وايت بورد", "Whiteboard"], ["سبورەیا زیرەک: PDF، ماتماتیک و فیزیا", "سبورة ذكية: PDF ورياضيات وفيزياء", "Smart board: PDF, math and physics"]],SKIP="",FRAG=true;
 const AR=/[\u0600-\u06FF]/;
 let lang='ku';try{const v=localStorage.getItem(KEY);if(v==='ar'||v==='en')lang=v}catch(e){}
 const flat=s=>s.replace(/\s+/g,' ').trim();
@@ -146,6 +146,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <h1>ئامرازێن من</h1>
   <a href="id-cards/"><i>🪪</i><span><b>چاپکرنا ناسنامان</b><small>ڕووێ پێشی و پاشی ل سەر A4</small></span></a>
   <a href="photo-editor/"><i>🖼</i><span><b>دەستکاریا وێنەیان</b><small>وێنێن مامەلەیان و ڕێزکرنا وێنەیان</small></span></a>
+  <a href="whiteboard/"><i>🧑‍🏫</i><span><b>وایت بورد</b><small>سبورەیا زیرەک: PDF، ماتماتیک و فیزیا</small></span></a>
   <a href="petition/"><i>📝</i><span><b>عەریزا مۆلەتێ — یا من</b><small>ب پاسۆۆردێ</small></span></a>
   <a href="petition/employee/"><i>👥</i><span><b>عەریزا مۆلەتێ — بۆ فەرمانبەران</b><small>چێکرنا عەریزێ و PDF</small></span></a>
 </main>
