@@ -781,7 +781,7 @@ function numRoots(f,a=-60,b=60){const N=6000,out=[];let px=a,py=f(a);for(let i=1
 function primeFactors(n){const f=[];let x=n;for(let p=2n;p*p<=x&&p<2000000n;p++){let c=0;while(x%p===0n){x/=p;c++}if(c)f.push([p,c])}if(x>1n)f.push([x,1]);return f}
 const T=(a,b,c)=>L(a,b,c);
 /* ----- main solve ----- */
-function solve(src){DEC=/[.٫]/.test(src);const out=[];const text=norm(src).trim();if(!text)throw new Error(T('بنڤیسە','اكتب مسألة','Type a problem'));
+function solve(src){DEC=/[.٫]/.test(src);const out=[];let text=norm(src).trim().replace(/\s*[=؟?]+\s*$/,'').trim();if(/\d\s*[xX]\s*\d/.test(text)&&!/[a-wyzA-WYZ]/.test(text.replace(/sqrt|pi|sin|cos|tan|log|ln|abs|gcd|lcm|factor|sci|exp/gi,''))&&!/\d\s*[xX]\s*(?![\d(])/.test(text.replace(/\s+/g,' ').replace(/(\d)\s*[xX]\s*(\d)/g,'$1*$2'))&&!text.includes('='))text=text.replace(/(\d)\s*[xX]\s*(?=\d)/g,'$1*');if(!text)throw new Error(T('بنڤیسە','اكتب مسألة','Type a problem'));
   const parts=text.split(/[;\n]+/).map(s=>s.trim()).filter(Boolean);
   if(parts.length>=2&&parts.every(p=>p.includes('=')))return system(parts);
   if(parts.length>1)throw new Error(T('ب ؛ ژێک جودا بکە بۆ دوو هاوکێشان','افصل بين المعادلتين بـ ؛','Separate equations with ;'));
