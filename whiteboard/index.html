@@ -2041,23 +2041,28 @@ const emb=id=>{const e=document.getElementById('emb-'+id);return e?e.textContent
 const b64blob=(b64,type)=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})};
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('wb-local',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const tx=async(mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('f',mode),st=t.objectStore('f');let out;const rq=fn(st);if(rq)rq.onsuccess=()=>{out=rq.result};t.oncomplete=()=>{d.close();res(out)};t.onerror=()=>{d.close();rej(t.error)}})};
-const L2={ok:false,pipe:null,loading:null,files:[],busy:''};
-async function refresh(){try{L2.files=await tx('readonly',st=>st.getAllKeys());L2.ok=L2.files.includes(MODEL)}catch(e){L2.files=[];L2.ok=false}return L2.ok}
+const L2={ok:false,pipe:null,loading:null,files:[],meta:{},busy:''};
+const done=(m,n)=>{const e=m&&m[n];if(!e)return false;let at=0;for(const c of e.c){if(c[0]!==at)return false;at+=c[1]}return at===e.t};
+async function refresh(){try{L2.meta=(await tx('readonly',st=>st.get('meta')))||{};L2.files=Object.keys(L2.meta).filter(n=>done(L2.meta,n));L2.ok=L2.files.includes(MODEL)}catch(e){L2.meta={};L2.files=[];L2.ok=false}return L2.ok}
 const available=()=>!!emb('lib');
 const ready=()=>available()&&L2.ok;
+/* one model file = one or more "parts" (a part is <=~125 MB so a phone can build it); parts may be loaded in any order, at different times */
 async function importPack(file){const head=new Uint8Array(await file.slice(0,4).arrayBuffer());const hl=head[0]|head[1]<<8|head[2]<<16|head[3]<<24;if(!(hl>2&&hl<1e6))throw new Error(T('فایل نە دروستە','الملف ليس ملف نموذج صالح','Not a valid model file'));
   let h;try{h=JSON.parse(await file.slice(4,4+hl).text())}catch(e){throw new Error(T('فایل نە دروستە','رأس الملف تالف','Corrupt header'))}
   if(!h||!Array.isArray(h.files))throw new Error(T('فایل نە دروستە','الملف ليس ملف نموذج صالح','Not a valid model file'));
-  let off=4+hl,sum=0;for(const f of h.files)sum+=f.s;if(off+sum!==file.size)throw new Error(T('فایل ناتمامە','الملف ناقص أو تالف (الحجم لا يطابق)','File incomplete or corrupt (size mismatch)'));
-  const big=h.files.find(f=>f.n===MODEL);if(!big||big.s<(h.min||5e8))throw new Error(T('ملف النموذج صغير جدًا','ملف النموذج صغير جدًا','Model file too small'));
-  for(const f of h.files){await tx('readwrite',st=>st.put(file.slice(off,off+f.s),f.n));off+=f.s}await refresh();return h.files.length}
+  let off=4+hl,sum=0;for(const f of h.files)sum+=f.s;if(off+sum!==file.size)throw new Error(T('فایل ناتمامە — دووبارە بگرە','الملف ناقص أو تالف (الحجم لا يطابق) — أعد تنزيله','File incomplete or corrupt (size mismatch) — download it again'));
+  const big=h.files.find(f=>f.n===MODEL);if(big&&(big.t||big.s)<(h.min||5e8))throw new Error(T('ملف النموذج صغير جدًا','ملف النموذج صغير جدًا','Model file too small'));
+  const meta=(await tx('readonly',st=>st.get('meta')))||{};
+  for(const f of h.files){const o=f.o||0;await tx('readwrite',st=>st.put(file.slice(off,off+f.s),f.n+'@'+o));off+=f.s;const e=meta[f.n]||(meta[f.n]={t:f.t||f.s,c:[]});e.t=f.t||f.s;e.c=e.c.filter(c=>c[0]!==o);e.c.push([o,f.s]);e.c.sort((x,y)=>x[0]-y[0])}
+  await tx('readwrite',st=>st.put(meta,'meta'));await refresh();return{part:h.part||1,of:h.of||1,ready:L2.ok}}
 async function wipe(){await tx('readwrite',st=>st.clear());L2.pipe=null;L2.loading=null;await refresh()}
+async function blobOf(n){const e=L2.meta[n];if(!e)return null;const bs=[];for(const c of e.c){const b=await tx('readonly',st=>st.get(n+'@'+c[0]));if(!b)return null;bs.push(b)}return new Blob(bs)}
 async function load(){if(L2.pipe)return L2.pipe;if(L2.loading)return L2.loading;
   L2.loading=(async()=>{if(!available())throw new Error(T('ئەڤە نوسخا ئینترنێتێ یە','هذه ليست نسخة الحاسوب','This is not the PC copy'));if(!(await refresh()))throw new Error(T('فایلێ مۆدێلی نەهاتیە دانان','لم يُحمَّل ملف النموذج بعد','Model file not loaded yet'));
     const mod=await import(URL.createObjectURL(b64blob(emb('lib'),'text/javascript'))),env=mod.env;
     try{env.backends.onnx.wasm.wasmPaths={mjs:URL.createObjectURL(b64blob(emb('ortmjs'),'text/javascript')),wasm:URL.createObjectURL(b64blob(emb('ortwasm'),'application/wasm'))};env.backends.onnx.wasm.proxy=false}catch(e){}
     env.allowLocalModels=false;env.allowRemoteModels=true;env.useBrowserCache=false;env.useCustomCache=true;
-    env.customCache={match:async key=>{const k=String(key&&key.url||key),n=L2.files.find(f=>k.endsWith('/'+f)||k===f);if(!n)return undefined;const b=await tx('readonly',st=>st.get(n));return b?new Response(b,{status:200,headers:{'Content-Type':/\.json$/.test(n)?'application/json':'application/octet-stream','Content-Length':String(b.size)}}):undefined},put:async()=>{}};
+    env.customCache={match:async key=>{const k=String(key&&key.url||key),n=L2.files.find(f=>k.endsWith('/'+f)||k===f);if(!n)return undefined;const b=await blobOf(n);return b?new Response(b,{status:200,headers:{'Content-Type':/\.json$/.test(n)?'application/json':'application/octet-stream','Content-Length':String(b.size)}}):undefined},put:async()=>{}};
     L2.pipe=await mod.pipeline('text-generation',ID,{dtype:'int8',device:'wasm'});return L2.pipe})();
   try{return await L2.loading}finally{L2.loading=null}}
 /* the small model gets only the actions that look relevant to the request (short prompt = fast on a CPU) */
@@ -2073,7 +2078,7 @@ async function plan(text,promptFor,ACT){const p=await load(),ids=pick(text,ACT),
   const steps=(Array.isArray(o.steps)?o.steps:[]).filter(s=>s&&ACT[s.act]).slice(0,6);return{steps,say:typeof o.say==='string'?o.say.slice(0,600):'',ask:''}}
 function status(){return !available()?T('تەنێ د نوسخا کۆمپیوتەری دا','متاح في نسخة الحاسوب فقط','PC copy only'):L2.ok?T('ئامادەیە ✔','جاهز ✔','Ready ✔'):T('فایلێ مۆدێلی ڤەنەکرییە','لم يُحمَّل ملف النموذج','Model file not loaded')}
 function dlg2(){const info=el('p',null,status()+' · '+T('پشتی ئێکەم داخوازیێ هندەکێ دەم دگریت','أول طلب يحتاج دقائق لتحميل النموذج في الذاكرة','The first request needs a few minutes to load the model')),res=el('p',{class:'hint'});
-  const pickBtn=btn(T('فایلێ مۆدێلی هەلبژێرە','اختر ملف النموذج (.wbmodel)','Choose model file (.wbmodel)'),()=>{const i=el('input',{type:'file'});i.onchange=async()=>{const f=i.files[0];if(!f)return;res.textContent='…';try{const n=await importPack(f);res.textContent='✔ '+n;info.firstChild.textContent=status()}catch(e){res.textContent='✖ '+(e&&e.message||e)}};i.click()},'pri');
+  const pickBtn=btn(T('پارچەیێن مۆدێلی هەلبژێرە (هەمی ئێکجار)','اختر أجزاء النموذج (.wbmodel) كلها دفعة واحدة','Choose the model parts (.wbmodel), all at once'),()=>{const i=el('input',{type:'file',multiple:true});i.onchange=async()=>{const fs=[...i.files];if(!fs.length)return;res.textContent='…';let ok=0,bad=[];for(const f of fs){try{await importPack(f);ok++}catch(e){bad.push(f.name+': '+(e&&e.message||e))}}info.firstChild.textContent=status();res.textContent=(ok?'✔ '+ok+'/'+fs.length+' ':'')+(L2.ok?T('مۆدێل تەمامە','النموذج مكتمل','model complete'):T('هێشتا پارچە مایینە — هەمیان هەلبژێرە','ما زالت أجزاء ناقصة — اختر كل الأجزاء','Parts still missing — pick all the parts'))+(bad.length?'\n✖ '+bad.join('\n'):'')};i.click()},'pri');
   const test=btn(T('تاقیکرنا بارکرنێ','جرّب تحميل النموذج الآن','Test loading now'),async()=>{res.textContent='…';const t0=Date.now();try{await load();res.textContent='✔ '+Math.round((Date.now()-t0)/1000)+'s'}catch(e){res.textContent='✖ '+(e&&e.message||e)}});
   const del=btn(T('ژێبرنا مۆدێلی','حذف النموذج المخزَّن','Delete stored model'),async()=>{await wipe();res.textContent='✔';info.firstChild.textContent=status()});
   dlg(T('مۆدێلێ ناڤخۆیی','النموذج المحلي','Local model'),el('div',null,info,res),[pickBtn,test,del])}

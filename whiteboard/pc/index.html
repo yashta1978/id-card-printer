@@ -23,6 +23,7 @@ ul{padding-inline-start:20px;margin:6px 0}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 select{font:inherit;padding:6px;border-radius:8px}
 [hidden]{display:none!important}
+.prow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .hint{font-size:13px;color:#667085;margin:4px 0}
 </style>
 </head>
@@ -42,8 +43,7 @@ select{font:inherit;padding:6px;border-radius:8px}
     <b id="h2"></b><div id="d2" class="hint"></div>
     <button id="go2" class="sec"></button>
     <div id="log2" class="log"></div>
-    <a class="btn" id="save2" hidden></a>
-    <button class="sec" id="share2" hidden></button>
+    <div id="parts"></div>
   </div>
   <div class="card" id="after"></div>
 </main>
@@ -76,11 +76,11 @@ function texts(){
   $('#h1').textContent=L('١) وایت بۆرد + ئامراز (~٣٠ مێگابایت)','١) اللوح + الأدوات (~30 ميغابايت)','1) Whiteboard + tools (~30 MB)');
   $('#d1').textContent=L('ئەڤ فایلە بێ مۆدێلی ژی کار دکەت (قارئێ خەتی و فەرمانێن ئامادە).','هذا الملف يعمل حتى بدون النموذج (قراءة الخط والأوامر الجاهزة).','This file works even without the model (handwriting reader and ready commands).');
   $('#go1').textContent=L('وایت بۆردی چێکە','اصنع ملف اللوح','Make the whiteboard file');
-  $('#h2').textContent=L('٢) فایلێ مۆدێلی (~٦٢٠ مێگابایت)','٢) ملف النموذج (~620 ميغابايت)','2) Model file (~620 MB)');
-  $('#d2').textContent=L('قورس و درێژە (ب وای فای)؛ دبیت مۆبایل بوەستیت. ئەگەر ڤەستا ئەڤ پشکە دووبارە بکە.','ثقيل وطويل (على الواي فاي)، وقد يتوقف الهاتف؛ كرّر المحاولة إن توقف.','Heavy and long (on Wi-Fi); the phone may stop, then try again.');
-  $('#go2').textContent=L('فایلێ مۆدێلی چێکە','اصنع ملف النموذج','Make the model file');
-  for(const n of [1,2]){$('#save'+n).textContent=L('⬇ فایلی دابگرە','⬇ تنزيل الملف','⬇ Download the file');$('#share'+n).textContent=L('↗ هنارتن / پاشەکەفت د «فایلان» دا','↗ مشاركة / حفظ في الملفات','↗ Share / save to Files')}
-  $('#after').textContent=L('ل سەر کۆمپیوتەری: وایت بۆردی ب Chrome یان Edge ڤەکە. ⋯ ← «مۆدێلێ ناڤخۆیی» ← فایلێ مۆدێلی هەلبژێرە (جارەکێ). یەکەم داخوازی چەند خولەکان دگریت و دبیت RAM ٢ گیگا بکار بینیت. ئەگەر مۆدێل نەکار کر، فەرمانێن ئامادە و قارئێ خەتی هەر کار دکەن.','على الحاسوب: افتح اللوح بـ Chrome أو Edge ← ⋯ ← «النموذج المحلي» ← اختر ملف النموذج (مرة واحدة). أول طلب يستغرق دقائق وقد يستهلك نحو 2 غيغابايت من الذاكرة. إن لم يعمل النموذج تبقى الأوامر الجاهزة وقراءة الخط تعمل.','On the computer: open the whiteboard in Chrome or Edge ← ⋯ ← “Local model” ← choose the model file (once). The first request takes minutes and may use about 2 GB of memory. If the model does not work, the ready commands and the handwriting reader still do.');
+  $('#h2').textContent=L('٢) مۆدێل (~٦٢٠ مێگابایت، ٥ پارچە)','٢) النموذج (~620 ميغابايت، 5 أجزاء)','2) Model (~620 MB, 5 parts)');
+  $('#d2').textContent=L('قورسە (ب وای فای). دێ بیتە پارچەیێن بچویک؛ هەر پارچەکێ دەمێ دیاردبیت پاشەکەفت بکە (هنارتن ← فایلان). ئەگەر مۆبایل ڤەستا دووبارە بکە.','ثقيل (على الواي فاي). يُقسَّم إلى أجزاء صغيرة؛ احفظ كل جزء فور ظهوره (مشاركة ← حفظ في الملفات). إن توقف الهاتف كرّر المحاولة.','Heavy (use Wi-Fi). It is split into small parts; save each part as soon as it appears (Share → Files). If the phone stops, try again.');
+  $('#go2').textContent=L('پارچەیێن مۆدێلی چێکە','اصنع أجزاء النموذج','Make the model parts');
+  for(const n of [1]){$('#save'+n).textContent=L('⬇ فایلی دابگرە','⬇ تنزيل الملف','⬇ Download the file');$('#share'+n).textContent=L('↗ هنارتن / پاشەکەفت د «فایلان» دا','↗ مشاركة / حفظ في الملفات','↗ Share / save to Files')}
+  $('#after').textContent=L('ل سەر کۆمپیوتەری: وایت بۆردی ب Chrome یان Edge ڤەکە. ⋯ ← «مۆدێلێ ناڤخۆیی» ← هەمی پارچەیێن مۆدێلی ب ئێکجار هەلبژێرە (جارەکێ). یەکەم داخوازی چەند خولەکان دگریت و دبیت RAM ٢ گیگا بکار بینیت. ئەگەر مۆدێل نەکار کر، فەرمانێن ئامادە و قارئێ خەتی هەر کار دکەن.','على الحاسوب: افتح اللوح بـ Chrome أو Edge ← ⋯ ← «النموذج المحلي» ← اختر كل أجزاء النموذج دفعة واحدة (مرة واحدة). أول طلب يستغرق دقائق وقد يستهلك نحو 2 غيغابايت من الذاكرة. إن لم يعمل النموذج تبقى الأوامر الجاهزة وقراءة الخط تعمل.','On the computer: open the whiteboard in Chrome or Edge ← ⋯ ← “Local model” ← choose all the model parts at once (once). The first request takes minutes and may use about 2 GB of memory. If the model does not work, the ready commands and the handwriting reader still do.');
 }
 $('#lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('tools-lang',lang)}catch(x){}texts()};
 const line=(n,t)=>{const d=document.createElement('div');d.textContent=t;$('#log'+n).append(d);return d};
@@ -104,8 +104,7 @@ function offer(n,file){
   $('#share'+n).hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));out[n]=file;
 }
 $('#share1').onclick=()=>navigator.share({files:[out[1]]}).catch(()=>{});
-$('#share2').onclick=()=>navigator.share({files:[out[2]]}).catch(()=>{});
-function start(n){if(busy)return false;busy=true;$('#go1').disabled=$('#go2').disabled=true;$('#log'+n).replaceChildren();$('#save'+n).hidden=$('#share'+n).hidden=true;return true}
+function start(n){if(busy)return false;busy=true;$('#go1').disabled=$('#go2').disabled=true;$('#log'+n).replaceChildren();if(n===1)$('#save1').hidden=$('#share1').hidden=true;else $('#parts').replaceChildren();return true}
 function end(){busy=false;$('#go1').disabled=$('#go2').disabled=false}
 const FAIL=(n,step,e)=>line(n,'✖ '+L('نەبوو — ئینترنێتێ بپشکنە و دووبارە بکە','لم ينجح — تأكد من الإنترنت وأعد المحاولة','failed — check the connection and try again')+` (${step}: ${e&&e.message||e})`);
 // start the library once, so a bad file is found here and not on the computer
@@ -138,17 +137,53 @@ $('#go1').onclick=async()=>{
   }catch(e){FAIL(1,step,e)}
   end();
 };
+const PART=125e6*K;
+function addPart(i,n,file){
+  const row=document.createElement('div');row.className='prow';
+  const a=document.createElement('a');a.className='btn';a.href=URL.createObjectURL(file);a.download=file.name;a.textContent=`⬇ ${i}/${n} — ${(file.size/1e6).toFixed(0)} MB`;row.append(a);
+  if(navigator.canShare&&navigator.canShare({files:[file]})){const b=document.createElement('button');b.className='sec';b.textContent='↗ '+L('هنارتن / فایلان','مشاركة / حفظ في الملفات','Share / Files');b.onclick=()=>navigator.share({files:[file]}).catch(()=>{});row.append(b)}
+  $('#parts').append(row);
+}
 $('#go2').onclick=async()=>{
   if(!start(2))return;let step='';
   try{
-    const blobs=[];
-    for(let i=0;i<MODEL.length;i++){const [name,min,urls]=MODEL[i];step=name;blobs.push(await fetchOne(2,`${i+1}/${MODEL.length} ${name}`,min,urls))}
-    step='pack';const w=line(2,L('… چێکرنا فایلی','… تجهيز الملف','… building the file'));
-    const hdr=new TextEncoder().encode(JSON.stringify({v:1,min:5.5e8*K,files:MODEL.map((m,i)=>({n:m[0],s:blobs[i].size}))})),len=new Uint8Array(4);
-    new DataView(len.buffer).setUint32(0,hdr.length,true);
-    const file=new File([len,hdr,...blobs],'qwen3-0.6b-int8.wbmodel',{type:'application/octet-stream'});
-    w.textContent='✔ '+L('فایل ئامادەیە','الملف جاهز','the file is ready')+` — ${(file.size/1e6).toFixed(0)} MB`;
-    offer(2,file);
+    const small=[];
+    for(let i=0;i<MODEL.length-1;i++){const [name,min,urls]=MODEL[i];step=name;small.push([name,await fetchOne(2,`${i+1}/${MODEL.length} ${name}`,min,urls)])}
+    // the big file is cut into parts while it streams in; finished parts are Blobs the browser keeps itself
+    const [bn,bmin,burls]=MODEL[MODEL.length-1];step=bn;
+    const row=line(2,'… '+bn);let chunks=[],cur=[],curLen=0,total=0,why='',okBig=false;
+    for(const u of burls){
+      try{
+        chunks=[];cur=[];curLen=0;total=0;
+        const r=await fetch(u);if(!r.ok)throw new Error(r.status);
+        const need=+r.headers.get('content-length')||0,rd=r.body.getReader();let last=0;
+        for(;;){
+          const {done,value}=await rd.read();if(done)break;
+          let v=value;
+          while(curLen+v.length>=PART){const take=PART-curLen;cur.push(v.subarray(0,take));chunks.push(new Blob(cur));cur=[];curLen=0;v=v.subarray(take);if(!v.length)break}
+          if(v.length){cur.push(v.slice());curLen+=v.length}
+          total+=value.length;
+          if(Date.now()-last>400){last=Date.now();row.textContent=`… ${bn} ${(total/1e6).toFixed(0)}${need?'/'+(need/1e6).toFixed(0):''} MB`}
+        }
+        if(curLen)chunks.push(new Blob(cur));
+        if(total<bmin*K){why='size '+total;continue}
+        if(need&&total!==need){why='cut off '+total+'/'+need;continue}
+        okBig=true;break;
+      }catch(e){why=e.message}
+    }
+    if(!okBig){row.textContent='✖ '+bn;throw new Error(why)}
+    row.textContent=`✔ ${bn} — ${(total/1e6).toFixed(1)} MB`;
+    step='pack';const n=chunks.length,enc=new TextEncoder();let off=0;
+    for(let i=0;i<n;i++){
+      const files=[],blobs=[];
+      if(i===0)for(const [name,b] of small){files.push({n:name,s:b.size});blobs.push(b)}
+      files.push({n:bn,s:chunks[i].size,o:off,t:total});blobs.push(chunks[i]);off+=chunks[i].size;
+      const hdr=enc.encode(JSON.stringify({v:2,part:i+1,of:n,min:5.5e8*K,files})),len=new Uint8Array(4);
+      new DataView(len.buffer).setUint32(0,hdr.length,true);
+      const file=new File([len,hdr,...blobs],`qwen3-0.6b-int8.part${i+1}of${n}.wbmodel`,{type:'application/octet-stream'});
+      addPart(i+1,n,file);out[2]=(out[2]||[]);out[2].push(file);
+    }
+    line(2,'✔ '+L(`${n} پارچە ئامادەنە — هەمیان پاشەکەفت بکە`,`${n} أجزاء جاهزة — احفظها كلها`,`${n} parts ready — save them all`));
   }catch(e){FAIL(2,step,e)}
   end();
 };
