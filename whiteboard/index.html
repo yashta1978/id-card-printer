@@ -24,8 +24,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tb.on{background:#dbe8ff;outline:2px solid #1a73e8}.tb.col i{border-radius:50%;border:2px solid #888}
 #ctxbar{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#fff;border-radius:12px;padding:4px;box-shadow:0 2px 10px rgba(0,0,0,.35);z-index:6;max-width:96vw;overflow-x:auto}
 #ctxbar button{min-width:38px;height:38px;border:0;border-radius:9px;background:#f1f3f6;font-size:17px}#ctxbar button.on{background:#c6f0cf}
-#sheet,#modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex}
-#sheet{align-items:flex-end}#modal{align-items:center;justify-content:center;z-index:30}
+#sheet,#modal{position:fixed;inset:0;z-index:46;background:rgba(0,0,0,.35);display:flex}
+#sheet{align-items:flex-end}#modal{align-items:center;justify-content:center;z-index:60}
 #sheet[hidden],#modal[hidden],#toast[hidden],#timer[hidden],#ctxbar[hidden],#over-bar[hidden],#replay-bar[hidden]{display:none}
 .sh{background:#fff;width:100%;max-height:75vh;overflow:auto;border-radius:18px 18px 0 0;padding:10px 12px 18px;touch-action:pan-y}
 .dlg{background:#fff;width:min(94vw,440px);max-height:90vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.4)}
@@ -52,7 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .th{width:100%;height:auto;background:#eee;border-radius:6px;display:block}.pn{font-size:12px;margin:2px}.pb{display:flex;gap:3px;justify-content:center}.pb button{border:1px solid #cfd6df;background:#f7f9fb;border-radius:7px;padding:3px 7px}
 .list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.li{display:flex;gap:10px;align-items:center;text-align:start;width:100%}.li i{font-style:normal;width:26px;text-align:center}
 .credit{margin-top:12px;font-size:12px;color:#667;text-align:center;direction:ltr}.help{white-space:pre-wrap;font:inherit;font-size:15px;line-height:1.7;margin:0}
-#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#263238;color:#fff;padding:9px 16px;border-radius:20px;z-index:50;font-size:14px;max-width:90vw;text-align:center}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#263238;color:#fff;padding:9px 16px;border-radius:20px;z-index:70;font-size:14px;max-width:90vw;text-align:center}
 #timer{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#263238;color:#fff;border-radius:14px;padding:6px 10px;display:flex;gap:8px;align-items:center;z-index:8;touch-action:none}
 #timer b{font-size:30px;font-variant-numeric:tabular-nums;font-family:monospace}#timer button{background:#455a64;border:0;color:#fff;border-radius:8px;padding:6px 10px}#timer.end{background:#c62828}
 #over-bar,#replay-bar{position:fixed;top:54px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:9;background:#fff;padding:5px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
@@ -67,6 +67,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media print{body{display:none}}
 .keys{direction:ltr}
 [hidden]{display:none!important}
+#ai{position:fixed;left:0;right:0;bottom:0;height:46vh;max-height:430px;z-index:45;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.4);display:flex;flex-direction:column;touch-action:pan-y}
+.aih{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid #e3e6ea}.aih .aitt{flex:0 0 auto}.ailamp{flex:1;min-width:0;border:0;background:transparent;font-size:11.5px;text-align:start;color:#455a64;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ailog{flex:1;overflow:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px;user-select:text;-webkit-user-select:text}
+.ai-m{padding:7px 11px;border-radius:12px;max-width:92%;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.5}.ai-m.me{align-self:flex-end;background:#dbe8ff}.ai-m.bot{align-self:flex-start;background:#f1f3f6}.ai-m.think{opacity:.6}
+.aiex{overflow-x:auto;white-space:nowrap;padding:2px 8px;touch-action:pan-x}.aichips{display:flex;gap:6px}.aichips .chip{padding:4px 10px;font-size:13px;white-space:nowrap}
+.aiin{display:flex;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}.aiin textarea{resize:none;max-height:90px}.aiin button{min-width:46px}
+.aihelp{align-self:stretch;background:#fafbfc;border:1px solid #e3e6ea;border-radius:10px;padding:6px 8px}.aihelp b{display:block;margin-top:5px}
 
 </style>
 </head>
@@ -403,7 +410,7 @@ $('#sheet').addEventListener('pointerdown',e=>{if(e.target.id==='sheet')closeShe
 $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal'&&!MODAL.sticky)MODAL.close()});
 const ask=(msg,ok)=>{dlg(L('دلنیابی','تأكيد','Confirm'),el('p',null,msg),[btn(L('نەخێر','لا','No'),()=>MODAL.close()),btn(L('بەلێ','نعم','Yes'),()=>{MODAL.close();ok()},'pri')])};
 /* ---------- tool bar ---------- */
-const TOOLS=()=>[['select','☝',L('دەستنیشان','تحديد','Select')],['pen','✏',L('قەلەم','قلم','Pen')],['hl','🖍',L('تیشک','تظليل','Marker')],['magic','✨',L('قەلەما سیحری','قلم سحري','Magic')],['spen','◇',L('قەلەما شکلان','قلم الأشكال','Shape pen')],
+const TOOLS=()=>[['ai','🤖',L('یاریدەدەر','مساعد','AI')],['select','☝',L('دەستنیشان','تحديد','Select')],['pen','✏',L('قەلەم','قلم','Pen')],['hl','🖍',L('تیشک','تظليل','Marker')],['magic','✨',L('قەلەما سیحری','قلم سحري','Magic')],['spen','◇',L('قەلەما شکلان','قلم الأشكال','Shape pen')],
   ['shape','△',L('شکل','أشكال','Shapes')],['text','T',L('نڤیسین','نص','Text')],['erase','◔',L('ژێبەر','ممحاة','Eraser')],['pan','✋',L('لڤاندن','تحريك','Move')],['geo','📐',L('ئامراز','أدوات','Tools')],['math','🧮',L('ماتماتیک','رياضيات','Math')],['graph','📈',L('گراف','دالة','Graph')],
   ['lab','🔬',L('تاقیگە','تجارب','Lab')],['class','🎓',L('پۆل','صف','Class')],['img','🖼',L('وێنە','صورة','Image')]];
 function buildTools(){const n=$('#tools');n.replaceChildren();
@@ -411,7 +418,7 @@ function buildTools(){const n=$('#tools');n.replaceChildren();
   const col=el('button',{id:'b-col',class:'tb col'},el('i',{style:'background:'+S.color}),el('span',null,L('ڕەنگ','لون','Style')));col.onclick=styleSheet;n.append(col);markTool()}
 function markTool(){$$('#tools .tb').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tool));const c=$('#b-col i');if(c)c.style.background=S.color}
 function pickTool(k){closeSheet();
-  if(k==='shape')return shapeSheet();if(k==='geo')return geoSheet();if(k==='math')return MATHUI.open();if(k==='graph')return GRAPH.dlg();if(k==='lab')return LAB.open();if(k==='class')return classSheet();if(k==='img')return IO.pickImage();
+  if(k==='ai')return AI.open();if(k==='shape')return shapeSheet();if(k==='geo')return geoSheet();if(k==='math')return MATHUI.open();if(k==='graph')return GRAPH.dlg();if(k==='lab')return LAB.open();if(k==='class')return classSheet();if(k==='img')return IO.pickImage();
   S.tool=k;if(k!=='select'){S.sel=[];updCtx()}OVER.set(null);markTool();paint()}
 function shapeSheet(){const kinds=[['line','╱',L('هێل','خط','Line')],['arrow','➚',L('تیر','سهم','Arrow')],['rect','▭',L('چارگۆشە','مستطيل','Rectangle')],['ell','◯',L('بازنە','دائرة','Ellipse')],['tri','△',L('سێگۆشە','مثلث','Triangle')],['rtri','◺',L('سێگۆشا ڕاست','قائم','Right tri.')],['dia','◇',L('لوزی','معين','Diamond')],['pent','⬠',L('پێنجگۆشە','خماسي','Pentagon')],['hex','⬡',L('شەشگۆشە','سداسي','Hexagon')],['star','☆',L('ستێرک','نجمة','Star')]];
   const g=el('div',{class:'grid'});for(const[k,ic,lb]of kinds)g.append(el('button',{class:'tile'+(S.tool==='shape'&&S.shape===k?' on':''),onclick:()=>{S.tool='shape';S.shape=k;S.sel=[];closeSheet();markTool();updCtx()}},el('i',null,ic),el('span',null,lb)));
@@ -981,6 +988,310 @@ const LIGHT={mode:'refl',th:35,n2:1.5,n1:1,rev:false,init(){},
       if(n1>n2){g.fillStyle='#455a64';g.textAlign='right';g.font='13px Tahoma';g.fillText(L('گۆشەیا چەقەکی ','الزاوية الحرجة ','Critical angle ')+(Math.asin(n2/n1)*180/Math.PI).toFixed(1)+'°',cx+R-8,cy-R+20)}}
     g.restore()}};
 
+/* AI assistant: actions registry + offline command parser (ku/ar/en) + optional Groq planner + chat panel */
+const AI=(()=>{
+const SETKEY='wene-assist'; // same key as the photo editor, so the Groq key is entered once
+const conf=Object.assign({key:'',model:'openai/gpt-oss-120b',ai:true},(()=>{try{return JSON.parse(localStorage.getItem(SETKEY))||{}}catch(e){return{}}})());
+const keep=()=>{try{localStorage.setItem(SETKEY,JSON.stringify(conf))}catch(e){}};
+let helper={ok:null,why:null,at:0};
+/* ---------- text normalisation ---------- */
+const nz=s=>String(s==null?'':s).toLowerCase().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+  .replace(/[أإآٱ]/g,'ا').replace(/[ىیێي]/g,'ي').replace(/[ةەه]/g,'ه').replace(/[کك]/g,'ك').replace(/گ/g,'ك').replace(/ڤ/g,'ف').replace(/پ/g,'ب').replace(/چ/g,'ج').replace(/ژ/g,'ز').replace(/[ڕر]/g,'ر').replace(/ڵ/g,'ل').replace(/[ۆؤ]/g,'و').replace(/ئ/g,'ا').replace(/ء/g,'');
+const RX=s=>new RegExp(nz(s),'i');
+const nums=t=>[...t.matchAll(/\d+(?:\.\d+)?/g)].map(Number);
+const COLORS=[['#d93025','red|احمر|حمرا|حمر|سور'],['#1a73e8','blue|ازرق|زرقا|شين'],['#188038','green|اخضر|خضرا|خضر|سهوز'],['#f9ab00','yellow|اصفر|صفرا|زهر'],['#000000','black|اسود|سودا|رهش'],['#ffffff','white|ابيض|بيضا|سبي'],['#e8710a','orange|برتقال'],['#8430ce','purple|violet|بنفسج|ماوي'],['#e91e63','pink|وردي'],['#795548','brown|بني|قهوه'],['#9e9e9e','gray|grey|رمادي|خولهميشي']].map(([h,r])=>[h,RX('(?:^|\\s|ب|ل|و)(?:'+r+')')]);
+const colorOf=t=>{for(const[h,r]of COLORS)if(r.test(t))return h;const m=t.match(/#[0-9a-f]{6}/i);return m?m[0]:null};
+const SHAPES=[['rtri','right triangle|مثلث قائم|مثلث زاويه قائمه|سيكوشا ربت|سيكوشا راست'],['tri','triangle|مثلث|سيكوشه'],['rect','rectangle|square|مستطيل|مربع|جاركوشه|جوار ?كوشه|چوار ?كوشه'],['ell','circle|ellipse|oval|دايره|دائره|بازنه|بيضوي'],['dia','diamond|rhombus|معين|لوزي'],['pent','pentagon|خماسي|بينج ?كوشه'],['hex','hexagon|سداسي|شهش ?كوشه'],['star','star|نجمه|ستيرك'],['arrow','arrow|سهم|تير'],['line','line|خط مستقيم|هيل|خط\\s']].map(([k,r])=>[k,RX('(?:'+r+')')]);
+const BG=[['grid','grid|شبكه|مربعات|خانات|جاركوشه'],['lines','lines|مسطر|سطور|هيل'],['dots','dots|نقاط|خال'],['axes','axes|محاور|تهوهر'],['plain','plain|سادة|ساده|فارغ']].map(([k,r])=>[k,RX(r)]);
+const bgcOf=t=>/black|سود|رهش/.test(t)?'#101914':/green|خضر|سهوز/.test(t)?'#1e4d3b':/cream|كريم/.test(t)?'#fff8e1':/white|بيض|سبي/.test(t)?'#ffffff':/blue|زرق|شين/.test(t)?'#e3f2fd':null;
+/* ---------- geometry helpers ---------- */
+let off=0;
+const ctr=()=>{const v=page().view;off=(off+1)%6;const ph=(typeof box!=='undefined'&&box&&!box.hidden)?box.offsetHeight:0,H=Math.max(160,VH-ph);return[(VW/2-v.x)/v.z+off*14,(H/2-v.y)/v.z+off*14]};
+const base=o=>Object.assign({},newItemBase(),o);
+const put=(it,select=true)=>{page().items.push(it);if(select){S.sel=[it.id];S.tool='select';markTool();updCtx()}return it};
+const num=(v,d,a,b)=>{v=+v;if(!isFinite(v))v=d;return a!=null?clamp(v,a,b):v};
+function polyItem(P,o={}){const a=normPoly(P);return Object.assign(base(a),{c:o.c||S.color,w:o.w||S.width,fill:!!o.fill,len:!!o.len})}
+function triSSS(a,b,c){if(a+b<=c||a+c<=b||b+c<=a)return null;const x=(a*a+c*c-b*b)/(2*a);const y=Math.sqrt(Math.max(0,c*c-x*x));return[[0,0],[a,0],[x,-y]]} // sides: a=base, c=left side, b=right side
+const REGEX=n=>{const P=[];for(let i=0;i<n;i++){const t=-Math.PI/2+2*Math.PI*i/n;P.push([Math.cos(t),Math.sin(t)])}return P};
+function textItem(s,o={}){const[cx,cy]=ctr();return put(Object.assign(base({t:'tx',x:cx-(o.w||160),y:cy-(o.h||90),s:String(s).slice(0,1500),c:o.c||'#12263f',size:o.size||26,box:!!o.box,bg:o.bg||null}),{}))}
+function say(msg){AI.say(msg)}
+const lab=()=>!!LAB.box;
+/* ---------- the actions ---------- */
+const ACT={};
+const A=(id,d,run,o)=>{ACT[id]=Object.assign({d,run},o||{})};
+A('tool','Pick a tool. args: tool=pen|hl|magic|spen|erase|select|pan|laser|text',a=>{const t=String(a.tool||'');const ok=['pen','hl','magic','spen','erase','select','pan','laser','text'];if(!ok.includes(t))throw new Error('tool');pickTool(t);return L('ئامراز: ','الأداة: ','Tool: ')+t});
+A('color','Set the pen colour (also recolours the selected items). args: color=#rrggbb',a=>{const c=String(a.color||'');if(!/^#[0-9a-f]{6}$/i.test(c))throw new Error('color');setColor(c);return L('ڕەنگ هاتە گوهۆڕین','تم تغيير اللون','Colour set')});
+A('width','Pen thickness. args: n=1..30 or delta=+/-number',a=>{S.width=a.n!=null?num(a.n,4,1,30):clamp(S.width+num(a.delta,0),1,30);return L('ستووری: ','السمك: ','Thickness: ')+S.width});
+A('fill','Fill closed shapes. args: on=true|false',a=>{S.fill=a.on!==false;for(const it of page().items)if(S.sel.includes(it.id)&&it.t==='sh')it.fill=S.fill;return L('پڕکرن: ','التعبئة: ','Fill: ')+S.fill});
+A('show_lengths','Show side lengths and angles on shapes. args: on=true|false',a=>{S.showLen=a.on!==false;for(const it of page().items)if(S.sel.includes(it.id)&&it.t==='sh')it.len=S.showLen;return L('دریژی: ','الأطوال: ','Lengths: ')+S.showLen});
+A('shape','Add ONE shape in the middle of the view. args: kind=line|arrow|rect|ell|tri|rtri|dia|pent|hex|star, w,h in cm (circle: r radius), lengths=true to show lengths/angles, color, fill',a=>{const k=String(a.kind||'rect');if(!['line','arrow','rect','ell','tri','rtri','dia','pent','hex','star'].includes(k))throw new Error('kind');
+  let w=num(a.w,5,.2,200)*CM,h=num(a.h,a.w!=null?a.w:k==='line'||k==='arrow'?0:4,0,200)*CM;if(a.r!=null){w=h=num(a.r,2,.1,100)*2*CM}if(k==='rect'&&a.w!=null&&a.h==null)h=w;if(k==='line'||k==='arrow')h=num(a.h,0,-200,200)*CM;
+  const[cx,cy]=ctr(),it=base({t:'sh',k,x1:cx-w/2,y1:cy-h/2,x2:cx+w/2,y2:cy+h/2,c:/^#[0-9a-f]{6}$/i.test(a.color||'')?a.color:S.color,w:S.width,fill:a.fill!=null?!!a.fill:S.fill,len:!!a.lengths||S.showLen});put(it);return L('شکل هاتە زێدەکرن','أُضيف الشكل','Shape added')});
+A('triangle','Triangle from side lengths in cm (3 sides) or right triangle with two legs. args: a,b,c (cm); right=true with a,b legs; lengths=true',a=>{let P;const A1=num(a.a,0),B1=num(a.b,0),C1=num(a.c,0);
+  if(A1&&B1&&C1)P=triSSS(A1,B1,C1);else if(A1&&B1)P=[[0,0],[A1,0],[0,-B1]];else throw new Error(L('دڤێت ٢ یان ٣ لایێن سێگۆشەی','أحتاج ضلعين أو ثلاثة','need 2 or 3 sides'));
+  if(!P)throw new Error(L('ئەڤ لایە سێگۆشەیێ ناچێکەن','هذه الأطوال لا تشكل مثلثاً','These lengths do not make a triangle'));
+  const[cx,cy]=ctr();const Q=P.map(p=>[cx+p[0]*CM-(A1*CM)/2,cy+p[1]*CM+ (P[2][1]<0?-P[2][1]*CM/2:0)]);const it=polyItem(Q,{len:a.lengths!==false});put(it);return L('سێگۆشە هاتە کێشان','رُسم المثلث','Triangle drawn')});
+A('polygon','Regular polygon. args: sides (3..12), size=cm across, lengths=true',a=>{const n=num(a.sides,5,3,12)|0,s=num(a.size,5,.5,100)*CM/2,[cx,cy]=ctr();put(polyItem(REGEX(n).map(p=>[cx+p[0]*s,cy+p[1]*s]),{len:!!a.lengths}));return L('فرە گۆشە هاتە کێشان','رُسم المضلع','Polygon drawn')});
+A('text','Put text on the board. args: text, size (12..120), note=true for a sticky note, color',a=>{const s=String(a.text||'').trim();if(!s)throw new Error('text');textItem(s,{size:num(a.size,26,12,120),box:!!a.note,bg:a.note?'#fff7b0':null,c:/^#[0-9a-f]{6}$/i.test(a.color||'')?a.color:(a.note?'#12263f':S.color)});return L('نڤیسین هاتە دانان','أُضيف النص','Text added')},{});
+A('write','Write several lines of text (a lesson summary, quiz questions, steps) as a note on the board. args: text (use \\n for new lines), title',a=>{const s=(a.title?a.title+'\n\n':'')+String(a.text||'');textItem(s,{size:num(a.size,24,14,60),box:true,bg:'#e8f1ff',w:200,h:140});return L('هاتە نڤیسین ل سەر تەختێ','كُتب على اللوح','Written on the board')});
+A('solve','Solve a math problem exactly with the built-in solver and put the steps on the board. args: expr (e.g. "2x+3=11", "x^2-5x+6=0", "x+y=10; x-y=2", "3/4+5/6", "factor(360)", "gcd(24,36)", "sci(0.00045)"), board=true|false',a=>{const r=MATH.solve(String(a.expr||''));const lines=r.lines.concat(r.value?['⟹ '+r.value]:[]);
+  if(a.board!==false)textItem(lines.join('\n'),{size:24,box:true,bg:'#e8f1ff',c:'#12263f',w:190,h:120});AI.say(lines.join('\n'),true);return L('هاتە چارەسەرکرن: ','تم الحل: ','Solved: ')+(r.value||'')});
+A('plot','Plot function graphs. args: fns=["x^2-4","sin(x)"] (max 3), xmin,xmax,ymin,ymax optional',a=>{const fns=(Array.isArray(a.fns)?a.fns:[a.fns||a.expr]).filter(Boolean).slice(0,3).map(String);if(!fns.length)throw new Error('fns');for(const f of fns)MATH.compileFn(f);
+  const[cx,cy]=ctr(),it=base({t:'gr',w:480,h:360,x:cx-240,y:cy-180,fns:fns.map((e,i)=>({e,c:GRAPH.colors[i%4]})),xmin:num(a.xmin,-10),xmax:num(a.xmax,10),ymin:num(a.ymin,-6),ymax:num(a.ymax,6)});if(!(it.xmax>it.xmin))throw new Error('x');if(a.ymin==null||a.ymax==null||!(it.ymax>it.ymin))GRAPH.autoY(it);put(it);return L('گراف هاتە کێشان','رُسم المنحنى','Graph plotted')});
+A('axes','Add an empty coordinate plane. args: xmin,xmax,ymin,ymax',a=>{const[cx,cy]=ctr();put(base({t:'gr',w:480,h:360,x:cx-240,y:cy-180,fns:[],xmin:num(a.xmin,-10),xmax:num(a.xmax,10),ymin:num(a.ymin,-8),ymax:num(a.ymax,8)}));return L('تەوەر هاتنە دانان','أُضيف المستوى الإحداثي','Coordinate plane added')});
+A('table','Draw an empty table. args: rows, cols, cell_w cm, cell_h cm',a=>{const r=num(a.rows,3,1,20)|0,c=num(a.cols,3,1,12)|0,w=num(a.cell_w,3,.8,15)*CM,h=num(a.cell_h,1.5,.6,10)*CM,[cx,cy]=ctr(),x0=cx-c*w/2,y0=cy-r*h/2,col=S.color;
+  for(let i=0;i<=r;i++)page().items.push(base({t:'sh',k:'line',x1:x0,y1:y0+i*h,x2:x0+c*w,y2:y0+i*h,c:col,w:2,fill:false,len:false}));for(let j=0;j<=c;j++)page().items.push(base({t:'sh',k:'line',x1:x0+j*w,y1:y0,x2:x0+j*w,y2:y0+r*h,c:col,w:2,fill:false,len:false}));return L('خشتە هاتە کێشان','رُسم الجدول','Table drawn')});
+A('number_line','Draw a number line. args: from, to, step',a=>{const f=num(a.from,0),t=num(a.to,10),st=num(a.step,1,.001,1e6);if(!(t>f)||(t-f)/st>60)throw new Error('range');const W=Math.min(VW/page().view.z*.85,900),[cx,cy]=ctr(),x0=cx-W/2,col=S.color;
+  page().items.push(base({t:'sh',k:'arrow',x1:x0-10,y1:cy,x2:x0+W+10,y2:cy,c:col,w:3,fill:false,len:false}));for(let v=f;v<=t+1e-9;v+=st){const x=x0+(v-f)/(t-f)*W;page().items.push(base({t:'sh',k:'line',x1:x,y1:cy-8,x2:x,y2:cy+8,c:col,w:2,fill:false,len:false}),base({t:'tx',x:x-14,y:cy+14,s:MATH.nf(v),c:col,size:18,box:false,bg:null}))}return L('هێلا ژمارا هاتە کێشان','رُس خط الأعداد','Number line drawn')});
+A('draw','Free drawing with primitives (use for any figure not covered by other actions). args: items=[{k:"line|arrow|rect|ell|poly|text",x,y,w,h,x2,y2,pts:[[x,y],…],closed,text,size,color,fill}] — coordinates in cm relative to the view centre, y grows downward, max 60 items',a=>{const L0=Array.isArray(a.items)?a.items.slice(0,60):[];if(!L0.length)throw new Error('items');const[cx,cy]=ctr(),p=v=>num(v,0,-500,500)*CM,ids=[];
+  for(const o of L0){const c=/^#[0-9a-f]{6}$/i.test(o.color||'')?o.color:S.color;let it=null;const k=String(o.k||'');
+    if(k==='text')it=base({t:'tx',x:cx+p(o.x),y:cy+p(o.y),s:String(o.text||'').slice(0,300),c,size:num(o.size,22,10,100),box:false,bg:null});
+    else if(k==='poly'&&Array.isArray(o.pts)&&o.pts.length>=2){const Q=o.pts.slice(0,200).map(q=>[cx+p(q[0]),cy+p(q[1])]);if(Q.length>=3&&o.closed!==false)it=polyItem(Q,{c,fill:!!o.fill});else{for(let i=0;i<Q.length-1;i++)page().items.push(base({t:'sh',k:'line',x1:Q[i][0],y1:Q[i][1],x2:Q[i+1][0],y2:Q[i+1][1],c,w:S.width,fill:false,len:false}))}}
+    else if(['line','arrow'].includes(k))it=base({t:'sh',k,x1:cx+p(o.x),y1:cy+p(o.y),x2:cx+p(o.x2),y2:cy+p(o.y2),c,w:S.width,fill:false,len:false});
+    else if(['rect','ell','tri','rtri','dia','pent','hex','star'].includes(k))it=base({t:'sh',k,x1:cx+p(o.x),y1:cy+p(o.y),x2:cx+p(o.x)+p(o.w||2),y2:cy+p(o.y)+p(o.h!=null?o.h:o.w||2),c,w:S.width,fill:!!o.fill,len:false});
+    if(it){page().items.push(it);ids.push(it.id)}}
+  S.sel=ids;updCtx();return L('وێنە هاتە کێشان','تم الرسم','Drawn')+' ('+ids.length+')'});
+A('geo','Add a geometry tool. args: tool=ruler|prot|sq45|sq3060|comp',a=>{if(!['ruler','prot','sq45','sq3060','comp'].includes(a.tool))throw new Error('tool');addGeo(a.tool);return L('ئامراز هاتە دانان','أُضيفت الأداة','Tool added')});
+A('select_all','Select every item on the page',()=>{S.sel=page().items.filter(i=>i.t!=='tool').map(i=>i.id);S.tool='select';markTool();updCtx();return L('هەمی هاتنە دەستنیشانکرن','تم تحديد الكل','Selected all')+' ('+S.sel.length+')'});
+A('delete_selected','Delete the selected items',()=>{if(!S.sel.length)throw new Error(L('چ نەهاتیە دەستنیشانکرن','لا يوجد محدد','nothing selected'));delSel();return L('هاتە ژێبرن','تم الحذف','Deleted')},{});
+A('duplicate','Duplicate the selected items',()=>{if(!S.sel.length)throw new Error(L('چ نەهاتیە دەستنیشانکرن','لا يوجد محدد','nothing selected'));dupSel();return L('هاتە دووبارەکرن','تم النسخ','Duplicated')},{});
+A('move_selected','Move the selected items. args: dx, dy in cm (right/down positive)',a=>{if(!S.sel.length)throw new Error(L('چ نەهاتیە دەستنیشانکرن','لا يوجد محدد','nothing selected'));for(const it of page().items)if(S.sel.includes(it.id))moveItem(it,num(a.dx,0,-1000,1000)*CM,num(a.dy,0,-1000,1000)*CM);return L('هاتە لڤاندن','تم التحريك','Moved')});
+A('scale_selected','Scale the selected items. args: k (e.g. 2 = double, 0.5 = half)',a=>{if(!S.sel.length)throw new Error(L('چ نەهاتیە دەستنیشانکرن','لا يوجد محدد','nothing selected'));const k=num(a.k,1,.1,10);for(const it of page().items)if(S.sel.includes(it.id)){const b=bbox(it);scaleItem(it,k,b[0],b[1])}return L('مەزناهی هاتە گوهۆڕین','تم تغيير الحجم','Resized')});
+A('order','Bring selected to front or send to back. args: dir=front|back',a=>{const it=page().items.filter(i=>S.sel.includes(i.id));if(!it.length)throw new Error('sel');reorder(it,a.dir==='back'?-1:1);return'✔'});
+A('undo','Undo',()=>{undo();return'↶'});A('redo','Redo',()=>{redo();return'↷'});
+A('clear_page','Erase everything on the current page',()=>{page().items=[];S.sel=[];updCtx();return L('پەڕ هاتە پاقژکرن','تم مسح الصفحة','Page cleared')},{danger:1});
+A('fit','Fit the page to the screen',()=>{fitView();return'⤢'});
+A('zoom','Zoom. args: k (e.g. 2 zoom in, 0.5 zoom out)',a=>{const v=page().view,k=num(a.k,1.5,.1,10),nz2=clamp(v.z*k,.05,8);v.x=VW/2-(VW/2-v.x)*nz2/v.z;v.y=VH/2-(VH/2-v.y)*nz2/v.z;v.z=nz2;return L('زووم ','تقريب ','Zoom ')+Math.round(nz2*100)+'%'});
+A('new_page','Add a new page after the current one. args: size=inf|a4p|a4l|169, bg=plain|grid|lines|dots|axes, bgc=#rrggbb',a=>{const size=['inf','a4p','a4l','169'].includes(a.size)?a.size:'inf',bg=['plain','grid','lines','dots','axes'].includes(a.bg)?a.bg:'plain',bgc=/^#[0-9a-f]{6}$/i.test(a.bgc||'')?a.bgc:'#ffffff';const p=newPage({size,bg,bgc});S.pages.splice(S.cur+1,0,p);S.cur++;S.sel=[];if(lum(bgc)<.4&&lum(S.color)<.5){S.color='#ffffff';markTool()}fitView(p);return L('پەڕەکێ نوی ','صفحة جديدة ','New page ')+(S.cur+1)});
+A('goto_page','Go to a page. args: n (1-based) or to=next|prev|first|last',a=>{const n=S.pages.length;let i=S.cur;if(a.to==='next')i++;else if(a.to==='prev')i--;else if(a.to==='first')i=0;else if(a.to==='last')i=n-1;else if(a.n!=null)i=num(a.n,1)-1;if(i<0||i>=n)throw new Error(L('ئەڤ پەڕ نینە','لا توجد هذه الصفحة','No such page'));gotoPage(i);return L('پەڕ ','صفحة ','Page ')+(i+1)+'/'+n},{nocommit:1});
+A('delete_page','Delete a page. args: n (1-based, default current)',a=>{const i=a.n!=null?num(a.n,1)-1:S.cur;if(i<0||i>=S.pages.length)throw new Error('n');if(S.pages.length===1){S.pages[0]=newPage();S.cur=0}else{S.pages.splice(i,1);S.cur=clamp(S.cur,0,S.pages.length-1)}S.sel=[];return L('پەڕ هاتە ژێبرن','حُذفت الصفحة','Page deleted')},{danger:1});
+A('duplicate_page','Duplicate a page. args: n (default current)',a=>{const i=a.n!=null?num(a.n,1)-1:S.cur,s=S.pages[i];if(!s)throw new Error('n');const q=JSON.parse(JSON.stringify(s));q.id=uid();q.view={...s.view};S.pages.splice(i+1,0,q);S.cur=i+1;return L('پەڕ هاتە دووبارەکرن','نُسخت الصفحة','Page duplicated')});
+A('move_page','Move a page to another position. args: from, to (1-based)',a=>{const f=num(a.from,S.cur+1)-1,t=num(a.to,1)-1;if(f<0||t<0||f>=S.pages.length||t>=S.pages.length)throw new Error('n');const[p]=S.pages.splice(f,1);S.pages.splice(t,0,p);S.cur=t;return L('پەڕ هاتە لڤاندن','نُقلت الصفحة','Page moved')});
+A('background','Page background. args: bg=plain|grid|lines|dots|axes, bgc=#rrggbb',a=>{const p=page();if(['plain','grid','lines','dots','axes'].includes(a.bg))p.bg=a.bg;if(/^#[0-9a-f]{6}$/i.test(a.bgc||'')){p.bgc=a.bgc;if(lum(a.bgc)<.4&&lum(S.color)<.5){S.color='#ffffff';markTool()}else if(lum(a.bgc)>=.6&&lum(S.color)>.8){S.color='#1b2433';markTool()}}return L('پاشخان هاتە گوهۆڕین','تم تغيير الخلفية','Background changed')});
+A('open_files','Open the file picker for PDF/images/projects',()=>{IO.pick();return L('فایلەکێ هەلبژێرە','اختر الملف','Choose a file')},{nocommit:1});
+A('pages_dialog','Open the pages manager (merge, reorder)',()=>{pagesDlg();return'▤'},{nocommit:1});
+A('export','Save/export. args: fmt=pdf|png|jpg|webp|svg|html|json, scope=cur|all, name',a=>{const fmt=['pdf','png','jpg','webp','svg','html','json'].includes(a.fmt)?a.fmt:'pdf';const out=document.createElement('div');IO.run({fmt,scope:a.scope==='all'?'all':'cur',q:'n',name:String(a.name||'whiteboard').slice(0,60)},out).catch(e=>AI.say('⚠ '+(e&&e.message||e)));return L('پاشەکەفت دهێتە کرن: ','جارٍ الحفظ: ','Saving: ')+fmt},{nocommit:1});
+A('export_dialog','Open the save dialog',()=>{IO.exportDlg();return'💾'},{nocommit:1});
+A('print','Print the current page or all pages. args: scope=cur|all',a=>{IO.run({fmt:'print',scope:a.scope==='all'?'all':'cur',q:'n',name:'whiteboard'},document.createElement('div')).catch(()=>{});return'🖨'},{nocommit:1});
+A('timer','Start a countdown timer. args: minutes (0 = stop)',a=>{const m=num(a.minutes,5,0,180);if(!m){TIMER.stop();return'⏱ ✕'}TIMER.start(Math.round(m*60));return'⏱ '+m+' min'},{nocommit:1});
+A('spotlight','Spotlight mode (dims everything but a circle)',()=>{OVER.set('spot');return'🔦'},{nocommit:1});
+A('curtain','Curtain that hides part of the board. args: side=top|bottom|left|right',a=>{OVER.cur.side=['top','bottom','left','right'].includes(a.side)?a.side:'top';OVER.set('cur');return'🎬'},{nocommit:1});
+A('end_overlay','Stop spotlight/curtain',()=>{OVER.set(null);return'✔'},{nocommit:1});
+A('replay','Replay the writing on this page',()=>{REPLAY.start();return'▶'},{nocommit:1});
+A('fullscreen','Toggle full screen',()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen();return'⛶'},{nocommit:1});
+A('board_mode','Black or white board. args: mode=black|white|green',a=>{const p=page(),m=a.mode;p.bgc=m==='black'?'#101914':m==='green'?'#1e4d3b':'#ffffff';S.color=m==='white'?'#1b2433':'#ffffff';markTool();return L('تەخت هاتە گوهۆڕین','تم تغيير اللوح','Board changed')});
+A('lab','Open the lab. args: mode=mech|diff|light; mech preset=free|ramp|coll|pend|spring|proj; angle(deg, ramp), launch_angle, speed(m/s), gravity, friction, bounce; diffusion: osmosis=true|false, temp, solute, permeable; light: kind=refl|refr, theta, n (refractive index)',a=>{LAB.open();const m=['mech','diff','light'].includes(a.mode)?a.mode:(a.preset?'mech':a.osmosis!=null||a.temp!=null||a.solute!=null?'diff':a.theta!=null||a.n!=null||a.kind?'light':LAB.mode);LAB.setMode(m);
+  if(m==='mech'){if(a.gravity!=null)MECH.g=num(a.gravity,9.8,0,25);if(a.friction!=null)MECH.mu=num(a.friction,.5,0,1.2);if(a.bounce!=null)MECH.e=num(a.bounce,.3,0,1);if(a.angle!=null)MECH.angle=num(a.angle,28,5,80);if(a.launch_angle!=null)MECH.ang=num(a.launch_angle,45,10,80);if(a.speed!=null)MECH.spd=num(a.speed,6,1,12);if(['free','ramp','coll','pend','spring','proj'].includes(a.preset))MECH.preset(a.preset);else if(a.angle!=null)MECH.preset('ramp');LAB.ctl.replaceChildren(...MECH.controls())}
+  if(m==='diff'){if(a.osmosis!=null)DIFF.mode=a.osmosis===false?'diff':'osm';if(a.temp!=null)DIFF.temp=num(a.temp,1,.3,3);if(a.solute!=null)DIFF.solute=num(a.solute,40,10,80);if(a.permeable!=null)DIFF.perm=!!a.permeable;DIFF.reset();LAB.ctl.replaceChildren(...DIFF.controls())}
+  if(m==='light'){if(a.kind==='refl'||a.kind==='refr')LIGHT.mode=a.kind;if(a.theta!=null)LIGHT.th=num(a.theta,35,0,89);if(a.n!=null){LIGHT.n2=num(a.n,1.5,1,2.6);LIGHT.mode='refr'}LAB.ctl.replaceChildren(...LIGHT.controls())}
+  LAB.build();return L('تاقیگە: ','المختبر: ','Lab: ')+m},{nocommit:1});
+A('lab_snapshot','Put a picture of the lab on the board',()=>{if(!lab())throw new Error(L('تاقیگە ڤەنەکریە','المختبر غير مفتوح','The lab is not open'));LAB.snapshot();return'📷'},{nocommit:1});
+A('lab_close','Close the lab',()=>{LAB.close();return'✔'},{nocommit:1});
+A('language','Change the interface language. args: lang=ku|ar|en',a=>{if(!['ku','ar','en'].includes(a.lang))throw new Error('lang');LANG=a.lang;try{localStorage.setItem(KEY,LANG)}catch(e){}buildAll();AI.build();return'🌐 '+LANG},{nocommit:1});
+A('new_project','Start a new empty project (erases everything)',()=>{newProject();return L('پرۆژەیەکێ نوی','مشروع جديد','New project')},{danger:1,nocommit:1});
+A('help','Show the list of things the assistant can do',()=>{AI.help();return'❔'},{nocommit:1});
+A('say','Just answer in the chat (no board change). args: text',a=>{AI.say(String(a.text||''),true);return null},{nocommit:1});
+/* ---------- offline parser ---------- */
+const sepRx=RX('\\s+(?:ثم|بعدين|بعدها|وبعدين|وبعدها|باشي|باشان|then|and then|after that)\\s+|[;\\n،]+');
+const VERB=RX('(?:ارسم|اضف|اضافه|اعمل|انشا|رسم|اكتب|حط|ضع|add|draw|make|create|insert|put|write|ركز|بكيشه|كيشه|زيده ?بكه|ببه|بنفسه|بنفيسه|بنفيسه)');
+const ordN=t=>{const m=t.match(/(\d+)/);return m?+m[1]:null};
+function dims(t){const u=(v,un)=>un&&/^(mm|مم|ملم)$/.test(un)?v/10:un&&/^(m|م)$/.test(un)?v*100:v;const m=t.match(/(\d+(?:\.\d+)?)\s*(mm|cm|م?م|سم|m)?\s*(?:x|\*|×|في|ب|by)\s*(\d+(?:\.\d+)?)\s*(mm|cm|م?م|سم|m)?/);if(m)return{w:u(+m[1],m[2]),h:u(+m[3],m[4])};return null}
+function lenOf(t){const m=t.match(/(\d+(?:\.\d+)?)\s*(mm|cm|ملم|مم|سم|m)\b/);if(!m)return null;const v=+m[1];return/mm|ملم|مم/.test(m[2])?v/10:m[2]==='m'?v*100:v}
+const FMT=[['pdf','pdf|بي دي اف|بدف'],['png','png|بنج'],['jpg','jpg|jpeg|جيبج'],['webp','webp'],['svg','svg'],['html','html|هتمل|صفحه ويب|موحد'],['json','project|مشروع|مشروع قابل|بروژه']].map(([k,r])=>[k,RX(r)]);
+const rules=[]; const R=(re,fn)=>rules.push([RX(re),fn]);
+const B=w=>'(?:^|\\s)(?:'+w+')(?=$|\\s|:|،)';
+const quote=raw=>{const m=raw.match(/[«"“'‘](.+?)[»"”'’]/s)||raw.match(/[«"“](.+)$/s);return m?m[1].trim():null};
+function after(raw,words){const rx=RX('^(?:'+words+')$');for(const m of raw.matchAll(/\S+/g)){if(rx.test(nz(m[0].replace(/[:：،]+$/,'')))){return raw.slice(m.index+m[0].length).replace(/^[\s:：،]+/,'')}}return raw}
+function mathTail(t){const tk=t.split(/\s+/);let i=0;while(i<tk.length&&!/^[\d(+\-xy.]|[=^]|^(?:sin|cos|tan|sqrt|abs|ln|log|exp|pi|e|factor|gcd|lcm|sci)(?:\(|$)/.test(tk[i]))i++;return tk.slice(i).join(' ').replace(/^(?:y|f\(x\))\s*=\s*/,'').trim()}
+const hasLang=t=>/(?:language|لغه|زمان)/.test(t);
+/* order matters: specific before general; short words use boundaries */
+R(B('help|commands|what can you do|مساعده|مساعدة|ساعدني|الاوامر|كل الاوامر|شنو تسوي|ماذا تستطيع|هيمي فهرمان|فهرمان|ريبهر|ڕێبەر|يارمهتي'),()=>({act:'help'}));
+R('(?:replay|اعاده تشغيل|اعادة تشغيل|اعاده الكتابه|اعادة الكتابة|دووباره كرنا|دوباره كرنا)',()=>({act:'replay'}));
+R(B('undo|تراجع|ارجع|الغ|الغي|رجوع|زفرين|زفره|ليبهره'),()=>({act:'undo'}));
+R(B('redo|اعاده|اعادة|اعد|دوباره|دووباره'),()=>({act:'redo'}));
+R('(?:new project|مشروع جديد|بروزه ?يهكي نوي|بروژهيهكي نوي)',()=>({act:'new_project'}));
+R('(?:clear|erase all|امسح|نظف|بسر|باقز).{0,12}(?:page|board|صفحه|السبوره|اللوح|كل شي|الكل|بهر|بهرا|تهخت)|clear (?:page|board|all)',()=>({act:'clear_page'}));
+R('(?:select all|حدد الكل|اختر الكل|دهستنيشان ?كه هيمي|هيمي دهستنيشان)',()=>({act:'select_all'}));
+R(B('delete|remove|احذف|امسح|شيل|ازل|ازاله|زيببه|ژيببه|ژي ببه'),t=>/page|صفحه|بهر/.test(t)?{act:'delete_page',n:ordN(t)}:{act:'delete_selected'});
+R(B('duplicate|copy|كرر|انسخ|نسخ|دووباره ?كه|دوباره ?كه'),t=>/page|صفحه|بهر/.test(t)?{act:'duplicate_page',n:ordN(t)}:{act:'duplicate'});
+R('(?:bring to front|to front|للامام|للأمام|بيش)',()=>({act:'order',dir:'front'}));R('(?:send to back|to back|للخلف|وراء)',()=>({act:'order',dir:'back'}));
+R(B('zoom|كبر|قرب|تكبير|تصغير|ابعد|صغر|مهزن')+'(?!.*(?:الشكل|shape|الحجم))',t=>({act:'zoom',k:/out|صغر|تصغير|ابعد|بعد/.test(t)?.6:1.6}));
+R(B('fit|ملاءمه|ملاءمة|بهر ?كونجاند|كونجاندن'),()=>({act:'fit'}));
+R('(?:move|حرك|انقل|زحزح).{0,10}(?:selected|المحدد|الشكل|it)?\\s*(?:right|يمين|راست|left|يسار|ليسار|جهب|up|فوق|اعلي|سهر|down|تحت|اسفل|خوار)',t=>{const n=nums(t)[0]||3;return{act:'move_selected',dx:/right|يمين|راست/.test(t)?n:/left|يسار|ليسار|جهب/.test(t)?-n:0,dy:/down|تحت|اسفل|خوار/.test(t)?n:/up|فوق|اعلي|سهر/.test(t)?-n:0}});
+R(B('double|ضعف|ضعفين|دوبل'),()=>({act:'scale_selected',k:2}));
+R('(?:half the size|نصف الحجم|نص الحجم)',()=>({act:'scale_selected',k:.5}));
+R(B('timer|countdown|مؤقت|عداد|كاتزمير|كاتژمير|stopwatch'),t=>/stop|ايقاف|وقف|الغ|راوهسته/.test(t)?{act:'timer',minutes:0}:{act:'timer',minutes:nums(t)[0]||5});
+R('(?:end|stop|انهاء|اوقف|وقف|الغاء|اخفاء|show board|اظهر).{0,12}(?:spotlight|curtain|الستاره|الستارة|البقعه|بقعه|بقعة|ستاره|بهرده|تيشكدان)',()=>({act:'end_overlay'}));
+R('(?:spotlight|بقعه ?ضوء|بقعة ضوء|تيشكدان)',()=>({act:'spotlight'}));
+R('(?:curtain|ستاره|ستارة|بهرده)',t=>({act:'curtain',side:/bottom|اسفل|تحت|خوار/.test(t)?'bottom':/left|يسار|جهب/.test(t)?'left':/right|يمين|راست/.test(t)?'right':'top'}));
+R('(?:full ?screen|ملء الشاشه|شاشه كامله|شاشهيا تزي)',()=>({act:'fullscreen'}));
+R('(?:black ?board|سبوره سوداء|لوح اسود|شاشهيا رهش|dark board)',()=>({act:'board_mode',mode:'black'}));
+R('(?:green ?board|سبوره خضراء|لوح اخضر)',()=>({act:'board_mode',mode:'green'}));
+R('(?:white ?board|سبوره بيضاء|لوح ابيض|شاشهيا سبي)',()=>({act:'board_mode',mode:'white'}));
+const labRx='(?:lab|مختبر|تاقيكه|experiment|تجربه|تجربة|simulation|محاكاه)';
+R('(?:close|اغلق|سكر|داخه).{0,6}'+labRx,()=>({act:'lab_close'}));
+R('(?:snapshot|لقطه|لقطة|صوره).{0,10}'+labRx+'|'+labRx+'.{0,10}(?:snapshot|لقطه|الي اللوح|بو تهخت)',()=>({act:'lab_snapshot'}));
+R('(?:osmosis|اسموزيه|اسموزية|ئافكيشان|ئاف ?كيشان)',()=>({act:'lab',mode:'diff',osmosis:true}));
+R('(?:diffusion|انتشار|بهلافبوون|بهلاف)',()=>({act:'lab',mode:'diff',osmosis:false}));
+R('(?:refraction|انكسار|شكان|snell)',t=>({act:'lab',mode:'light',kind:'refr',theta:nums(t)[0]}));
+R('(?:reflection|انعكاس|فهكهران|mirror|مرايا)',t=>({act:'lab',mode:'light',kind:'refl',theta:nums(t)[0]}));
+R('(?:free ?fall|سقوط|كهتنا ئازاد|falling)',()=>({act:'lab',preset:'free'}));
+R('(?:ramp|inclined|مائل|مستوي مايل|مايل|لار|slope)',t=>({act:'lab',preset:'ramp',angle:nums(t)[0]}));
+R('(?:collision|تصادم|تيكههلكيشان|crash)',()=>({act:'lab',preset:'coll'}));
+R('(?:pendulum|بندول|رقاص|بهندول)',()=>({act:'lab',preset:'pend'}));
+R('(?:spring|نابض|زنبرك|نهواز)',()=>({act:'lab',preset:'spring'}));
+R('(?:projectile|مقذوف|قذف|تيرافيز)',t=>({act:'lab',preset:'proj',launch_angle:nums(t)[0],speed:nums(t)[1]}));
+R('(?:gravity|جاذبيه|جاذبية|ثقل)\\s*(?:=|ب|to|الي)?\\s*(?:[0-9])',t=>({act:'lab',gravity:nums(t)[0]}));
+R('(?:friction|احتكاك|كيرودهبوون)\\s*(?:=|ب|to|الي)?\\s*(?:[0-9])',t=>({act:'lab',friction:nums(t)[0]}));
+R(labRx,()=>({act:'lab'}));
+/* language */
+R('(?:english|انجليزي|انكليزي|ئينكليزي|انجليزيه)',t=>hasLang(t)||/^\s*(?:english|انجليزي|انكليزي)\s*$/.test(t)?{act:'language',lang:'en'}:null);
+R('(?:arabic|عربي|عربيه|عهرهبي)',t=>hasLang(t)||/^\s*(?:arabic|عربي|عهرهبي)\s*$/.test(t)?{act:'language',lang:'ar'}:null);
+R('(?:kurdish|كردي|كوردي|badini|بادينى|باديني)',t=>hasLang(t)||/^\s*(?:kurdish|كردي|كوردي|badini|بادينى)\s*$/.test(t)?{act:'language',lang:'ku'}:null);
+/* files */
+R(B('print|اطبع|طباعه|طباعة|جاب|جابكرن'),t=>({act:'print',scope:/all|كل|هيمي/.test(t)?'all':'cur'}));
+R(B('save|export|download|احفظ|حفظ|صدر|تصدير|نزل|باشهكهفت|داببهزينه|باشهكهفتبكه'),(t,raw)=>{let fmt='pdf';for(const[k,r]of FMT)if(r.test(t)){fmt=k;break}return{act:'export',fmt,scope:/(?:all pages|every page|كل الصفحات|جميع الصفحات|الكل|هيمي بهر|هيمي)/.test(t)?'all':'cur',name:quote(raw)||undefined}});
+R('(?:open|load|import|افتح|فتح|استيراد|ادخل).{0,12}(?:pdf|file|ملف|صور|image|بدف|فايل|وينه)|(?:فهكرن).{0,8}(?:pdf|فايل)',()=>({act:'open_files'}));
+R(B('merge|دمج|ادمج|دهمج'),()=>({act:'pages_dialog'}));
+R('^(?:pages|الصفحات|بهران|بهرا)\\s*(?:manager|اداره|ترتيب|رتب)?$',()=>({act:'pages_dialog'}));
+/* pages */
+R('(?:new|add|create|جديده?|جديد|اضف|انشي|زيده ?بكه|نوي)\\s*(?:blank |فارغه |فالا )?(?:page|صفحه|بهر)|(?:page|صفحه|بهر)\\s*(?:new|جديده|جديد|نوي)',t=>{const bg=BG.find(([k,r])=>r.test(t));return{act:'new_page',size:/a4.*(?:land|افقي|عرضي)|افقي/.test(t)?'a4l':/a4/.test(t)?'a4p':/16/.test(t)?'169':'inf',bg:bg&&bg[0],bgc:bgcOf(t)}});
+R('(?:next|التاليه|التالية|بهرا دواتر|دواتر)',()=>({act:'goto_page',to:'next'}));
+R('(?:previous|prev|السابقه|السابقة|بهرا بيشتر)',()=>({act:'goto_page',to:'prev'}));
+R('(?:first page|الصفحه الاولي|الصفحة الاولى|اول صفحه|بهرا يهكي)',()=>({act:'goto_page',to:'first'}));
+R('(?:last page|الصفحه الاخيره|الصفحة الاخيرة|اخر صفحه|بهرا دوماهيي)',()=>({act:'goto_page',to:'last'}));
+R('(?:move|انقل|حرك).{0,10}(?:page|صفحه|بهر).{0,12}[0-9].{0,12}[0-9]',t=>{const n=nums(t);return{act:'move_page',from:n[0],to:n[1]}});
+R('(?:go to|goto|page|اذهب|روح|انتقل|صفحه|بهر)\\s*(?:to|الي)?\\s*(?:page|صفحه|بهر)?\\s*[0-9]+\\s*$',t=>({act:'goto_page',n:nums(t)[0]}));
+/* geometry tools (before background words) */
+R('(?:30).{0,6}(?:60)|(?:set square 30)',()=>({act:'geo',tool:'sq3060'}));
+R('(?:set ?square|مثلث 45|مسطره مثلث|مثلث قياس|سيكوشا 45)',()=>({act:'geo',tool:'sq45'}));
+R(B('ruler|مسطره|مسطرة|بيوهر'),()=>({act:'geo',tool:'ruler'}));
+R(B('protractor|منقله|منقلة|كوشهبيف'),()=>({act:'geo',tool:'prot'}));
+R(B('compass|فرجار|بهركار'),()=>({act:'geo',tool:'comp'}));
+/* maths objects */
+R('(?:axes|coordinate (?:plane|system)|مستوي احداثي|محاور|تهوهر)',t=>/خلفيه|background|باشخان/.test(t)?null:({act:'axes'}));
+R('(?:number ?line|خط الاعداد|خط الارقام|هيلا زمارا)',t=>{const n=nums(t);return{act:'number_line',from:n.length>1?n[0]:0,to:n.length>1?n[1]:(n[0]||10),step:n[2]||1}});
+R('(?:table|جدول|خشته)',t=>{const m=t.match(/(\d+)\s*(?:x|\*|×|في|ب|by)\s*(\d+)/);const n=nums(t);return{act:'table',rows:m?+m[1]:n[0]||3,cols:m?+m[2]:n[1]||3}});
+/* background */
+R('(?:background|خلفيه|خلفية|باشخان)',t=>{const bg=BG.find(([k,r])=>r.test(t));const c=bgcOf(t);if(!bg&&!c)return null;return{act:'background',bg:bg&&bg[0],bgc:c}});
+R('^\\s*(?:grid|شبكه|شبكة|مربعات|dots|نقاط|lines|axes)\\s*$',t=>({act:'background',bg:(BG.find(([k,r])=>r.test(t))||[])[0]}));
+/* math */
+R(B('plot|graph|رسم بياني|ارسم الداله|ارسم الدالة|ارسم دالة|منحني|كراف|الداله|الدالة|دالة|function|دالهي'),t=>{const e=mathTail(t);if(!/x/.test(e))return null;return{act:'plot',fns:e.split(/\s*(?:,|،| and | و )\s*/).map(s=>s.replace(/^(?:y|f\(x\))\s*=\s*/,'')).filter(Boolean).slice(0,3)}});
+R(B('solve|calculate|compute|حل|حلل|احسب|اوجد|جد|جارهسهر ?بكه|جارهسهر|حسابكه|بزانه'),t=>{const e=mathTail(t);return e&&/[\d]/.test(e)?{act:'solve',expr:e}:null});
+R('^[\\d\\s+\\-*/^().=xy,;√%×÷!]+$',t=>/\d/.test(t)&&/[+\-*/^=×÷√%]/.test(t)?{act:'solve',expr:t.trim()}:null);
+R('(?:^|\\s)(?:factor|gcd|lcm|sci)\\s*\\(',(t,raw)=>({act:'solve',expr:mathTail(t)}));
+/* drawing */
+R('(?:triangle|مثلث|سيكوشه).{0,40}[0-9]+[^0-9]{1,12}[0-9]+',t=>{const n=nums(t);const o={act:'triangle',lengths:true};if(n.length>=3&&!/قائم|right/.test(t)||n.length>=3){o.a=n[0];o.b=n[1];o.c=n[2]}else{o.a=n[0];o.b=n[1]}return o});
+R('(?:regular polygon|مضلع منتظم|مضلع|polygon|فره ?كوشه)',t=>({act:'polygon',sides:nums(t)[0]||5,size:nums(t)[1]||5,lengths:/length|اطوال|دريزي/.test(t)}));
+R(B('write|type|text|note|sticky|اكتب|اكتبلي|نص|ملاحظه|ملاحظة|بنفيسه|بنڤيسه|بنفيسه|تيبيني|تێبینی'),(t,raw)=>{let s=quote(raw);if(!s)s=after(raw,'write|type|text|note|sticky|اكتب|اكتبلي|نص|ملاحظه|ملاحظة|بنفيسه|بنڤيسه|تيبيني|تێبینی').replace(RX('^(?:that|ان|هنا|لاصقه|لاصقة|on the board|علي اللوح)\\s*:?\\s*'),'').trim();if(!s)return null;return{act:'text',text:s,note:/note|sticky|ملاحظه|تيبيني/.test(t)}});
+R(B('fill|تعبئه|تعبئة|املا|بركرن'),t=>({act:'fill',on:!/(?:no|without|بدون|الغ|ايقاف)/.test(t)}));
+R('(?:hide|اخف).{0,10}(?:lengths|angles|الاطوال|الزوايا)',()=>({act:'show_lengths',on:false}));
+R('(?:lengths|angles|الاطوال|الزوايا|دريزي)',t=>/^.{0,22}$/.test(t)||/show|اظهر|اعرض/.test(t)?{act:'show_lengths',on:true}:null);
+R(B('thick|thicker|اسمك|اثخن|ثخين|ستور|اغلظ'),t=>({act:'width',delta:3}));
+R(B('thin|thinner|ارفع|ارق|رفيع|باريك'),()=>({act:'width',delta:-2}));
+R('(?:width|thickness|سمك|ستووري|ستوري)\\s*(?:=|ب|to)?\\s*[0-9]+',t=>({act:'width',n:nums(t)[0]}));
+R('(?:eraser|erase|ممحاه|ممحاة|ژيبهر|ازيبهر)',()=>({act:'tool',tool:'erase'}));
+R('(?:shape pen|قلم الاشكال|قلم تصحيح|بهلهم ?ي? ?شكلان)',()=>({act:'tool',tool:'spen'}));
+R('(?:magic|سحري|سيحري|سحر)',()=>({act:'tool',tool:'magic'}));
+R('(?:laser|ليزر|ليزهر)',()=>({act:'tool',tool:'laser'}));
+R('(?:marker|highlight|highlighter|تظليل|مظلل|ظلل|هايلايت|تيشك)',()=>({act:'tool',tool:'hl'}));
+R(B('pen|قلم|بهلهم'),()=>({act:'tool',tool:'pen'}));
+R(B('select|تحديد|حدد|دهستنيشان'),()=>({act:'tool',tool:'select'}));
+R(B('pan|hand|تحريك|يد|لفاندن'),()=>({act:'tool',tool:'pan'}));
+R('.',(t,raw)=>{for(const[k,r]of SHAPES)if(r.test(t)){const bare=/^\s*\S+\s*$/.test(t);if(!VERB.test(t)&&!bare&&!dims(t)&&nums(t).length===0&&!colorOf(t))return null;const d=dims(t),n=nums(t);const o={act:'shape',kind:k,lengths:/length|angles|اطوال|زوايا|دريزي/.test(t)};if(d){o.w=d.w;o.h=d.h}else if(/radius|نصف قطر|r\s*=/.test(t)&&n[0])o.r=n[0];else if(/diameter|قطر/.test(t)&&n[0])o.r=n[0]/2;else if(n[0]){o.w=lenOf(t)||n[0];if(k==='ell')o.h=o.w;if(k==='rect'&&/square|مربع/.test(t))o.h=o.w}
+  const c=colorOf(t);if(c)o.color=c;if(/fill|مملوء|معبا/.test(t))o.fill=true;return o}return null});
+R('.',t=>{const c=colorOf(t);if(!c||t.split(/\s+/).length>3)return null;return{act:'color',color:c}});
+function offline(raw){const steps=[];const sysm=String(raw).split(/[;\n]+/).map(x=>x.trim()).filter(Boolean);if(sysm.length===2&&sysm.every(x=>/[xy]/i.test(x)&&x.includes('=')&&/^[\d\s+\-*/^().=xy,√%×÷a-z]+$/i.test(x)))return{steps:[{act:'solve',expr:sysm.join('; ')}],unknown:[]};const segs=String(raw).split(new RegExp(sepRx.source,'i')).map(s=>s.trim()).filter(Boolean);const unknown=[];
+  for(const seg of segs){const t=nz(seg);let step=null;for(const[re,fn]of rules){if(!re.test(t))continue;let r=null;try{r=fn(t,seg)}catch(e){r=null}if(r){step=r;break}}
+    if(step){Object.keys(step).forEach(k=>step[k]==null&&delete step[k]);steps.push(step)}else unknown.push(seg)}
+  return{steps,unknown}}
+/* ---------- online planner (Groq) ---------- */
+const scrub=x=>String(x).replace(/[0-9٠-٩۰-۹]{6,}/g,'#');
+const NEEDS_TEXT=RX('(?:summar|explain|question|quiz|review|translate|lesson|لخص|اشرح|اسئل|اختبار|ترجم|درس|راجع|بوخته|روون|بيرسيار)');
+function state(){const p=page(),c={};for(const i of p.items)c[i.t]=(c[i.t]||0)+1;return{pages:S.pages.length,current:S.cur+1,pageSize:p.size,background:p.bg+' '+p.bgc,tool:S.tool,color:S.color,items:c,selected:S.sel.length,lab:lab()?LAB.mode:null,language:LANG}}
+const EXAMPLES=[
+ ['ارسم مثلثاً قائماً أضلاعه 3 و 4 مع الأطوال',[{act:'triangle',a:3,b:4,lengths:true}],'رسمت المثلث.'],
+ ['solve 2x+3=11 and plot y=2x+3',[{act:'solve',expr:'2x+3=11'},{act:'plot',fns:['2x+3']}],'Solved and plotted.'],
+ ['صفحة جديدة بشبكة ثم اكتب عنوان الدرس: الانتشار',[{act:'new_page',bg:'grid'},{act:'text',text:'الانتشار',size:48}],''],
+ ['ببه تەختێ ڕەش و قەلەما سپی',[{act:'board_mode',mode:'black'}],''],
+ ['اكتب 3 أسئلة عن الخلية على اللوح',[{act:'write',title:'أسئلة',text:'1) ما وظيفة النواة؟\n2) ما الفرق بين الخلية النباتية والحيوانية؟\n3) ما وظيفة غشاء الخلية؟'}],'كتبت ثلاثة أسئلة.'],
+ ['ارسم بيت بسيط',[{act:'draw',items:[{k:'rect',x:-3,y:-1,w:6,h:4},{k:'poly',pts:[[-3.5,-1],[0,-4],[3.5,-1]],closed:true},{k:'rect',x:-0.7,y:1,w:1.4,h:2}]}],'رسمت بيتاً.']];
+async function plan(text){
+  const ids=Object.entries(ACT).map(([k,v])=>k+': '+v.d).join('\n');
+  const system=`You are the assistant of a classroom whiteboard app (smart board). Users write Arabic (often Iraqi), Kurdish Badini or English. Turn what they MEAN into steps for the app, and answer questions briefly. Reply with JSON only:
+{"steps":[{"act":"<id>", ...args}],"say":"<short reply in the user's language, optional>","ask":"<one short question if something essential is missing>"}
+Rules:
+- Use only the action ids below. Max 12 steps. Pick the closest action instead of refusing; use "draw" for figures no other action covers.
+- Never do arithmetic yourself: for maths use "solve" or "plot" with the expression, the app computes exactly.
+- Sizes are centimetres. Colours are #rrggbb. Page numbers are 1-based.
+- Put teaching content (questions, summaries, steps) on the board with "write", and a one-line confirmation in "say".
+- If the request is only a question, answer in "say" with no steps. If it can't be done, say so in "say".
+Examples:
+${EXAMPLES.map(([q,st,s])=>q+' -> '+JSON.stringify({steps:st,say:s})).join('\n')}
+Actions:
+${ids}`;
+  let ctx='board: '+JSON.stringify(state());
+  if(NEEDS_TEXT.test(nz(text))){const tx=page().items.filter(i=>i.t==='tx').map(i=>i.s).join(' | ');if(tx)ctx+='\ntext on the page: '+scrub(tx).slice(0,900)}
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
+  try{const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+conf.key},
+      body:JSON.stringify({model:conf.model,temperature:0,reasoning_effort:'low',response_format:{type:'json_object'},messages:[{role:'system',content:system},{role:'user',content:ctx+'\nrequest: '+scrub(text)}]})});
+    if(!r.ok){const e=new Error('http');e.status=r.status;throw e}
+    const j=JSON.parse((await r.json()).choices[0].message.content);helper={ok:true,at:Date.now()};
+    return{steps:Array.isArray(j.steps)?j.steps.slice(0,12):[],say:typeof j.say==='string'?j.say.slice(0,900):'',ask:typeof j.ask==='string'?j.ask.slice(0,300):''}}
+  catch(e){helper={ok:false,why:()=>aiError(e),at:Date.now()};throw e}finally{clearTimeout(t);lamp()}}
+const aiError=e=>e.status===401?L('کلیل نە دروستە','المفتاح غير صحيح','wrong key'):e.status===429?L('سنۆرێ بێبەرامبەر تمام بوو، کێمەکێ بمینە','انتهت الحصة المجانية مؤقتاً، انتظر قليلاً','free limit reached, wait a little'):e.status?L('خزمەت وەلامەکا خەلەت دا','الخدمة ردت بخطأ','the service answered with an error')+' ('+e.status+')':e.name==='AbortError'?L('زێدە دەم برێ','انتهت المهلة','timed out'):L('نەشیام بگەهمێ','تعذر الوصول إليها','could not reach it');
+/* ---------- running steps ---------- */
+const confirmP=msg=>new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};MODAL.onclose=()=>fin(false);dlg(L('دلنیابی','تأكيد','Confirm'),el('p',null,msg),[btn(L('نەخێر','لا','No'),()=>{MODAL.close()}),btn(L('بەلێ','نعم','Yes'),()=>{MODAL.onclose=null;MODAL.close();fin(true)},'pri')])});
+async function run(steps){const out=[];let changed=false;
+  for(const s of steps){const d=ACT[s&&s.act];if(!d){out.push('✖ '+L('نەهاتە ناسین: ','غير معروف: ','unknown: ')+(s&&s.act));continue}
+    if(d.danger&&!(await confirmP((L('پشتڕاستە؟ ','متأكد؟ ','Sure? '))+'«'+(d.d.split('.')[0])+'»'))){out.push('⊘ '+(d.d.split('.')[0])+' — '+L('هاتە ڕاوەستاندن','أُلغي','cancelled'));continue}
+    try{const m=await d.run(s);if(m)out.push('✔ '+m);if(!d.nocommit)changed=true}catch(e){out.push('✖ '+(e&&e.message||e))}}
+  if(changed){commit();paint()}else paint();afterPageChange();return out}
+async function handle(text){text=String(text||'').trim();if(!text)return;AI.user(text);
+  const off=offline(text);let steps=off.steps,fromAI=false,said='';
+  const useAI=conf.key&&conf.ai&&navigator.onLine;
+  // the online helper understands free speech; offline rules are enough when every part was understood
+  const isQ=/[?؟]/.test(text)||/^\s*(?:why|how|what|when|who|explain|لماذا|ليش|كيف|ماذا|ما\s|من\s|متي|اشرح|شنو|بو ?جي|جاوا|چيه|چ\s)/i.test(nz(text));
+  if(useAI&&(off.unknown.length||!steps.length||isQ)){
+    AI.think(true);try{const r=await plan(text);fromAI=true;if(r.steps.length||r.say||r.ask){steps=r.steps;said=r.say;if(r.ask)said=(said?said+'\n':'')+r.ask}else if(!steps.length)said=''}catch(e){AI.say('⚠ Groq: '+aiError(e)+(steps.length?'':' — '+L('ب فەرمانێن بێ ئینتەرنێت هەوڵ بدە','جرّب أوامر بلا إنترنت','try offline commands')))}AI.think(false)}
+  if(!steps.length&&!said){AI.say(L('نەگەهشتم. فەرمانەکێ ساناهیتر بنڤیسە یان «ڕێبەر» بنڤیسە.','لم أفهم. اكتب أمراً أبسط أو اكتب «مساعدة».','I did not understand. Try a simpler command or type “help”.')+(useAI?'':'  '+L('بۆ تێگەهشتنا ئازاد کلیلا Groq دانە (⚙).','للفهم الحر أضف مفتاح Groq من ⚙.','For free speech add a Groq key in ⚙.')));return}
+  if(steps.length){const res=await run(steps);AI.say(res.join('\n'))}
+  if(said)AI.say(said,true);
+  if(off.unknown.length&&steps.length&&!fromAI)AI.say('? '+L('نەگەهشتم: ','لم أفهم: ','not understood: ')+off.unknown.join(' · '))}
+/* ---------- chat panel ---------- */
+let box,log,inp,lampEl,setBox;
+function lamp(){if(!lampEl)return;const time=helper.at?new Date(helper.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+  lampEl.textContent=!conf.key?'⚪ '+L('بێ ئینتەرنێت (فەرمانێن ئامادە)','بلا إنترنت: أوامر جاهزة','Offline commands')+(navigator.onLine?' · '+L('کلیلا Groq دانە','أضف مفتاح Groq','add a Groq key'):''):!navigator.onLine?'🔴 Groq: '+L('ئینتەرنێت نینە','لا إنترنت','no internet'):!conf.ai?'⚪ Groq: '+L('ڕاگرتی','متوقف','off'):helper.ok===null?'🟡 Groq: '+L('هێشتا نەهاتیە پشکنین','لم يُفحص','not checked'):helper.ok?'🟢 Groq '+L('کار دکەت','يعمل','works')+' '+time:'🔴 Groq: '+helper.why()}
+async function check(){if(!conf.key||!navigator.onLine){lamp();return}helper={ok:null,why:null,at:0};lamp();const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
+  try{const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+conf.key},signal:ctl.signal});if(!r.ok){const e=new Error('http');e.status=r.status;throw e}helper={ok:true,at:Date.now()}}catch(e){helper={ok:false,why:()=>aiError(e),at:Date.now()}}clearTimeout(t);lamp()}
+const EX=[['2x+3=11','حل 2x+3=11','solve x^2-5x+6=0'],['ارسم مثلثاً 3 4 5','مثلث 3 4 5','triangle 3 4 5'],['y=x^2-4','ارسم الدالة y=x^2-4','plot sin(x)'],['صفحة جديدة بشبكة','new page grid','سبوره سوداء'],['مؤقت 5 دقائق','timer 5','spotlight'],['تجربة الانتشار','osmosis','pendulum'],['احفظ pdf لكل الصفحات','save pdf all pages','احفظ png']];
+function build(){if(!box)return;const chips=el('div',{class:'aichips'});EX.forEach(r=>{const t=LANG==='ku'?r[0]:LANG==='ar'?r[1]:r[2];chips.append(el('button',{class:'chip',onclick:()=>{inp.value=t;send()}},t))});
+  inp.placeholder=L('فەرمانەکێ بنڤیسە… نموونە: سێگۆشەیەکا 3 4 5','اكتب أمراً… مثال: مثلث 3 4 5','Type a command… e.g. triangle 3 4 5');
+  box.querySelector('.aiex').replaceChildren(chips);box.querySelector('.aitt').textContent='🤖 '+L('یاریدەدەر','المساعد','Assistant');lamp()}
+function open(){if(box){box.hidden=false;inp.focus();return}
+  box=el('div',{id:'ai'},el('div',{class:'aih'},el('b',{class:'aitt'}),el('button',{class:'ailamp',id:'ailamp',onclick:check}),btn('⚙',()=>settings(),'x'),btn('❔',()=>help(),'x'),btn('✕',()=>{box.hidden=true},'x')),el('div',{class:'ailog'}),el('div',{class:'aiex'}),
+    el('div',{class:'aiin'},el('textarea',{rows:1,class:'ti',dir:'auto'}),btn('➤',()=>send(),'pri')));
+  document.body.append(box);log=box.querySelector('.ailog');inp=box.querySelector('textarea');lampEl=box.querySelector('#ailamp');inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+  ['pointerdown','touchstart','wheel'].forEach(ev=>box.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+  build();log.append(el('div',{class:'ai-m bot'},L('سڵاو! فەرمانەکێ بنڤیسە و ئەز ل سەر تەختێ ئەنجام ددەم. «ڕێبەر» بنڤیسە بۆ هەمی فەرمانان.','أهلاً! اكتب أمراً وأنفذه على اللوح. اكتب «مساعدة» لقائمة الأوامر.','Hi! Type a command and I will do it on the board. Type “help” for the list.')));inp.focus();if(conf.key&&conf.ai&&navigator.onLine)check()}
+function send(){const t=inp.value;inp.value='';handle(t)}
+function push(cls,txt){if(!log)open();const d=el('div',{class:'ai-m '+cls,dir:'auto'},txt);log.append(d);log.scrollTop=log.scrollHeight;return d}
+let thinking=null;
+function settings(){const key=el('input',{type:'password',value:conf.key,placeholder:'gsk_…',autocomplete:'off',dir:'ltr',class:'ti'});const model=el('select',{class:'ti'},...['openai/gpt-oss-120b','openai/gpt-oss-20b'].map(m=>el('option',{value:m},m)));model.value=conf.model;const on=el('label',{class:'tg'},el('input',{type:'checkbox'}),L('ئاخفتنا ئازاد (Groq) چالاک بکە','تفعيل الفهم الحر (Groq)','Enable free speech (Groq)'));on.firstChild.checked=conf.ai;const st=el('small');
+  dlg(L('ڕێکخستنێن یاریدەدەر','إعدادات المساعد','Assistant settings'),[el('p',{class:'hint'},L('بێ کلیل: فەرمانێن ئامادە ب بێ ئینتەرنێت کار دکەن. ب کلیلا Groq ئاخفتنا ئازاد ژی دهێتە فامکرن. کلیلا خۆ ژ console.groq.com بێبەرامبەر چێکە؛ ئەو کلیلا د محرر الصور دا ژی کار دکەت و تنێ ل مۆبایلا تە دمینیت.','بدون مفتاح تعمل الأوامر الجاهزة بلا إنترنت. بمفتاح Groq يفهم الكلام الحر. أنشئ مفتاحك المجاني من console.groq.com؛ وهو نفس مفتاح محرر الصور ويبقى في جهازك فقط.','Without a key the built-in commands work offline. With a Groq key free speech is understood too. Create a free key at console.groq.com; it is the same key as the photo editor and stays on your device.')),
+    el('p',{class:'hint'},L('تنێ نڤیسینا فەرمانێ و کورتیەکا بچووک ل سەر تەختێ دچیت. وێنە و PDF و ناڤ و ژمارێن درێژ ناچن.','يُرسل نص طلبك وملخص صغير عن اللوح فقط. لا تُرسل صور ولا PDF، وتُحجب الأرقام الطويلة. ولا يُرسل نص اللوح إلا لطلبات التلخيص والشرح والأسئلة.','Only your request and a tiny board summary are sent. No images or PDFs; long digit runs are masked. Board text is sent only for summarise/explain/quiz requests.')),
+    key,model,on,st],[btn(L('تاقیکرن','اختبار','Test'),async()=>{conf.key=key.value.trim();conf.model=model.value;keep();st.textContent='…';try{await plan('hello');st.textContent='✔ '+L('کلیل کار دکەت','المفتاح يعمل','the key works')}catch(e){st.textContent='✖ '+aiError(e)}lamp()}),btn(L('پاشەکەفت','حفظ','Save'),()=>{conf.key=key.value.trim();conf.model=model.value;conf.ai=on.firstChild.checked;keep();helper={ok:null,why:null,at:0};MODAL.close();lamp();if(conf.key&&conf.ai)check()},'pri')])}
+const HELP=[['✏','ئامراز','الأدوات','Tools',['قلم','مظلل','قلم سحري','ممحاة','ليزر','لون أحمر','أسمك','عرض 8']],['△','شکل','الأشكال','Shapes',['ارسم دائرة نصف قطرها 3','مستطيل 6×4','مثلث 3 4 5','مثلث قائم 3 4','مضلع 6','سهم','نجمة حمراء','ارسم بيتاً']],
+ ['🧮','ماتماتیک','الرياضيات','Maths',['حل 2x+3=11','x^2-5x+6=0','x+y=10; x-y=2','3/4+5/6','factor(360)','gcd(24,36)','sci(0.00045)','ارسم الدالة y=x^2-4','محاور','خط الأعداد 0 10','جدول 4×3']],
+ ['📐','ئەندازە','الهندسة','Geometry',['مسطرة','منقلة','مثلث 45','مثلث 30 60','فرجار']],['▤','پەڕ','الصفحات','Pages',['صفحة جديدة','صفحة جديدة A4 بشبكة','الصفحة التالية','اذهب إلى صفحة 3','احذف الصفحة 2','انقل الصفحة 4 إلى 1','كرر الصفحة','دمج','افتح ملف pdf','خلفية سوداء','شبكة']],
+ ['💾','پاشەکەفت','الحفظ','Saving',['احفظ pdf','احفظ png كل الصفحات','احفظ svg','احفظ المشروع','اطبع']],['🎓','پۆل','الصف','Class',['مؤقت 5 دقائق','بقعة ضوء','ستارة من الأعلى','سبورة سوداء','إعادة تشغيل الكتابة','ملء الشاشة']],
+ ['🔬','تاقیگە','المختبر','Lab',['تجربة الانتشار','الخاصية الأسموزية','سقوط حر','مستوى مائل 40','تصادم','بندول','نابض','مقذوف 60','انكسار 50','انعكاس','جاذبية 3','لقطة المختبر']],
+ ['↶','گشتی','عام','General',['تراجع','إعادة','حدد الكل','احذف','كرر','امسح الصفحة','اللغة English','ثم = اجمع عدة أوامر']],
+ ['✨','Groq','Groq','Groq (online)',['لخص ما على اللوح','اكتب 5 أسئلة عن الانتشار','اشرح قانون سنيل على اللوح','ارسم دورة الماء','اصنع جدول ضرب 5']]];
+function help(){if(!log)open();const w=el('div',{class:'aihelp'});for(const[ic,k,a,e,list]of HELP)w.append(el('b',null,ic+' '+L(k,a,e)),el('div',{class:'chips sm'},...list.map(x=>el('button',{class:'chip',onclick:()=>{inp.value=x;inp.focus()}},x))));log.append(w);log.scrollTop=w.offsetTop-log.offsetTop}
+return{ACT,offline,handle,open,build,help,plan,conf,nz,run,
+  say(m,bot){push('bot',m);return},user(m){push('me',m)},think(on){if(on){thinking=push('bot think','…')}else if(thinking){thinking.remove();thinking=null}}}})();
+
 /* startup */
 (function(){
 S.pages=[newPage()];S.cur=0;resize();fitView(page());
@@ -992,7 +1303,7 @@ buildAll();commit();S.dirty=false;
 AUTOSAVE.load().then(rec=>{if(rec&&rec.pages&&rec.pages.some(p=>p.items.length||p.src)){
   dlg(L('پرۆژەیەکێ پاشەکەفتکری هەیە','يوجد مشروع محفوظ تلقائياً','A saved project was found'),el('p',null,L('دەمێ دوماهیێ: ','آخر حفظ: ','Last saved: ')+new Date(rec.at).toLocaleString('en-GB')),
    [btn(L('نا','لا','No'),()=>MODAL.close()),btn(L('ڤەگەڕینە','استعادة','Restore'),()=>{MODAL.close();AUTOSAVE.apply(rec)},'pri')])}}).catch(()=>{});
-window.WB={S,IO,MATH,GRAPH,LAB,MECH,DIFF,LIGHT,page,commit,paint,newPage};
+window.WB={AI,S,IO,MATH,GRAPH,LAB,MECH,DIFF,LIGHT,page,commit,paint,newPage};
 })();
 
 
