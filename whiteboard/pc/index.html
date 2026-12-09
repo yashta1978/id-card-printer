@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+<!-- © 2026 Mahir Mohammed Hassan (ماهر محمد حسن). Designed and Developed by Mahir Mohammed Hassan. All rights reserved. -->
+
+<meta charset="utf-8">
+<meta name="author" content="Mahir Mohammed Hassan">
+<meta name="copyright" content="© 2026 Mahir Mohammed Hassan. All rights reserved.">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نوسخا کۆمپیوتەری — وایت بۆرد</title>
+<style>.credit{margin:18px auto 10px;padding:0 12px;text-align:center;font:12px/1.6 Tahoma,Arial,sans-serif;color:#667085;direction:ltr;unicode-bidi:isolate}@media print{.credit{display:none!important}}
+
+body{margin:0;font-family:Tahoma,"Noto Sans Arabic",system-ui,sans-serif;background:#eef1f4;color:#1b2733;line-height:1.7}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:6px 0 10px}
+.card{background:#fff;border:1px solid #d6dde4;border-radius:14px;padding:14px;margin-bottom:12px}
+button,a.btn{display:block;box-sizing:border-box;width:100%;font:inherit;font-weight:bold;font-size:16px;padding:12px;margin-top:8px;border-radius:11px;border:1px solid #0b6e69;background:#0b6e69;color:#fff;text-align:center;text-decoration:none}
+button.sec{background:#fff;color:#0b6e69}
+button:disabled{opacity:.5}
+ul{padding-inline-start:20px;margin:6px 0}
+#log1 div,#log2 div,.log div{padding:3px 0;border-bottom:1px solid #eef1f4;word-break:break-word}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+select{font:inherit;padding:6px;border-radius:8px}
+[hidden]{display:none!important}
+.hint{font-size:13px;color:#667085;margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a href="../../" id="home"></a><select id="lang"><option value="ku">کوردی</option><option value="ar">العربية</option><option value="en">English</option></select></div>
+  <h1 id="t"></h1>
+  <div class="card"><div id="intro"></div></div>
+  <div class="card">
+    <b id="h1"></b><div id="d1" class="hint"></div>
+    <button id="go1"></button>
+    <div id="log1" class="log"></div>
+    <a class="btn" id="save1" hidden></a>
+    <button class="sec" id="share1" hidden></button>
+  </div>
+  <div class="card">
+    <b id="h2"></b><div id="d2" class="hint"></div>
+    <button id="go2" class="sec"></button>
+    <div id="log2" class="log"></div>
+    <a class="btn" id="save2" hidden></a>
+    <button class="sec" id="share2" hidden></button>
+  </div>
+  <div class="card" id="after"></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const TEST=/[?&]t=1\b/.test(location.search);            // automatic tests only: tiny size limits
+const K=TEST?1e-3:1;
+let lang='ku';try{const v=localStorage.getItem('tools-lang');if(v==='ar'||v==='en')lang=v}catch(e){}
+const L=(ku,ar,en)=>lang==='ar'?ar:lang==='en'?en:ku;
+const TJ='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5/dist/',TU='https://unpkg.com/@huggingface/transformers@3.7.5/dist/';
+const HF='https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX/resolve/main/';
+// key, name, smallest believable size, addresses
+const TOOLS=[
+ ['lib','transformers.min.js',8e5,[TJ+'transformers.min.js',TU+'transformers.min.js']],
+ ['ortmjs','ort-wasm-simd-threaded.jsep.mjs',4e4,[TJ+'ort-wasm-simd-threaded.jsep.mjs',TU+'ort-wasm-simd-threaded.jsep.mjs']],
+ ['ortwasm','ort-wasm-simd-threaded.jsep.wasm',2e7,[TJ+'ort-wasm-simd-threaded.jsep.wasm',TU+'ort-wasm-simd-threaded.jsep.wasm']]];
+const MODEL=[
+ ['config.json',300,[HF+'config.json']],
+ ['generation_config.json',50,[HF+'generation_config.json']],
+ ['tokenizer_config.json',1e3,[HF+'tokenizer_config.json']],
+ ['tokenizer.json',1e6,[HF+'tokenizer.json']],
+ ['onnx/model_int8.onnx',5.5e8,[HF+'onnx/model_int8.onnx']]];
+let busy=false;const got={},out={1:null,2:null};
+function texts(){
+  const d=document.documentElement;d.lang=lang;d.dir=lang==='en'?'ltr':'rtl';$('#lang').value=lang;
+  document.title=$('#t').textContent=L('نوسخا کۆمپیوتەری یا وایت بۆردی (بێ ئینترنێت)','نسخة الحاسوب للوح الأبيض (بلا إنترنت)','Whiteboard computer copy (offline)');
+  $('#home').textContent=L('⌂ لاپەڕێ سەرەکی','⌂ الصفحة الرئيسية','⌂ Main page');
+  $('#intro').textContent=L('ئەڤ لاپەڕە ئامرازان ل سەر مۆبایلێ دابگریت و دگەل وایت بۆردی دکەتە ناڤ فایلەکێ؛ و مۆدێلێ زمانی ژی (Qwen3-0.6B) دکەتە فایلەکێ دی. هەردوو ب فلاشێ ببە سەر کۆمپیوتەری. ب وای فای بکار بینە.','هذه الصفحة تنزّل الأدوات على هاتفك وتدمجها مع اللوح في ملف واحد، وتجهّز نموذج اللغة (Qwen3-0.6B) في ملف ثانٍ. انقل الملفين للحاسوب بفلاشة. استخدم الواي فاي.','This page downloads the tools on your phone and packs them with the whiteboard into one file, and prepares the language model (Qwen3-0.6B) as a second file. Move both to the computer by USB. Use Wi-Fi.');
+  $('#h1').textContent=L('١) وایت بۆرد + ئامراز (~٣٠ مێگابایت)','١) اللوح + الأدوات (~30 ميغابايت)','1) Whiteboard + tools (~30 MB)');
+  $('#d1').textContent=L('ئەڤ فایلە بێ مۆدێلی ژی کار دکەت (قارئێ خەتی و فەرمانێن ئامادە).','هذا الملف يعمل حتى بدون النموذج (قراءة الخط والأوامر الجاهزة).','This file works even without the model (handwriting reader and ready commands).');
+  $('#go1').textContent=L('وایت بۆردی چێکە','اصنع ملف اللوح','Make the whiteboard file');
+  $('#h2').textContent=L('٢) فایلێ مۆدێلی (~٦٢٠ مێگابایت)','٢) ملف النموذج (~620 ميغابايت)','2) Model file (~620 MB)');
+  $('#d2').textContent=L('قورس و درێژە (ب وای فای)؛ دبیت مۆبایل بوەستیت. ئەگەر ڤەستا ئەڤ پشکە دووبارە بکە.','ثقيل وطويل (على الواي فاي)، وقد يتوقف الهاتف؛ كرّر المحاولة إن توقف.','Heavy and long (on Wi-Fi); the phone may stop, then try again.');
+  $('#go2').textContent=L('فایلێ مۆدێلی چێکە','اصنع ملف النموذج','Make the model file');
+  for(const n of [1,2]){$('#save'+n).textContent=L('⬇ فایلی دابگرە','⬇ تنزيل الملف','⬇ Download the file');$('#share'+n).textContent=L('↗ هنارتن / پاشەکەفت د «فایلان» دا','↗ مشاركة / حفظ في الملفات','↗ Share / save to Files')}
+  $('#after').textContent=L('ل سەر کۆمپیوتەری: وایت بۆردی ب Chrome یان Edge ڤەکە. ⋯ ← «مۆدێلێ ناڤخۆیی» ← فایلێ مۆدێلی هەلبژێرە (جارەکێ). یەکەم داخوازی چەند خولەکان دگریت و دبیت RAM ٢ گیگا بکار بینیت. ئەگەر مۆدێل نەکار کر، فەرمانێن ئامادە و قارئێ خەتی هەر کار دکەن.','على الحاسوب: افتح اللوح بـ Chrome أو Edge ← ⋯ ← «النموذج المحلي» ← اختر ملف النموذج (مرة واحدة). أول طلب يستغرق دقائق وقد يستهلك نحو 2 غيغابايت من الذاكرة. إن لم يعمل النموذج تبقى الأوامر الجاهزة وقراءة الخط تعمل.','On the computer: open the whiteboard in Chrome or Edge ← ⋯ ← “Local model” ← choose the model file (once). The first request takes minutes and may use about 2 GB of memory. If the model does not work, the ready commands and the handwriting reader still do.');
+}
+$('#lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('tools-lang',lang)}catch(x){}texts()};
+const line=(n,t)=>{const d=document.createElement('div');d.textContent=t;$('#log'+n).append(d);return d};
+const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result.slice(f.result.indexOf(',')+1));f.onerror=rej;f.readAsDataURL(blob)});
+// download with progress; the size is checked by the caller
+async function grab(url,row,name){
+  const r=await fetch(url);if(!r.ok)throw new Error(r.status);
+  if(!r.body||!r.body.getReader)return r.blob();
+  const total=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let n=0,last=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(row&&Date.now()-last>400){last=Date.now();row.textContent=`… ${name} ${(n/1e6).toFixed(0)}${total?'/'+(total/1e6).toFixed(0):''} MB`}}
+  return new Blob(parts);
+}
+async function fetchOne(n,name,min,urls){
+  const row=line(n,'… '+name);let blob=null,why='';
+  for(const u of urls){try{const b=await grab(u,row,name);if(b.size<min*K){why='size '+b.size;continue}blob=b;break}catch(e){why=e.message}}
+  if(!blob){row.textContent='✖ '+name;throw new Error(why)}
+  row.textContent=`✔ ${name} — ${(blob.size/1e6).toFixed(1)} MB`;return blob;
+}
+function offer(n,file){
+  const a=$('#save'+n);if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(file);a.download=file.name;a.hidden=false;
+  $('#share'+n).hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));out[n]=file;
+}
+$('#share1').onclick=()=>navigator.share({files:[out[1]]}).catch(()=>{});
+$('#share2').onclick=()=>navigator.share({files:[out[2]]}).catch(()=>{});
+function start(n){if(busy)return false;busy=true;$('#go1').disabled=$('#go2').disabled=true;$('#log'+n).replaceChildren();$('#save'+n).hidden=$('#share'+n).hidden=true;return true}
+function end(){busy=false;$('#go1').disabled=$('#go2').disabled=false}
+const FAIL=(n,step,e)=>line(n,'✖ '+L('نەبوو — ئینترنێتێ بپشکنە و دووبارە بکە','لم ينجح — تأكد من الإنترنت وأعد المحاولة','failed — check the connection and try again')+` (${step}: ${e&&e.message||e})`);
+// start the library once, so a bad file is found here and not on the computer
+async function trial(){
+  const url=(k,type)=>URL.createObjectURL(new Blob([got[k]],{type}));
+  const mod=await import(url('lib','text/javascript'));
+  if(typeof mod.pipeline!=='function'||!mod.env)throw new Error('lib');
+  const head=new Uint8Array(await got.ortwasm.slice(0,4).arrayBuffer());
+  if(!(head[0]===0&&head[1]===0x61&&head[2]===0x73&&head[3]===0x6d))throw new Error('wasm');
+}
+$('#go1').onclick=async()=>{
+  if(!start(1))return;let step='';
+  try{
+    for(let i=0;i<TOOLS.length;i++){const [k,name,min,urls]=TOOLS[i];step=name;got[k]=await fetchOne(1,`${i+1}/${TOOLS.length} ${name}`,min,urls)}
+    step='whiteboard';const wr=line(1,'… ../index.html');
+    const r=await fetch('../index.html');if(!r.ok)throw new Error(r.status);const html=await r.text();
+    if(html.length<(TEST?1e3:2e6)||html.indexOf('</body>')<0||html.indexOf('id="cv"')<0)throw new Error('whiteboard');
+    wr.textContent=`✔ whiteboard — ${(html.length/1e6).toFixed(1)} MB`;
+    step='test';const t=line(1,L('… پشکنینا ئامرازان','… فحص الأدوات','… testing the tools'));
+    let ok=true;
+    try{await trial();t.textContent='✔ '+L('ئامراز کار دکەن','الأدوات تعمل','the tools work')}
+    catch(e){ok=false;t.textContent='⚠ '+L('ئامراز ل ڤێرێ کار نەکر','لم تعمل الأدوات عند الفحص','the tools did not start')+': '+(e&&e.message||e)}
+    step='build';const w=line(1,L('… چێکرنا فایلی','… تجهيز الملف','… building the file'));
+    const at=html.lastIndexOf('</body>'),parts=[html.slice(0,at)];
+    for(const [k] of TOOLS)parts.push(`<script type="application/octet-stream" id="emb-${k}">`,await b64(got[k]),'<\/script>\n');
+    parts.push(html.slice(at));
+    const file=new File(parts,'whiteboard-pc-local.html',{type:'text/html'});
+    w.textContent=(ok?'✔ ':'⚠ ')+L('فایل ئامادەیە','الملف جاهز','the file is ready')+` — ${(file.size/1e6).toFixed(0)} MB`;
+    offer(1,file);
+  }catch(e){FAIL(1,step,e)}
+  end();
+};
+$('#go2').onclick=async()=>{
+  if(!start(2))return;let step='';
+  try{
+    const blobs=[];
+    for(let i=0;i<MODEL.length;i++){const [name,min,urls]=MODEL[i];step=name;blobs.push(await fetchOne(2,`${i+1}/${MODEL.length} ${name}`,min,urls))}
+    step='pack';const w=line(2,L('… چێکرنا فایلی','… تجهيز الملف','… building the file'));
+    const hdr=new TextEncoder().encode(JSON.stringify({v:1,min:5.5e8*K,files:MODEL.map((m,i)=>({n:m[0],s:blobs[i].size}))})),len=new Uint8Array(4);
+    new DataView(len.buffer).setUint32(0,hdr.length,true);
+    const file=new File([len,hdr,...blobs],'qwen3-0.6b-int8.wbmodel',{type:'application/octet-stream'});
+    w.textContent='✔ '+L('فایل ئامادەیە','الملف جاهز','the file is ready')+` — ${(file.size/1e6).toFixed(0)} MB`;
+    offer(2,file);
+  }catch(e){FAIL(2,step,e)}
+  end();
+};
+texts();
+</script>
+<div class="credit" data-noi18n dir="ltr">© 2026 · Designed &amp; Developed by Mahir Mohammed Hassan · ماهر محمد حسن</div>
+</body>
+</html>
