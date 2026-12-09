@@ -107,6 +107,11 @@ input,textarea,select{font-size:max(16px,1em)}
 @supports(height:100dvh){html,body{height:100dvh}}
 #tools{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
 
+.kpad{position:sticky;bottom:-2px;background:#fff;padding:6px 0 2px;border-top:1px solid #dde3ea;z-index:2;grid-template-columns:repeat(9,1fr)}
+.kpad .k{min-height:40px;padding:6px 0;font-size:16px;touch-action:manipulation}.kpad .kb{background:#fde7e7}
+.lvtabs{display:flex;gap:6px;flex-wrap:wrap}.lvt.on{background:#dbe8ff;border-color:#1a73e8;font-weight:700}.lvbody .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.lvbody .chip{direction:ltr;text-align:left}
+.dlg{max-height:min(90vh,calc(var(--vvh,100vh)*.96))}
+
 </style>
 </head>
 <body>
@@ -862,10 +867,10 @@ const GRAPH={colors:['#d93025','#1a73e8','#188038','#8430ce'],
     c.restore()},
   autoY(it){let lo=1e9,hi=-1e9;for(const fn of it.fns){let f;try{f=MATH.compileFn(fn.e)}catch(e){continue}for(let k=0;k<=300;k++){const y=f(it.xmin+(it.xmax-it.xmin)*k/300);if(isFinite(y)&&Math.abs(y)<1e4){lo=Math.min(lo,y);hi=Math.max(hi,y)}}}
     if(lo>hi){lo=-5;hi=5}if(hi-lo<1e-6){lo-=1;hi+=1}const pad=(hi-lo)*.12;it.ymin=lo-pad;it.ymax=hi+pad;if(it.ymin>0&&it.ymin<(hi-lo))it.ymin=Math.min(it.ymin,-(hi-lo)*.1);if(it.ymax<0&&-it.ymax<(hi-lo))it.ymax=Math.max(it.ymax,(hi-lo)*.1)},
-  dlg(it,seed){const ins=[0,1,2].map(i=>el('input',{type:'text',class:'ti',dir:'ltr',placeholder:'y = '+['x^2-4','sin(x)','2x+1'][i],value:(it&&it.fns[i]&&it.fns[i].e)||(seed&&i===0?seed:'')}));
+  dlg(it,seed){const ins=[0,1,2].map(i=>el('input',{type:'text',class:'ti',dir:'ltr',autocapitalize:'off',autocomplete:'off',autocorrect:'off',spellcheck:'false',placeholder:'y = '+['x^2-4','sin(x)','2x+1'][i],value:(it&&it.fns[i]&&it.fns[i].e)||(seed&&i===0?seed:'')}));
     const nb=(v)=>el('input',{type:'number',class:'ti n',value:v,step:'any'});const xa=nb(it?it.xmin:-10),xb=nb(it?it.xmax:10),ya=nb(it?it.ymin:-6),yb=nb(it?it.ymax:6);const auto=el('label',{class:'tg'},el('input',{type:'checkbox'}),L('ڕێژەیا y خۆکار','مدى y تلقائي','Auto y-range'));auto.firstChild.checked=!it||!!seed;
     const err=el('p',{class:'hint err'});
-    dlg(L('گرافا دالێ','رسم دالة','Plot a function'),[...ins.map((i,n)=>el('div',{class:'row'},el('b',{style:'color:'+GRAPH.colors[n]},'●'),i)),el('div',{class:'row'},el('span',null,'x'),xa,xb),el('div',{class:'row'},el('span',null,'y'),ya,yb),auto,err,el('p',{class:'hint'},L('نموونە: x^2-4 ، sin(x) ، 2x+1 ، sqrt(x) ، abs(x)','مثال: x^2-4 ، sin(x) ، 2x+1 ، sqrt(x) ، abs(x)','Examples: x^2-4, sin(x), 2x+1, sqrt(x), abs(x)'))],
+    dlg(L('گرافا دالێ','رسم دالة','Plot a function'),[...ins.map((i,n)=>el('div',{class:'row'},el('b',{style:'color:'+GRAPH.colors[n]},'●'),i)),el('div',{class:'row'},el('span',null,'x'),xa,xb),el('div',{class:'row'},el('span',null,'y'),ya,yb),auto,err,(typeof MPUI!=='undefined'?MPUI.plotExtras(ins):''),el('p',{class:'hint'},L('نموونە: x^2-4 ، sin(x) ، 2x+1 ، sqrt(x) ، abs(x)','مثال: x^2-4 ، sin(x) ، 2x+1 ، sqrt(x) ، abs(x)','Examples: x^2-4, sin(x), 2x+1, sqrt(x), abs(x)'))],
       [btn(L('بکێشە','ارسم','Plot'),()=>{const fns=[];for(let i=0;i<3;i++){const e=ins[i].value.trim();if(!e)continue;try{MATH.compileFn(e)}catch(x){err.textContent=L('هاوکێشا ','خطأ في الدالة ','Bad function: ')+e;return}fns.push({e,c:GRAPH.colors[i]})}
         if(!fns.length){err.textContent=L('دالەیەکێ بنڤیسە','اكتب دالة','Type a function');return}
         const o=it||{...newItemBase(),t:'gr',w:480,h:360};o.fns=fns;o.xmin=+xa.value;o.xmax=+xb.value;o.ymin=+ya.value;o.ymax=+yb.value;if(!(o.xmax>o.xmin)){err.textContent='x';return}
@@ -2108,6 +2113,467 @@ function dlg2(){const info=el('p',null,status()+' · '+T('پشتی ئێکەم د
   dlg(T('مۆدێلێ ناڤخۆیی','النموذج المحلي','Local model'),el('div',null,info,res),[pickBtn,test,del])}
 refresh();
 return{available,ready,status,importPack,wipe,load,plan,pick,dlg:dlg2,refresh}})();
+
+/* =====================================================================
+   MATHPLUS (grades 1-12): extra maths handled BEFORE the original solver.
+   Every handler gets (text, raw) and returns {lines,value,plot?} or null (= not mine).
+   mp1: helpers, polynomials, roots, intervals, registry.  mp2/mp3: handlers.  mp4: keypad + levels UI.
+   ===================================================================== */
+const MP=(()=>{
+const T=(k,a,e)=>L(k,a,e);
+const N=s=>String(s).replace(/[٠-٩۰-۹]/g,c=>'0123456789'['٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(c)%10]).replace(/[×∗·⋅]/g,'*').replace(/÷/g,'/').replace(/[−–—]/g,'-').replace(/،/g,',').replace(/٫/g,'.').replace(/²/g,'^2').replace(/³/g,'^3').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/≠/g,'!=').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/[‎‏]/g,'').trim();
+const nk=s=>String(s).toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ى|ی|ێ|ې/g,'ي').replace(/ة|ە|ہ/g,'ه').replace(/ک|ك/g,'ك').replace(/گ/g,'ك').replace(/ڤ/g,'ف').replace(/پ/g,'ب').replace(/چ/g,'ج').replace(/ڕ/g,'ر').replace(/ۆ|ؤ/g,'و').replace(/ژ/g,'ز').replace(/[ً-ْـ]/g,'');
+const kwCache={};
+const kw=(t,words)=>{let r=kwCache[words];if(!r){r=kwCache[words]=new RegExp(nk(words).split('|').map(w=>/^[a-z]/.test(w)?'\\b'+w+'\\b':w).join('|'),'i')}return r.test(nk(t))};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+function toFrac(x,maxd=1000){if(!isFinite(x))return null;if(Math.abs(x-Math.round(x))<1e-9)return[Math.round(x),1];const sg=x<0?-1:1,y=Math.abs(x);let h1=1,h0=0,k1=0,k0=1,b=y;for(let i=0;i<24;i++){const a=Math.floor(b);[h1,h0]=[a*h1+h0,h1];[k1,k0]=[a*k1+k0,k1];if(k1>maxd)return null;if(Math.abs(y-h1/k1)<1e-9)return[sg*h1,k1];const f=b-a;if(f<1e-12)break;b=1/f}return null}
+const dec=(x,p=8)=>{if(!isFinite(x))return String(x);const r=Number(x.toFixed(p));return Object.is(r,-0)?'0':String(r)};
+const fr=x=>{const f=toFrac(x);return f?(f[1]===1?String(f[0]):f[0]+'/'+f[1]):dec(x)};
+const frd=x=>{const f=toFrac(x);return f&&f[1]!==1?f[0]+'/'+f[1]+' = '+dec(x):fr(x)};
+const R=(lines,value,plot)=>{const o={lines:lines.filter(l=>l!=null&&l!==''),value:value==null?'':String(value)};if(plot)o.plot=plot;return o};
+const nums=t=>(N(t).match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
+const num=s=>Number(N(s));
+const isInt=x=>Number.isInteger(x);
+/* ---------- polynomials in one variable (coefficient arrays, ascending) ---------- */
+const trim=c=>{c=c.slice();while(c.length>1&&Math.abs(c[c.length-1])<1e-12)c.pop();return c};
+const padd=(a,b)=>{const n=Math.max(a.length,b.length),r=[];for(let i=0;i<n;i++)r[i]=(a[i]||0)+(b[i]||0);return trim(r)};
+const pneg=a=>a.map(x=>-x);
+const pmul=(a,b)=>{const r=Array(a.length+b.length-1).fill(0);a.forEach((x,i)=>b.forEach((y,j)=>r[i+j]+=x*y));return trim(r)};
+const ppow=(a,k)=>{let r=[1];for(let i=0;i<k;i++)r=pmul(r,a);return r};
+const pev=(c,x)=>{let r=0;for(let i=c.length-1;i>=0;i--)r=r*x+c[i];return r};
+const pder=c=>c.length<2?[0]:trim(c.slice(1).map((x,i)=>x*(i+1)));
+const pint=c=>[0,...c.map((x,i)=>x/(i+1))];
+function parsePoly(src,v){const s=N(src).replace(/\s+/g,'').replace(/\|/g,'');let p=0;
+  const fail=()=>{throw new Error('poly')};
+  function expr(){let l=term();while(s[p]==='+'||s[p]==='-'){const o=s[p++],r=term();l=o==='+'?padd(l,r):padd(l,pneg(r))}return l}
+  function startsAtom(){const c=s[p];return c!==undefined&&(/[\d.(]/.test(c)||/[a-z]/i.test(c))}
+  function term(){let l=unary();for(;;){if(s[p]==='*'){p++;l=pmul(l,unary())}else if(s[p]==='/'){p++;const d=unary();if(d.length!==1||Math.abs(d[0])<1e-14)fail();l=l.map(x=>x/d[0])}else if(startsAtom()){l=pmul(l,power())}else break}return l}
+  function unary(){if(s[p]==='-'){p++;return pneg(unary())}if(s[p]==='+'){p++;return unary()}return power()}
+  function power(){let b=atom();if(s[p]==='^'){p++;let sg=1;if(s[p]==='-'){sg=-1;p++}else if(s[p]==='+')p++;const m=/^\d+/.exec(s.slice(p));if(!m)fail();p+=m[0].length;if(sg<0)fail();b=ppow(b,+m[0])}return b}
+  function atom(){const c=s[p];if(c==='('){p++;const e=expr();if(s[p]!==')')fail();p++;return e}
+    const m=/^\d*\.?\d+/.exec(s.slice(p));if(m){p+=m[0].length;return[+m[0]]}
+    const w=/^[a-z]+/i.exec(s.slice(p));if(w){const name=w[0].toLowerCase();if(name==='pi'&&v!=='p'){p+=2;return[Math.PI]}if(name==='e'&&v!=='e'){p++;return[Math.E]}if(name[0]===v){p++;return[0,1]}fail()}fail()}
+  const r=expr();if(p<s.length)fail();return trim(r)}
+const polyVar=src=>{const m=N(src).replace(/pi|abs|sqrt|sin|cos|tan|log|ln|exp/gi,'').match(/[a-z]/gi)||[];const u=[...new Set(m.map(x=>x.toLowerCase()))].filter(x=>x!=='e'||m.length>1);return u};
+/* roots: returns {re:[...] (with multiplicity, ascending), cx:[[a,b],...] (b>0)} */
+function polyRoots(c0){let c=trim(c0.slice()),re=[],cx=[];if(c.length<2)return{re,cx};
+  while(c.length>1&&Math.abs(c[0])<1e-12){re.push(0);c=c.slice(1)}
+  const fracs=c.map(x=>toFrac(x,10000));
+  if(fracs.every(f=>f)){let L=1;fracs.forEach(f=>{L=L/gcd(L,f[1])*f[1]});const ic=fracs.map(f=>Math.round(f[0]*L/f[1]));
+    if(ic.every(x=>Math.abs(x)<1e8)){let cur=ic.slice();const divs=n=>{n=Math.abs(n);const d=[];for(let i=1;i*i<=n&&i<=1e4;i++)if(n%i===0){d.push(i);if(i*i!==n)d.push(n/i)}return d};
+      for(let guard=0;guard<10&&cur.length>3;guard++){const a0=cur[0],an=cur[cur.length-1];let found=null;const P=divs(a0),Q=divs(an);
+        outer:for(const p of P)for(const q of Q)for(const sg of[1,-1]){const x=sg*p/q;let r=0;for(let i=cur.length-1;i>=0;i--)r=r*x+cur[i];if(Math.abs(r)<1e-7*(1+Math.abs(x))**cur.length){found=x;break outer}}
+        if(found===null)break;re.push(found);const n=cur.length-1,b=Array(n);let carry=0;for(let i=n;i>=1;i--){carry=cur[i]+carry*found;b[i-1]=carry}cur=b.map(x=>Math.abs(x-Math.round(x))<1e-6?Math.round(x):x)}
+      c=cur.slice()}}
+  if(c.length===3){const[cc,b,a]=c,D=b*b-4*a*cc;if(D>1e-12){const q=Math.sqrt(D);re.push((-b-q)/(2*a),(-b+q)/(2*a))}else if(Math.abs(D)<=1e-12)re.push(-b/(2*a),-b/(2*a));else cx.push([-b/(2*a),Math.sqrt(-D)/(2*Math.abs(a))])}
+  else if(c.length===2)re.push(-c[0]/c[1]);
+  else if(c.length>3){const n=c.length-1,a=c.map(x=>x/c[n]);let z=[];for(let i=0;i<n;i++)z.push([Math.pow(.4,0)*Math.cos(2*Math.PI*i/n+.4)*1.2,Math.sin(2*Math.PI*i/n+.4)*1.2]);
+    const mul=(p,q)=>[p[0]*q[0]-p[1]*q[1],p[0]*q[1]+p[1]*q[0]],sub=(p,q)=>[p[0]-q[0],p[1]-q[1]],div=(p,q)=>{const d=q[0]*q[0]+q[1]*q[1];return[(p[0]*q[0]+p[1]*q[1])/d,(p[1]*q[0]-p[0]*q[1])/d]};
+    for(let it=0;it<800;it++){let mv=0;for(let i=0;i<n;i++){let pv=[1,0],num=[0,0];num=[1,0];let val=[0,0];for(let k=n;k>=0;k--){val=mul(val,z[i]);val[0]+=a[k]}let den=[1,0];for(let j=0;j<n;j++)if(j!==i)den=mul(den,sub(z[i],z[j]));const d=div(val,den);z[i]=sub(z[i],d);mv=Math.max(mv,Math.abs(d[0])+Math.abs(d[1]))}if(mv<1e-13)break}
+    z.forEach(r=>{if(Math.abs(r[1])<1e-6*(1+Math.abs(r[0]))){let x=r[0];for(let k=0;k<8;k++){const f=pev(c,x),df=pev(pder(c),x);if(Math.abs(df)<1e-14)break;x-=f/df}re.push(x)}else if(r[1]>0)cx.push(r)})}
+  re=re.map(x=>Math.abs(x)<1e-10?0:x).sort((x,y)=>x-y);return{re,cx}}
+/* solution set of f(x) OP 0 for polynomial f -> {pieces:[{lo,hi,lc,hc}], all, none} */
+function polySign(c,op){const rr=polyRoots(c).re,pts=[];rr.forEach(r=>{if(!pts.some(p=>Math.abs(p-r)<1e-7))pts.push(r)});
+  const strict=!/=/.test(op),pos=op[0]===">";const ok=v=>pos?(strict?v>1e-12:v>-1e-12):(strict?v<-1e-12:v<1e-12);
+  const rep=[];if(!pts.length)rep.push({t:'s',v:pev(c,0)});else{rep.push({t:'s',v:pev(c,pts[0]-1)});pts.forEach((p,i)=>{rep.push({t:'p',v:0,x:p});rep.push({t:'s',v:pev(c,i<pts.length-1?(p+pts[i+1])/2:p+1)})})}
+  const inc=rep.map(r=>r.t==='p'?!strict:ok(r.v));const res=[];let cur=null;
+  rep.forEach((r,i)=>{const lo=r.t==='p'?r.x:(i===0?-Infinity:rep[i-1].x),hi=r.t==='p'?r.x:(i===rep.length-1?Infinity:rep[i+1].x);
+    if(!inc[i]){cur=null;return}
+    if(cur){cur.hi=hi;cur.hc=r.t==='p'}else{cur={lo,hi,lc:r.t==='p',hc:r.t==='p'};res.push(cur)}});
+  return{pieces:res,all:res.length===1&&res[0].lo===-Infinity&&res[0].hi===Infinity,none:!res.length,pts}}
+const showNum=x=>{if(x===-Infinity)return '-∞';if(x===Infinity)return '∞';return fr(x)};
+function setText(sol,v){v=v||'x';if(sol.none)return T('هیچ چارەسەر نینە','لا يوجد حل','No solution');if(sol.all)return T('هەمی ژمارێن ڕاستەقینە','كل الأعداد الحقيقية','All real numbers');
+  const parts=sol.pieces.map(p=>{if(p.lo===p.hi)return v+' = '+showNum(p.lo);if(p.lo===-Infinity)return v+(p.hc?' ≤ ':' < ')+showNum(p.hi);if(p.hi===Infinity)return v+(p.lc?' ≥ ':' > ')+showNum(p.lo);return showNum(p.lo)+(p.lc?' ≤ ':' < ')+v+(p.hc?' ≤ ':' < ')+showNum(p.hi)});return parts.join(T('  یان  ','  أو  ','  or  '))}
+function intervalText(sol){if(sol.none)return '∅';if(sol.all)return '(-∞, ∞)';return sol.pieces.map(p=>p.lo===p.hi?'{'+showNum(p.lo)+'}':(p.lc?'[':'(')+showNum(p.lo)+', '+showNum(p.hi)+(p.hc?']':')')).join(' ∪ ')}
+/* pretty polynomial */
+function polyStr(c,v){v=v||'x';const t=[];for(let i=c.length-1;i>=0;i--){const a=c[i];if(Math.abs(a)<1e-12&&c.length>1)continue;const s=a<0?'-':'+',m=Math.abs(a);const f=toFrac(m,1000);let body;
+    if(i===0)body=fr(m);else{const xp=i===1?v:v+'^'+i;if(f&&f[1]!==1){body=(f[0]===1?'':f[0])+xp+'/'+f[1]}else body=(Math.abs(m-1)<1e-12?'':fr(m))+xp}
+    t.push(s+body)}let r=t.join('');r=r.replace(/^\+/,'').replace(/\+/g,' + ').replace(/(?!^)-/g,' - ');if(r[0]==='-')r='-'+r.slice(1).trim();return r.replace(/\^2/g,'²').replace(/\^3/g,'³')||'0'}
+const sup=polyStr;
+/* ---------- registry ---------- */
+const H=[];const add=(name,fn)=>H.push({name,fn});
+const orig={};
+function runNamed(raw){const t=N(raw);for(const h of H){let r=null;try{r=h.fn(t,String(raw))}catch(e){if(e&&e.mp){return{name:h.name,error:e}}r=null}if(r){r.name=h.name;return r}}return null}
+function run(raw){const t=N(raw);for(const h of H){let r=null;try{r=h.fn(t,String(raw))}catch(e){if(e&&e.mp)throw e;r=null}if(r)return r}return null}
+return{N,nk,kw,gcd,toFrac,dec,fr,frd,R,nums,num,isInt,trim,padd,pneg,pmul,ppow,pev,pder,pint,parsePoly,polyVar,polyRoots,polySign,setText,intervalText,polyStr,showNum,add,H,run,runNamed,orig,T}})();
+
+/* mp2: arithmetic steps, percent, stats, geometry, units, rounding, trig, logs, counting, ratio, sequences, number properties */
+(()=>{const{T,N,kw,nk,gcd,fr,frd,dec,R,nums,num,add,toFrac}=MP;
+const PL=['ئێکەک|آحاد|ones','دەهەک|عشرات|tens','سەدەک|مئات|hundreds','هەزار|آلاف|thousands'];
+const pn=i=>{if(i<4){const[a,b,c]=PL[i].split('|');return T(a,b,c)}return '10^'+i};
+const big=s=>/^\d{1,15}$/.test(s);
+/* ---- column arithmetic for whole numbers ---- */
+function colAdd(a,b){const A=String(a).split('').reverse(),B=String(b).split('').reverse(),n=Math.max(A.length,B.length);let c=0;const L=[];
+  for(let i=0;i<n;i++){const x=+A[i]||0,y=+B[i]||0,s=x+y+c;L.push(pn(i)+': '+x+' + '+y+(c?' + '+c:'')+' = '+s+(s>9?'  →  '+T('دنڤیسین ','نكتب ','write ')+(s%10)+T(' و ١ دبەین',' ونحمل 1',' carry 1'):''));c=s>9?1:0}
+  if(c)L.push(pn(n)+': '+T('١ دهێتە خوارێ','ننزل 1','bring down 1'));return L}
+function colSub(a,b){const A=String(a).split('').reverse(),B=String(b).split('').reverse();let bo=0;const L=[];
+  for(let i=0;i<A.length;i++){const d=+A[i],y=+B[i]||0;let x=d-bo,nb=0,txt='';if(bo)txt+=d+' − 1 = '+x+'; ';if(x<y){nb=1;txt+=x+' < '+y+' → '+(x+10)+' ';x+=10}else txt+=x+' ';txt+='− '+y+' = '+(x-y);if(nb)txt+='   ('+T('قەرز دکەین ژ دەهەکا پشتی','نستلف 1 من الخانة التالية','borrow 1 from the next place')+')';L.push(pn(i)+': '+txt);bo=nb}return L}
+function colMul(a,b){const L=[];const bs=String(b);if(b<10){const d=String(a).split('');const parts=[];d.forEach((x,i)=>{const p=+x*Math.pow(10,d.length-1-i);if(p)parts.push(p)});if(parts.length>1){L.push(parts.map(p=>p+' × '+b).join('  +  '));L.push(parts.map(p=>p*b).join(' + '))}return L}
+  const parts=[];for(let i=0;i<bs.length;i++){const d=+bs[bs.length-1-i];if(!d)continue;const p=a*d*Math.pow(10,i);parts.push(p);L.push(a+' × '+d+(i?' × '+Math.pow(10,i):'')+' = '+p)}L.push(parts.join(' + ')+' = '+(a*b));return L}
+function longDiv(a,b){const s=String(a),L=[];let rem=0,q='';for(let i=0;i<s.length;i++){const cur=rem*10+(+s[i]),d=Math.floor(cur/b);rem=cur%b;q+=d;L.push((i?T('نزل ','ننزل ','bring down ')+s[i]+' → ':'')+cur+' ÷ '+b+' = '+d+T('  ماوە ','  والباقي ','  rem ')+rem)}return{L,q:BigInt(q).toString(),rem}}
+add('column',(t)=>{const m=/^(\d+)\s*([+\-*/])\s*(\d+)\s*=?\s*\??$/.exec(t);if(!m||!big(m[1])||!big(m[3]))return null;const a=+m[1],b=+m[3],o=m[2],lines=[a+' '+({'*':'×','/':'÷'}[o]||o)+' '+b];
+  if(o==='+'){if(a<10&&b<10)return null;lines.push(...colAdd(a,b),'= '+(a+b));return R(lines,a+b)}
+  if(o==='-'){if(a<b){lines.push(T('ژێک مەزنتر ژ ئێکێ یە، ئەنجام نەرێنییە:','الأصغر من الأكبر، الناتج سالب:','the result is negative:'),a+' − '+b+' = −('+(b-a)+')');return R(lines,a-b)}if(a<10&&b<10)return null;lines.push(...colSub(a,b),'= '+(a-b));return R(lines,a-b)}
+  if(o==='*'){if(a<10&&b<10)return null;lines.push(...colMul(a,b),'= '+(a*b));return R(lines,a*b)}
+  if(!b)return null;const d=longDiv(a,b);lines.push(...d.L);const q=BigInt(d.q);lines.push('= '+q+(d.rem?T(' ماوە ',' والباقي ',' remainder ')+d.rem:''));if(d.rem)lines.push(a+' = '+b+' × '+q+' + '+d.rem+'  ('+T('ڕاستڤەکرن','تحقق','check')+')',a+'/'+b+' = '+fr(a/b)+' = '+dec(a/b,6));return R(lines,d.rem?frd(a/b):q)});
+/* ---- remainder / mod ---- */
+add('mod',(t)=>{if(!kw(t,'mod|remainder|باقي|ماوه|ماوهی'))return null;const n=nums(t).filter(x=>x>=0);if(n.length<2||!n.every(Number.isInteger)||!n[1])return null;const[a,b]=n,q=Math.floor(a/b),r=a%b;return R([a+' mod '+b,a+' ÷ '+b+' = '+q+T(' ماوە ',' والباقي ',' remainder ')+r,a+' = '+b+' × '+q+' + '+r],r)});
+/* ---- percentages ---- */
+add('percent',(t)=>{const n=nums(t);let m;
+  if((m=/(-?\d+(?:\.\d+)?)\s*%\s*(?:of|من|ل|لـ|ژ|ژی|یا)?\s*(-?\d+(?:\.\d+)?)/.exec(nk(N(t))))&&kw(t,'of|من|ل|ژ|ی')&&!/[+*/^]/.test(t.replace(m[0],''))){const p=+m[1],x=+m[2],r=p*x/100;return R([p+'% '+T('ژ','من','of')+' '+x,p+'/100 × '+x+' = '+fr(p/100)+' × '+x,'= '+frd(r)],fr(r))}
+  if(kw(t,'increase|raise|plus|زياد|اضاف|زيده|زیاد|زێد|ارتفع')&&n.length>=2&&/%|percent|بالمئه|نسبه|سهدی/.test(nk(t))){const x=n[0],p=n[1],d=x*p/100;return R([T('زێدەبوون: ','الزيادة: ','Increase: ')+x+' × '+p+'/100 = '+fr(d),x+' + '+fr(d)+' = '+fr(x+d)],fr(x+d))}
+  if(kw(t,'decrease|discount|reduce|خصم|نقص|تخفيض|كيم|کێم|کەم')&&n.length>=2&&/%|percent|بالمئه|نسبه|سهدی/.test(nk(t))){const x=n[0],p=n[1],d=x*p/100;return R([T('داشکاندن: ','الخصم: ','Discount: ')+x+' × '+p+'/100 = '+fr(d),x+' − '+fr(d)+' = '+fr(x-d)],fr(x-d))}
+  if(kw(t,'percent|percentage|نسبه مئويه|نسبه|ريزه|ڕێژه|سهدی')&&kw(t,'of|من|ژ|from')&&n.length===2&&!/%/.test(t)){const a=n[0],b=n[1];if(!b)return null;const r=a/b*100;return R([T('ڕێژەیا سەدی: ','النسبة المئوية: ','Percentage: ')+a+' ÷ '+b+' × 100',fr(a/b)+' × 100 = '+dec(r,4)+'%'],dec(r,4)+'%')}
+  return null});
+/* ---- statistics ---- */
+add('stats',(t)=>{if(!kw(t,'mean|average|median|mode|range|variance|std|deviation|stats|statistics|معدل|متوسط|وسيط|منوال|مدي|تباين|انحراف|احصاء|ناڤنجي|ناڤنجی|ناڤین|ناوه'))return null;const v=nums(t.replace(/\b(sd|std)\b/g,' '));if(v.length<2)return null;
+  const n=v.length,s=[...v].sort((a,b)=>a-b),sum=v.reduce((a,b)=>a+b,0),mean=sum/n,med=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;const cnt={};v.forEach(x=>cnt[x]=(cnt[x]||0)+1);const mx=Math.max(...Object.values(cnt)),modes=Object.keys(cnt).filter(k=>cnt[k]===mx&&mx>1).map(Number);
+  const range=s[n-1]-s[0],pv=v.reduce((a,x)=>a+(x-mean)**2,0)/n,sv=n>1?v.reduce((a,x)=>a+(x-mean)**2,0)/(n-1):0;
+  const want=m=>kw(t,m),all=!want('mean|average|median|mode|range|variance|std|deviation|معدل|متوسط|وسيط|منوال|مدي|تباين|انحراف|ناڤنجي|ناڤنجی|ناڤین|ناوه');
+  const L=[T('داتا: ','البيانات: ','Data: ')+v.join(', ')+'   (n = '+n+')'],out=[];
+  if(all||want('mean|average|معدل|متوسط|ناڤنجي|ناڤنجی|ناڤین|ناوه')){L.push(T('ناڤنجی = ','المتوسط = ','Mean = ')+v.join(' + ')+' = '+fr(sum)+' ÷ '+n+' = '+frd(mean));out.push(fr(mean))}
+  if(all||want('median|وسيط')){L.push(T('ناڤەند: ڕیزکرن: ','الوسيط: بعد الترتيب: ','Median: sorted: ')+s.join(', ')+'  →  '+frd(med));out.push(fr(med))}
+  if(all||want('mode|منوال')){L.push(T('مۆد = ','المنوال = ','Mode = ')+(modes.length?modes.join(', '):T('نینە','لا يوجد','none')))}
+  if(all||want('range|مدي')){L.push(T('مەودا = ','المدى = ','Range = ')+s[n-1]+' − '+s[0]+' = '+fr(range))}
+  if(all||want('variance|std|deviation|تباين|انحراف')){L.push(T('پەرتبوون σ² = ','التباين σ² = ','Variance σ² = ')+dec(pv,6)+'   s² = '+dec(sv,6),'σ = '+dec(Math.sqrt(pv),6)+'   s = '+dec(Math.sqrt(sv),6))}
+  return R(L,out[0]||'')});
+/* ---- geometry (areas, perimeters, volumes) ---- */
+const SH=[['circle','circle|دائره|بازنه|دايره','2d'],['square','square|مربع|جارگوشه|چارگوشه|چوارگوشه','2d'],['rectangle','rectangle|مستطيل|لاكيشه|لاكيشه|مستطيل','2d'],['triangle','triangle|مثلث|سيكوشه|سيگوشه','2d'],['parallelogram','parallelogram|متوازي اضلاع|متوازي الاضلاع','2d'],['trapezoid','trapezoid|trapezium|شبه منحرف|منحرف','2d'],['rhombus','rhombus|معين|لوزي','2d'],['cube','cube|مكعب|كهعب','3d'],['cuboid','cuboid|box|متوازي مستطيلات|صندوق','3d'],['cylinder','cylinder|اسطوانه|استوانه|سلندر','3d'],['cone','cone|مخروط','3d'],['sphere','sphere|كره|كوره|گوي|كوي','3d']];
+function named(t,keys){const o={};for(const k of keys){const m=new RegExp('(?:^|[^a-z])(?:'+k+')\\s*=\\s*(-?\\d+(?:\\.\\d+)?)').exec(t);if(m)o[k.split('|')[0]]=+m[1]}return o}
+add('geometry',(t)=>{let sh=null;const tn=nk(t);for(const[k,w,d]of SH){if(kw(t,w)){sh=[k,d];if(k==='cube'||k==='cuboid')break}}if(!sh){if(!/pythag|فيثاغور|فیثاغور/.test(tn))return null;
+    const nm=named(t,['a','b','c']),n=nums(t);let a=nm.a,b=nm.b,c=nm.c;if(a==null&&b==null&&c==null&&n.length>=2){a=n[0];b=n[1]}
+    if(c!=null&&a!=null){const r=Math.sqrt(c*c-a*a);return R(['c² = a² + b²','b² = '+c+'² − '+a+'² = '+(c*c-a*a),'b = √'+(c*c-a*a)+' = '+dec(r,6)],dec(r,6))}if(c!=null&&b!=null){const r=Math.sqrt(c*c-b*b);return R(['c² = a² + b²','a² = '+c+'² − '+b+'² = '+(c*c-b*b),'a = √'+(c*c-b*b)+' = '+dec(r,6)],dec(r,6))}
+    if(a!=null&&b!=null){const r=Math.sqrt(a*a+b*b);return R(['c² = a² + b²','c² = '+a+'² + '+b+'² = '+(a*a+b*b),'c = √'+(a*a+b*b)+' = '+dec(r,6)],dec(r,6))}return null}
+  const[k,dm]=sh,n=nums(t.replace(/(?:^|[^a-z])(?:r|d|a|b|h|l|w|s)\s*=/g,' '));const nm=named(t,['r','d','a','b','h','l|len|length','w|width','s|side','c']);const op={area:kw(t,'area|مساحه|ڕووبهر|روبهر'),per:kw(t,'perimeter|circumference|محيط|دهوروبهر'),vol:kw(t,'volume|حجم|قهبارە|قهباره'),sur:kw(t,'surface|سطح|total|كليه|كلي|lateral|جانبيه')};
+  const PI='π',P=Math.PI;const L=[];let val='';const push=(name,f,res,sym)=>{L.push(name+': '+f);L.push('= '+res)};
+  const need=(c,msg)=>{if(!c)throw{mp:1,message:msg}};
+  const want=(a)=>op[a]||(!op.area&&!op.per&&!op.vol&&!op.sur);
+  const A=(ku,ar,en)=>T(ku,ar,en);
+  if(k==='circle'){let r=nm.r!=null?nm.r:(nm.d!=null?nm.d/2:null);if(r==null&&n.length)r=kw(t,'diameter|قطر|دیامەتەر')&&!kw(t,'radius|نصف قطر')?n[0]/2:n[0];if(r==null)return null;
+    L.push(A('بازنە: نیڤ تیر r = ','دائرة: نصف القطر r = ','Circle: r = ')+fr(r));if(want('area')){L.push(A('ڕووبەر = π r²','المساحة = π r²','Area = π r²'),'= π × '+fr(r)+'² = '+fr(r*r)+'π ≈ '+dec(P*r*r,4));val=dec(P*r*r,4)}
+    if(op.per||want('per')&&!op.area){L.push(A('دەوروبەر = 2 π r','المحيط = 2 π r','Circumference = 2 π r'),'= 2 × π × '+fr(r)+' = '+fr(2*r)+'π ≈ '+dec(2*P*r,4));val=val||dec(2*P*r,4)}return R(L,val)}
+  if(k==='square'){let s=nm.s!=null?nm.s:(nm.a!=null?nm.a:n[0]);if(s==null)return null;L.push(A('چارگۆشە: لایێ = ','مربع: الضلع = ','Square: side = ')+fr(s));if(want('area')){L.push(A('ڕووبەر = s²','المساحة = s²','Area = s²'),'= '+fr(s)+'² = '+fr(s*s));val=fr(s*s)}if(op.per||!op.area){L.push(A('دەوروبەر = 4s','المحيط = 4s','Perimeter = 4s'),'= 4 × '+fr(s)+' = '+fr(4*s));val=val||fr(4*s)}L.push(A('گوشە (قطر) = s√2 ≈ ','القطر = s√2 ≈ ','Diagonal = s√2 ≈ ')+dec(s*Math.SQRT2,4));return R(L,val)}
+  if(k==='rectangle'){let l=nm.l!=null?nm.l:n[0],w=nm.w!=null?nm.w:n[1];if(l==null||w==null)return null;L.push(A('لاکێشە: ','مستطيل: ','Rectangle: ')+fr(l)+' × '+fr(w));if(want('area')){L.push(A('ڕووبەر = l × w','المساحة = l × w','Area = l × w'),'= '+fr(l)+' × '+fr(w)+' = '+fr(l*w));val=fr(l*w)}if(op.per||!op.area){L.push(A('دەوروبەر = 2(l + w)','المحيط = 2(l + w)','Perimeter = 2(l + w)'),'= 2 × ('+fr(l)+' + '+fr(w)+') = '+fr(2*(l+w)));val=val||fr(2*(l+w))}L.push(A('گوشە ≈ ','القطر ≈ ','Diagonal ≈ ')+dec(Math.hypot(l,w),4));return R(L,val)}
+  if(k==='triangle'){if(n.length>=3&&(op.per||!op.area&&n.length===3&&!nm.h)){const[a,b,c]=n;if(op.per&&!op.area){L.push(A('دەوروبەر = a + b + c','المحيط = a + b + c','Perimeter = a + b + c'),'= '+a+' + '+b+' + '+c+' = '+fr(a+b+c));return R(L,fr(a+b+c))}
+      if(a+b>c&&a+c>b&&b+c>a){const s=(a+b+c)/2,ar=Math.sqrt(s*(s-a)*(s-b)*(s-c));L.push(A('سێگۆشە ب سێ لا (Heron): s = (a+b+c)/2 = ','مثلث بثلاثة أضلاع (هيرون): s = (a+b+c)/2 = ','Triangle by 3 sides (Heron): s = (a+b+c)/2 = ')+fr(s),'A = √(s(s−a)(s−b)(s−c)) = √('+fr(s)+' × '+fr(s-a)+' × '+fr(s-b)+' × '+fr(s-c)+') = '+dec(ar,4),A('دەوروبەر = ','المحيط = ','Perimeter = ')+fr(a+b+c));return R(L,dec(ar,4))}throw{mp:1,message:A('ئەڤ سێ لایە سێگۆشەکێ ناکەن','هذه الأضلاع لا تكوّن مثلثاً','These sides do not make a triangle')}}
+    const b=nm.b!=null?nm.b:n[0],h=nm.h!=null?nm.h:n[1];if(b==null||h==null)return null;L.push(A('سێگۆشە: بنگە b = ','مثلث: القاعدة b = ','Triangle: base b = ')+fr(b)+', h = '+fr(h),A('ڕووبەر = ½ × b × h','المساحة = ½ × b × h','Area = ½ × b × h'),'= ½ × '+fr(b)+' × '+fr(h)+' = '+fr(b*h/2));return R(L,fr(b*h/2))}
+  if(k==='parallelogram'){const b=nm.b!=null?nm.b:n[0],h=nm.h!=null?nm.h:n[1];if(b==null||h==null)return null;L.push(A('ڕووبەر = b × h','المساحة = b × h','Area = b × h'),'= '+fr(b)+' × '+fr(h)+' = '+fr(b*h));return R(L,fr(b*h))}
+  if(k==='trapezoid'){const a=nm.a!=null?nm.a:n[0],b=nm.b!=null?nm.b:n[1],h=nm.h!=null?nm.h:n[2];if([a,b,h].some(x=>x==null))return null;L.push(A('ڕووبەر = ½ (a + b) × h','المساحة = ½ (a + b) × h','Area = ½ (a + b) × h'),'= ½ × ('+fr(a)+' + '+fr(b)+') × '+fr(h)+' = '+fr((a+b)*h/2));return R(L,fr((a+b)*h/2))}
+  if(k==='rhombus'){const a=n[0],b=n[1];if(a==null||b==null)return null;L.push(A('ڕووبەر = ½ × d₁ × d₂','المساحة = ½ × d₁ × d₂','Area = ½ × d₁ × d₂'),'= ½ × '+fr(a)+' × '+fr(b)+' = '+fr(a*b/2));return R(L,fr(a*b/2))}
+  if(k==='cube'){const a=nm.a!=null?nm.a:(nm.s!=null?nm.s:n[0]);if(a==null)return null;L.push(A('کەعب: لا = ','مكعب: الضلع = ','Cube: side = ')+fr(a));if(want('vol')){L.push(A('قەبارە = a³','الحجم = a³','Volume = a³'),'= '+fr(a)+'³ = '+fr(a**3));val=fr(a**3)}if(op.sur||!op.vol){L.push(A('ڕووی گشتی = 6a²','المساحة الكلية = 6a²','Surface = 6a²'),'= 6 × '+fr(a*a)+' = '+fr(6*a*a));val=val||fr(6*a*a)}return R(L,val)}
+  if(k==='cuboid'){const l=nm.l!=null?nm.l:n[0],w=nm.w!=null?nm.w:n[1],h=nm.h!=null?nm.h:n[2];if([l,w,h].some(x=>x==null))return null;L.push(A('قەبارە = l × w × h','الحجم = l × w × h','Volume = l × w × h'),'= '+fr(l)+' × '+fr(w)+' × '+fr(h)+' = '+fr(l*w*h),A('ڕووی گشتی = 2(lw + lh + wh)','المساحة الكلية = 2(lw + lh + wh)','Surface = 2(lw + lh + wh)'),'= '+fr(2*(l*w+l*h+w*h)));return R(L,op.sur&&!op.vol?fr(2*(l*w+l*h+w*h)):fr(l*w*h))}
+  if(k==='cylinder'){const r=nm.r!=null?nm.r:n[0],h=nm.h!=null?nm.h:n[1];if(r==null||h==null)return null;L.push(A('قەبارە = π r² h','الحجم = π r² h','Volume = π r² h'),'= π × '+fr(r*r)+' × '+fr(h)+' = '+fr(r*r*h)+'π ≈ '+dec(P*r*r*h,4),A('ڕووی لایێ = 2 π r h','المساحة الجانبية = 2 π r h','Lateral = 2 π r h')+' ≈ '+dec(2*P*r*h,4),A('ڕووی گشتی = 2 π r (r + h)','المساحة الكلية = 2 π r (r + h)','Total = 2 π r (r + h)')+' ≈ '+dec(2*P*r*(r+h),4));return R(L,op.sur&&!op.vol?dec(2*P*r*(r+h),4):dec(P*r*r*h,4))}
+  if(k==='cone'){const r=nm.r!=null?nm.r:n[0],h=nm.h!=null?nm.h:n[1];if(r==null||h==null)return null;const sl=Math.hypot(r,h);L.push(A('قەبارە = ⅓ π r² h','الحجم = ⅓ π r² h','Volume = ⅓ π r² h'),'= ⅓ × π × '+fr(r*r)+' × '+fr(h)+' ≈ '+dec(P*r*r*h/3,4),A('درێژیا لایێ l = √(r² + h²) ≈ ','الارتفاع المائل l = √(r² + h²) ≈ ','Slant l = √(r² + h²) ≈ ')+dec(sl,4),A('ڕووی گشتی = π r (r + l) ≈ ','المساحة الكلية = π r (r + l) ≈ ','Total = π r (r + l) ≈ ')+dec(P*r*(r+sl),4));return R(L,op.sur&&!op.vol?dec(P*r*(r+sl),4):dec(P*r*r*h/3,4))}
+  if(k==='sphere'){const r=nm.r!=null?nm.r:(nm.d!=null?nm.d/2:n[0]);if(r==null)return null;L.push(A('قەبارە = ⁴⁄₃ π r³','الحجم = ⁴⁄₃ π r³','Volume = ⁴⁄₃ π r³'),'= 4/3 × π × '+fr(r**3)+' ≈ '+dec(4/3*P*r**3,4),A('ڕووی = 4 π r²','المساحة = 4 π r²','Surface = 4 π r²'),'= 4 × π × '+fr(r*r)+' ≈ '+dec(4*P*r*r,4));return R(L,op.sur&&!op.vol?dec(4*P*r*r,4):dec(4/3*P*r**3,4))}
+  return null});
+/* ---- unit conversion ---- */
+const U={};const defU=(cat,base,list)=>list.forEach(([names,f])=>names.split('|').forEach(n=>U[nk(n)]={cat,f,base,name:names.split('|')[0]}));
+defU('len','m',[['mm|ملم|مم|ملي',.001],['cm|سم|سانتي',.01],['dm|دسم',.1],['m|متر|م',1],['km|كم|كيلومتر|كيلو متر',1000],['in|inch|انش|بوصه',.0254],['ft|foot|feet|قدم',.3048],['yd|yard|ياردة|ياردہ',.9144],['mile|miles|ميل',1609.344]]);
+defU('mass','kg',[['mg|ملغ|ملغم',1e-6],['g|gram|غم|غرام|جم',.001],['kg|كغم|كجم|كيلوغرام|كيلو',1],['ton|طن',1000],['lb|pound|باوند|رطل',.45359237],['oz|اونصه|اونس',.0283495]]);
+defU('vol','l',[['ml|مل|ملتر',.001],['l|لتر|ليتر',1],['m3|متر مكعب',1000],['gal|gallon|جالون',3.78541],['cup|كوب',.24]]);
+defU('time','s',[['s|sec|ثانيه|ثانية|چركه',1],['min|دقيقه|دقائق|خولەک|خوله',60],['h|hr|hour|hours|ساعه|ساعة|ساعات|کاتژمێر',3600],['day|days|يوم|ايام|روژ',86400],['week|اسبوع|هەفتی|هفته',604800],['month|شهر',2592000],['year|سنه|سنة|ساڵ|سال',31536000]]);
+defU('area','m2',[['mm2',1e-6],['cm2',1e-4],['m2|متر مربع',1],['km2',1e6],['ha|هكتار',1e4],['dunum|دونم|دۆنم',2500],['acre|اكر',4046.8564]]);
+defU('temp','c',[['c|°c|مئوي|سلسيوس',1],['f|°f|فهرنهايت',1],['k|kelvin|كلفن',1]]);
+add('units',(t)=>{const m=/(-?\d+(?:\.\d+)?)\s*°?\s*([a-z؀-ۿ]+\d?(?:\s+(?:مربع|مكعب))?)\s*(?:to|in|into|=|->|الي|الى|ب|بو|ل)\s*°?\s*([a-z؀-ۿ]+\d?(?:\s+(?:مربع|مكعب))?)\s*$/i.exec(nk(N(t)).replace(/convert|حول|حوّل|بدل|تحويل|vergör|بگوهۆڕە|بگوهوره/g,' ').trim());if(!m)return null;const x=+m[1],a=U[nk(m[2]).trim()],b=U[nk(m[3]).trim()];if(!a||!b)return null;
+  if(a.cat!==b.cat)throw{mp:1,message:T('ئەڤ یەکەیە نە هەمان جۆرن','هاتان الوحدتان من نوعين مختلفين','These units are of different kinds')};
+  if(a.cat==='temp'){const toC=(v,u)=>u==='c'?v:u==='f'?(v-32)*5/9:v-273.15,fromC=(v,u)=>u==='c'?v:u==='f'?v*9/5+32:v+273.15;const A=a.name.replace('°','').toLowerCase(),B=b.name.replace('°','').toLowerCase();const k={c:'c',مئوي:'c',سلسيوس:'c',f:'f',فهرنهايت:'f',k:'k',kelvin:'k',كلفن:'k'};const c=toC(x,k[A]||'c'),r=fromC(c,k[B]||'c');return R([x+'°'+(k[A]||A).toUpperCase()+' → °'+(k[B]||B).toUpperCase(),'= '+dec(r,4)],dec(r,4))}
+  const f=a.f/b.f,r=x*f;return R([x+' '+a.name+' → '+b.name,'1 '+a.name+' = '+dec(f,10)+' '+b.name,x+' × '+dec(f,10)+' = '+dec(r,8)+' '+b.name],dec(r,8)+' '+b.name)});
+/* ---- rounding ---- */
+add('round',(t)=>{if(!kw(t,'round|rounding|تقريب|نێزیک'))return null;const n=nums(t);if(!n.length)return null;const x=n[0];const hasDec=/\d\.\d/.test(N(t).split(/\s/)[0]+' '+N(t));
+  const nearest=/nearest|اقرب|اقرب|نێزیکترین/.test(nk(t));let L=[];
+  if(nearest&&n[1]){const p=n[1],r=Math.round(x/p)*p;return R([T('نێزیکترین ','أقرب ','Nearest ')+p+': '+x+' ÷ '+p+' = '+dec(x/p,6)+' → '+Math.round(x/p),'× '+p+' = '+r],r)}
+  if(n.length>=2&&Number.isInteger(n[1])&&n[1]>=0&&n[1]<=10&&/\./.test(String(x))){const d=n[1],r=Number(x.toFixed(d));return R([T('نێزیک بکە بۆ ','قرّب إلى ','Round to ')+d+T(' ژمارەیێن دەهی',' منازل عشرية',' decimal places'),x+' → '+r.toFixed(d),T('ژمارا پشتی ئەو ژمارەیێ ','الرقم بعد المنزلة ','The next digit ')+(String(x).split('.')[1]||'')[d]+T(' ێ ی: ',': ',': ')+(((String(x).split('.')[1]||'')[d]||0)>=5?T('بلند دکەین','نرفع','round up'):T('وەک خۆ دهێڵین','نُبقي','keep'))],r.toFixed(d))}
+  if(n.length>=2&&Number.isInteger(n[1])&&[10,100,1000,10000].includes(n[1])){const p=n[1],r=Math.round(x/p)*p;return R([T('نێزیکترین ','أقرب ','Nearest ')+p,x+' → '+r],r)}
+  const r=Math.round(x);return R([T('نێزیک بکە بۆ ژمارەکا تەمام','قرّب إلى أقرب عدد صحيح','Round to the nearest whole number'),x+' → '+r],r)});
+/* ---- trig in degrees ---- */
+const ANG=[[0,'0'],[.5,'1/2'],[Math.SQRT2/2,'√2/2'],[Math.sqrt(3)/2,'√3/2'],[1,'1'],[Math.sqrt(3)/3,'√3/3'],[Math.sqrt(3),'√3']];
+const exactTrig=(f,deg)=>{const d=((deg%360)+360)%360,r=d*Math.PI/180;let v=f==='sin'?Math.sin(r):f==='cos'?Math.cos(r):Math.tan(r);if(f==='tan'&&Math.abs(Math.cos(r))<1e-12)return{s:T('نەدیار','غير معرّف','undefined'),v:NaN};
+  for(const[a,s]of ANG)if(Math.abs(Math.abs(v)-a)<1e-9)return{s:(v<0&&a!==0?'−':'')+s,v:Math.abs(v)<1e-12?0:v};return{s:dec(v,6),v}};
+add('trig',(t)=>{if(!/(sin|cos|tan|cot|sec|csc|asin|acos|atan|arcsin|arccos|arctan)/.test(t)||/pi|x|y|z/.test(t.replace(/sin|cos|tan|cot|sec|csc|asin|acos|atan|arcsin|arccos|arctan|degree|deg/g,'')))return null;
+  if(!/^[\d\s+\-*/^().,a-z°]*$/.test(t))return null;const L=[];let ex=t.replace(/arc(sin|cos|tan)/g,'a$1').replace(/°/g,'');
+  ex=ex.replace(/\b(asin|acos|atan)\s*\(?\s*(-?\d+(?:\.\d+)?)\s*\)?/g,(m,f,v)=>{const x=+v,r={asin:Math.asin,acos:Math.acos,atan:Math.atan}[f](x)*180/Math.PI;if(isNaN(r))throw{mp:1,message:T('ڕێژە دەرڤەی مەودایە','القيمة خارج المجال','Value out of range')};L.push(f.replace('a','arc').replace('arcrc','arc')+'('+v+') = '+dec(r,6)+'°');return '('+dec(r,10)+')'});
+  let used=false;ex=ex.replace(/\b(sin|cos|tan)\s*\(?\s*(-?\d+(?:\.\d+)?)\s*\)?/g,(m,f,v)=>{used=true;const r=exactTrig(f,+v);L.push(f+'('+v+'°) = '+r.s);if(isNaN(r.v))throw{mp:1,message:f+'('+v+'°) '+r.s};return '('+(toFrac(r.v)?fr(r.v):dec(r.v,10))+')'});
+  if(!used&&!L.length)return null;if(/\b(cot|sec|csc)\b/.test(ex)){ex=ex.replace(/\b(cot|sec|csc)\s*\(?\s*(-?\d+(?:\.\d+)?)\s*\)?/g,(m,f,v)=>{const r=Math.PI/180*+v,val=f==='cot'?1/Math.tan(r):f==='sec'?1/Math.cos(r):1/Math.sin(r);L.push(f+'('+v+'°) ≈ '+dec(val,6));return '('+dec(val,10)+')'})}
+  const simple=/^\(?-?[\d./]+\)?$/.test(ex.trim());let val;if(simple){const f=ex.trim().replace(/[()]/g,'');val=f.includes('/')?f:f}else{try{const r=MP.orig.solve(ex);val=r.value}catch(e){return R(L,L[L.length-1].split('=').pop().trim())}}
+  return R([T('پلە (درەجە) — ','بالدرجات — ','In degrees — ')+t,...L],val)});
+/* ---- logarithms with any base, exponential equations ---- */
+add('logs',(t)=>{let m,b,x;const s=t.replace(/\s+/g,' ');
+  if((m=/^log\s*_?\s*(\d+(?:\.\d+)?)\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?$/.exec(s))&&!/^log\s*\(/.test(s)){b=+m[1];x=+m[2]}
+  else if((m=/^log\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)$/.exec(s))){x=+m[1];b=+m[2]}
+  else if(kw(t,'log|logarithm|لوغاريتم|لوغ')&&/base|اساس|بنكه|bingeh/.test(nk(t))){const n=nums(t);if(n.length<2)return null;/(?:base|اساس)\s*(\d+)/.test(nk(t))?(b=+/(?:base|اساس)\s*(\d+(?:\.\d+)?)/.exec(nk(t))[1],x=n.find(v=>v!==b)):(x=n[0],b=n[1])}
+  if(b!=null&&x!=null){if(b<=0||b===1||x<=0)throw{mp:1,message:T('لوگاریتم نەدیارە','اللوغاريتم غير معرّف','Logarithm undefined')};const r=Math.log(x)/Math.log(b);return R(['log_'+b+'('+x+') = y  ⟺  '+b+'^y = '+x,'y = ln('+x+') / ln('+b+') = '+dec(r,8),Math.abs(r-Math.round(r))<1e-9?T('ڕاستڤەکرن: ','تحقق: ','check: ')+b+'^'+Math.round(r)+' = '+Math.pow(b,Math.round(r)):''],fr(r))}
+  if((m=/^(\d+(?:\.\d+)?|e)\s*\^\s*\(?\s*([^=]+?)\s*\)?\s*=\s*(\d+(?:\.\d+)?)$/.exec(s))&&/x/.test(m[2])){const base=m[1]==='e'?Math.E:+m[1],rhs=+m[3];let p;try{p=MP.parsePoly(m[2],'x')}catch(e){return null}if(p.length!==2||base<=0||base===1||rhs<=0)return null;const y=Math.log(rhs)/Math.log(base),xv=(y-p[0])/p[1];
+    return R([m[1]+'^('+MP.polyStr(p)+') = '+m[3],T('لوگاریتم ددەینە هەردوو لایان:','نأخذ اللوغاريتم للطرفين:','Take the logarithm of both sides:'),MP.polyStr(p)+' = log_'+m[1]+'('+m[3]+') = '+dec(y,8),'x = ('+dec(y,8)+(p[0]?' − '+fr(p[0]):'')+')'+(p[1]!==1?' ÷ '+fr(p[1]):'')+' = '+dec(xv,8)],'x = '+fr(xv))}
+  return null});
+/* ---- permutations & combinations ---- */
+const fact=n=>{let r=1n;for(let i=2n;i<=BigInt(n);i++)r*=i;return r};
+add('count',(t)=>{let m,k,n,r;const s=t.replace(/\s+/g,'');
+  if((m=/^(\d+)(c|p)(\d+)$/i.exec(s))){n=+m[1];r=+m[3];k=m[2].toLowerCase()}
+  else if((m=/^(c|p|ncr|npr)\((\d+),(\d+)\)$/i.exec(s))){n=+m[2];r=+m[3];k=m[1].toLowerCase()[m[1].length>1&&m[1].length<3?1:0]==='c'||/^c/i.test(m[1])&&m[1].length===1?'c':(/^p/i.test(m[1])?'p':(/c/i.test(m[1])?'c':'p'))}
+  else if(kw(t,'combination|combinations|permutation|permutations|توافيق|تباديل')&&nums(t).length===2){const q=nums(t);n=q[0];r=q[1];k=kw(t,'permutation|permutations|تباديل')?'p':'c'}
+  else return null;if(r>n||n>170)throw{mp:1,message:T('r دبێت ≤ n','يجب أن يكون r ≤ n','r must be ≤ n')};
+  if(k==='c'){const v=fact(n)/(fact(r)*fact(n-r));const top=[];for(let i=0;i<r;i++)top.push(n-i);return R(['C('+n+','+r+') = n! / (r! (n−r)!)','= '+n+'! / ('+r+'! × '+(n-r)+'!)',r?'= ('+top.join(' × ')+') / ('+Array.from({length:r},(_,i)=>r-i).join(' × ')+')':'',  '= '+v],v)}
+  const v=fact(n)/fact(n-r);const top=[];for(let i=0;i<r;i++)top.push(n-i);return R(['P('+n+','+r+') = n! / (n−r)!','= '+n+'! / '+(n-r)+'!',r?'= '+top.join(' × '):'','= '+v],v)});
+/* ---- ratio & proportion ---- */
+add('ratio',(t)=>{let m;
+  if((m=/^(-?[\d.]+|x)\s*:\s*(-?[\d.]+|x)\s*=\s*(-?[\d.]+|x)\s*:\s*(-?[\d.]+|x)$/.exec(t.replace(/\s+/g,'')))){const v=m.slice(1,5);const xi=v.indexOf('x');if(xi<0||v.filter(z=>z==='x').length!==1)return null;const[a,b,c,d]=v.map(z=>z==='x'?NaN:+z);let x;if(xi===0)x=b*c/d;else if(xi===1)x=a*d/c;else if(xi===2)x=a*d/b;else x=b*c/a;
+    return R([v[0]+' : '+v[1]+' = '+v[2]+' : '+v[3],T('ئەندامێن ناڤنجی × ئەندامێن دوماهییێ (ضرب الطرفين = ضرب الوسطين)','ضرب الطرفين = ضرب الوسطين','Cross multiply: means × extremes'),xi===0?'x × '+d+' = '+b+' × '+c:xi===1?v[0]+' × '+d+' = x × '+c:xi===2?v[0]+' × '+d+' = '+b+' × x':v[0]+' × x = '+b+' × '+c,'x = '+fr(x)],'x = '+fr(x))}
+  if((m=/^(?:ratio|نسبه|ڕێژه|simplify|بسط|اختصر)?\s*(\d+)\s*:\s*(\d+)(?:\s*:\s*(\d+))?$/.exec(t.replace(/\s+/g,' ').trim()))){const p=[+m[1],+m[2]];if(m[3])p.push(+m[3]);const g=p.reduce(gcd);return R([p.join(' : '),T('بەشکەرێ هەڤپشک مەزنترین = ','القاسم المشترك الأكبر = ','GCD = ')+g,p.map(z=>z+'÷'+g).join(' : '),'= '+p.map(z=>z/g).join(' : ')],p.map(z=>z/g).join(':'))}
+  if(kw(t,'divide|share|distribute|قسم|وزع|دابهش')&&(m=/(\d+(?:\.\d+)?)[^\d:]*?(\d+(?:\s*:\s*\d+)+)/.exec(t))){const tot=+m[1],ps=m[2].split(':').map(z=>+z),S=ps.reduce((a,b)=>a+b,0);return R([T('کۆمێ هەمی بەشان: ','مجموع الأجزاء: ','Total parts: ')+ps.join(' + ')+' = '+S,T('بەشەک = ','قيمة الجزء = ','One part = ')+tot+' ÷ '+S+' = '+fr(tot/S),...ps.map(p=>p+' × '+fr(tot/S)+' = '+fr(p*tot/S))],ps.map(p=>fr(p*tot/S)).join(' , '))}
+  return null});
+/* ---- sequences & series ---- */
+add('seq',(t)=>{const tn=nk(t);let m;
+  if(kw(t,'arithmetic|حسابيه|حسابی|ژمارکی')&&/(?:^|[^a-z])(?:a1?|first)\s*=|\bd\s*=|\bn\s*=/.test(tn)){const nm={};for(const k of['a1|a|first','d|diff','n']){const mm=new RegExp('(?:^|[^a-z])(?:'+k+')\\s*=\\s*(-?\\d+(?:\\.\\d+)?)').exec(tn);if(mm)nm[k.split('|')[0]]=+mm[1]}const a=nm.a1!=null?nm.a1:nm.a,d=nm.d,n=nm.n;if(a==null||d==null||n==null)return null;const an=a+(n-1)*d,sn=n*(a+an)/2;return R([T('زنجیرا ژمارەیی (حسابی): ','متتالية حسابية: ','Arithmetic sequence: ')+'a₁ = '+a+', d = '+d+', n = '+n,'aₙ = a₁ + (n−1)d = '+a+' + '+(n-1)+' × '+d+' = '+fr(an),'Sₙ = n/2 × (a₁ + aₙ) = '+n+'/2 × ('+a+' + '+fr(an)+') = '+fr(sn)],'aₙ = '+fr(an)+' , Sₙ = '+fr(sn))}
+  if(kw(t,'geometric|هندسيه|هندسی')&&/\br\s*=/.test(tn)){const nm={};for(const k of['a1|a|first','r','n']){const mm=new RegExp('(?:^|[^a-z])(?:'+k+')\\s*=\\s*(-?\\d+(?:\\.\\d+)?)').exec(tn);if(mm)nm[k.split('|')[0]]=+mm[1]}const a=nm.a1!=null?nm.a1:nm.a,r=nm.r,n=nm.n;if(a==null||r==null||n==null)return null;const an=a*Math.pow(r,n-1),sn=r===1?a*n:a*(Math.pow(r,n)-1)/(r-1);return R([T('زنجیرا ئەندازەیی: ','متتالية هندسية: ','Geometric sequence: ')+'a₁ = '+a+', r = '+r+', n = '+n,'aₙ = a₁ × r^(n−1) = '+a+' × '+r+'^'+(n-1)+' = '+fr(an),'Sₙ = a₁ (rⁿ − 1)/(r − 1) = '+fr(sn)],'aₙ = '+fr(an)+' , Sₙ = '+fr(sn))}
+  if(kw(t,'sequence|series|pattern|متتاليه|متتابعه|نمط|زنجيره|زنجیره|ڕیز')){const v=nums(t);if(v.length<3)return null;const d=v.slice(1).map((x,i)=>x-v[i]),dd=d.slice(1).map((x,i)=>x-d[i]);const L=[T('ڕیز: ','المتتالية: ','Sequence: ')+v.join(', ')];
+    if(d.every(x=>Math.abs(x-d[0])<1e-9)){const nx=[1,2,3].map(k=>v[v.length-1]+k*d[0]);L.push(T('جیاوازی نەگۆڕە d = ','الفرق ثابت d = ','Constant difference d = ')+fr(d[0])+T(' ← زنجیرا ژمارەیی',' ← متتالية حسابية',' ← arithmetic'),'aₙ = '+fr(v[0])+' + (n−1) × '+fr(d[0])+' = '+MP.polyStr([v[0]-d[0],d[0]],'n'),T('ئەندامێن پشتی: ','الحدود التالية: ','Next terms: ')+nx.map(fr).join(', '),'Σ = '+fr(v.reduce((a,b)=>a+b,0)));return R(L,fr(nx[0]))}
+    if(v.every(x=>x!==0)){const q=v.slice(1).map((x,i)=>x/v[i]);if(q.every(x=>Math.abs(x-q[0])<1e-9)){const nx=[1,2,3].map(k=>v[v.length-1]*Math.pow(q[0],k));L.push(T('ڕێژە نەگۆڕە r = ','النسبة ثابتة r = ','Constant ratio r = ')+fr(q[0])+T(' ← ئەندازەیی',' ← هندسية',' ← geometric'),'aₙ = '+fr(v[0])+' × '+fr(q[0])+'^(n−1)',T('ئەندامێن پشتی: ','الحدود التالية: ','Next terms: ')+nx.map(fr).join(', '));return R(L,fr(nx[0]))}}
+    if(dd.length&&dd.every(x=>Math.abs(x-dd[0])<1e-9)){const a2=dd[0]/2,b=d[0]-3*a2,c=v[0]-a2-b;L.push(T('جیاوازیا دووێ نەگۆڕە = ','الفروق الثانية ثابتة = ','Second differences constant = ')+fr(dd[0]),'aₙ = '+MP.polyStr([c,b,a2],'n'));const nx=[1,2,3].map(k=>{const n=v.length+k;return a2*n*n+b*n+c});L.push(T('ئەندامێن پشتی: ','الحدود التالية: ','Next terms: ')+nx.map(fr).join(', '));return R(L,fr(nx[0]))}
+    L.push(T('نەخشەیەکێ ڕوون نەهاتە دیتن','لم أجد نمطاً واضحاً','No clear pattern found'));return R(L,'')}
+  if((m=/(?:sum|مجموع|كوم)[^\d]*(\d+)\s*(?:to|\.\.|الي|الى|بو|-)\s*(\d+)/.exec(tn))){const a=+m[1],b=+m[2];if(b<a)return null;const n=b-a+1,s=n*(a+b)/2;return R([a+' + ... + '+b+'  ('+n+' '+T('ژمارە','عدداً','terms')+')',T('Gauss: n(a + b)/2 = ','قانون غاوس: n(a + b)/2 = ','Gauss: n(a + b)/2 = ')+n+' × '+(a+b)+' / 2 = '+s],s)}
+  return null});
+/* ---- number properties ---- */
+const divisors=n=>{const d=[];for(let i=1;i*i<=n;i++)if(n%i===0){d.push(i);if(i*i!==n)d.push(n/i)}return d.sort((a,b)=>a-b)};
+const ROM=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+add('props',(t)=>{const n=nums(t),tn=nk(t);const first=n[0];
+  if(kw(t,'prime|اولي|سهرهكي|ئێكانه|ئيكانه')&&!/factor|عوامل|قواسم/.test(tn)&&n.length===1&&first>=0&&Number.isInteger(first)){const x=first;if(x<2)return R([x+' '+T('ژمارەکا سەرەکی نینە','ليس عدداً أولياً','is not prime')],'no');let d=0;const L=[T('تاقیکرن ب دابەشکرن ل سەر هەمی ژمارێن ژ ۲ هەتا √','نختبر القسمة على الأعداد من 2 حتى √','Test divisibility by numbers up to √')+x+' ≈ '+dec(Math.sqrt(x),3)];for(let i=2;i*i<=x;i++){if(x%i===0){d=i;break}}
+    if(d){L.push(x+' ÷ '+d+' = '+(x/d)+' ('+T('بێ ماوە','بدون باقٍ','no remainder')+')',x+' '+T('ژمارەکا سەرەکی نینە — ','ليس أولياً — ','is not prime — ')+x+' = '+d+' × '+(x/d));return R(L,T('نە','لا','No'))}L.push(T('چ ژمارە نەشێن دابەش بکەن','لا عدد منها يقسمه','none of them divides it'),x+' '+T('ژمارەکا سەرەکییە ✔','عدد أولي ✔','is prime ✔'));return R(L,T('بەلێ','نعم','Yes'))}
+  if(kw(t,'divisors|factors of|factors|قواسم|عوامل|مقسومات|بهشکهر|پارچهکهر')&&n.length===1&&Number.isInteger(first)&&first>0&&!/factor\s*\(/.test(t)&&!/x/.test(t)){const d=divisors(first),pairs=[];for(let i=0;i<d.length/2;i++)pairs.push(d[i]+' × '+d[d.length-1-i]);return R([T('هەمی بەشکەرێن ','جميع قواسم ','All factors of ')+first+':',d.join(', '),T('جووتەک: ','أزواج الضرب: ','Pairs: ')+pairs.join(' ,  '),T('ژمارا بەشکەران = ','عدد القواسم = ','Count = ')+d.length],d.join(', '))}
+  if(kw(t,'multiples|مضاعفات|ئەندامێن|دووجار')&&n.length>=1&&first>0){const k=n[1]&&n[1]>0?Math.min(n[1],30):10;const m=Array.from({length:k},(_,i)=>first*(i+1));return R([T('هەڤپشکێن ','مضاعفات ','Multiples of ')+first+':',m.join(', ')],m.join(', '))}
+  if(kw(t,'divisible|divisibility|يقبل القسمه|قابل للقسمه|دابهش دبیت|دابەش')&&n.length>=1&&first>0){const x=first,ds=String(x).split('').map(Number),sum=ds.reduce((a,b)=>a+b,0),L=[T('ڕێکێن دابەشبوونێ بۆ ','قواعد قابلية القسمة للعدد ','Divisibility of ')+x+':'];const yes=(c,txt)=>L.push((c?'✔ ':'✘ ')+txt);
+    yes(x%2===0,'2: '+T('ژمارا ئێکەکان جفتە (','رقم الآحاد زوجي (','last digit even (')+x%10+')');yes(sum%3===0,'3: '+T('کۆما ژمارێن ','مجموع الأرقام ','digit sum ')+ds.join('+')+' = '+sum);yes(x%4===0,'4: '+T('دوو ژمارێن دوماهییێ ','آخر رقمين ','last two digits ')+(x%100));yes(x%5===0,'5: '+T('دوماهی ٠ یان ٥','ينتهي بـ 0 أو 5','ends in 0 or 5'));yes(x%6===0,'6: '+T('۲ و ۳ ئێکجار','2 و 3 معاً','2 and 3'));yes(x%8===0,'8: '+T('سێ ژمارێن دوماهییێ ','آخر ثلاثة أرقام ','last three digits ')+(x%1000));yes(x%9===0,'9: '+T('کۆما ژمارێن ','مجموع الأرقام ','digit sum ')+sum);yes(x%10===0,'10: '+T('دوماهی ٠','ينتهي بـ 0','ends in 0'));
+    const alt=ds.reverse().reduce((a,d,i)=>a+(i%2?-d:d),0);yes(((alt%11)+11)%11===0,'11: '+T('جیاوازیا ژمارێن جووت و تاک = ','فرق مجموع الأرقام الفردية والزوجية = ','alternating sum = ')+alt);return R(L,'')}
+  if(kw(t,'even|odd|زوجي|فردي|جفت|تاك')&&n.length===1&&Number.isInteger(first)){const ev=first%2===0;return R([first+': '+T('ژمارا ئێکەکان ','رقم الآحاد ','last digit ')+Math.abs(first)%10,ev?T('جفتە (زوجي)','عدد زوجي','even'):T('تاکە (فردي)','عدد فردي','odd')],ev?T('جفت','زوجي','even'):T('تاک','فردي','odd'))}
+  if(kw(t,'roman|روماني|رومانی')){const mm=/\b([IVXLCDM]{1,15})\b/i.exec(t.toUpperCase().replace(/ROMAN/g,''));if(n.length&&!/[ivxlcdm]{2,}/i.test(t.replace(/roman/ig,'').replace(/[^a-z]/gi,''))){let x=Math.round(first);if(x<1||x>3999)throw{mp:1,message:'1 – 3999'};let r='',z=x;const L=[];for(const[v,s]of ROM)while(z>=v){r+=s;z-=v;L.push(v+' → '+s)}return R([x+' → '+L.join(' + '),'= '+r],r)}
+    if(mm){const s=mm[1];let v=0;for(let i=0;i<s.length;i++){const a=ROM.find(r=>r[1]===s[i])||[{I:1,V:5,X:10,L:50,C:100,D:500,M:1000}[s[i]]];const val={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};const c=val[s[i]],nx=val[s[i+1]]||0;v+=c<nx?-c:c}return R([s+' = '+v],v)}}
+  if(kw(t,'binary|ثنائي|بايناري|octal|hex|hexadecimal|سداسي|ثماني')&&n.length>=1){const bn=/binary|ثنائي|بايناري/.test(tn),hx=/hex|سداسي/.test(tn),oc=/octal|ثماني/.test(tn);const base=bn?2:hx?16:8;const toDec=/decimal|عشري|دهي/.test(tn)&&/to\s*decimal|الي\s*(?:ال)?عشري|→\s*10|from|من/.test(tn);const src=N(t).match(/[0-9a-f]+/gi);
+    if(toDec&&src){const s=src.find(z=>/^[0-9a-f]+$/i.test(z)&&!/^dec/i.test(z))||'';const v=parseInt(s,base);if(isNaN(v))return null;const parts=s.split('').reverse().map((d,i)=>parseInt(d,16)+'×'+base+'^'+i);return R([s+' ('+base+') → 10',parts.reverse().join(' + '),'= '+v],v)}
+    const x=Math.round(first),L=[];let z=x;const rems=[];while(z>0){rems.push(z%base);L.push(z+' ÷ '+base+' = '+Math.floor(z/base)+T('  ماوە ','  والباقي ','  rem ')+z%base);z=Math.floor(z/base)}return R([x+' → '+T('بنەما ','الأساس ','base ')+base,...L,T('ماوەیان ژ خوارێ بۆ سەر: ','نقرأ البواقي من الأسفل للأعلى: ','Read remainders bottom-up: ')+rems.reverse().map(d=>d.toString(16)).join('').toUpperCase()],x.toString(base).toUpperCase())}
+  if(kw(t,'expanded|place value|صيغه موسعه|الصيغه الموسعه|قيمه المنزله|ارزش خانه|خانه')&&n.length===1&&Number.isInteger(first)&&first>=0){const s=String(first),L=[],parts=[];s.split('').forEach((d,i)=>{const p=s.length-1-i;if(+d){parts.push(d+(p?'0'.repeat(p):''));L.push(d+' × '+Math.pow(10,p)+' = '+(+d*Math.pow(10,p))+'   ('+pn(p)+')')}});return R([first+':',...L,'= '+parts.join(' + ')],parts.join(' + '))}
+  if(kw(t,'compare|قارن|بهراورد|ascending|descending|تصاعدي|تنازلي')&&!/combination|permutation/.test(tn)){const toks=N(t).replace(/compare|order|sort|ascending|descending/gi,' ').match(/-?\d+(?:\.\d+)?(?:\s*\/\s*\d+)?/g);if(!toks||toks.length<2)return null;const vals=toks.map(z=>{const m=z.split('/');return m.length===2?{s:z.replace(/\s+/g,''),v:+m[0]/+m[1]}:{s:z,v:+z}});const asc=[...vals].sort((a,b)=>a.v-b.v);const desc=/descending|تنازل|مەزن|الاكبر/.test(tn);const out=desc?[...asc].reverse():asc;return R([vals.map(v=>v.s+(v.s.includes('/')?' = '+dec(v.v,4):'')).join('  ,  '),(desc?T('مەزن ← بچووک: ','من الأكبر إلى الأصغر: ','Largest → smallest: '):T('بچووک ← مەزن: ','من الأصغر إلى الأكبر: ','Smallest → largest: '))+out.map(v=>v.s).join(desc?' > ':' < ')],out.map(v=>v.s).join(desc?' > ':' < '))}
+  if(kw(t,'square of|cube of|مربع|مكعب|جذر تكعيبي|cube root|cbrt|جذر')&&n.length===1&&!/area|مساحه|حجم|volume|محيط/.test(tn)){const x=first;
+    if(/cube root|cbrt|جذر تكعيبي|جذر مكعب/.test(tn)){const r=Math.cbrt(x);return R(['∛'+x+' = '+(Math.abs(r-Math.round(r))<1e-9?Math.round(r)+'  ('+Math.round(r)+'³ = '+x+')':dec(r,6))],fr(r))}
+    if(/\bsquare root|جذر تربيعي|جذر/.test(tn)&&!/تكعيبي/.test(tn)){const r=Math.sqrt(x);return R(['√'+x+' = '+(Math.abs(r-Math.round(r))<1e-9?Math.round(r)+'  ('+Math.round(r)+'² = '+x+')':dec(r,6))],fr(r))}
+    if(/cube of|مكعب/.test(tn)&&!/جذر/.test(tn))return R([x+'³ = '+x+' × '+x+' × '+x+' = '+x**3],x**3);if(/square of|مربع/.test(tn)&&!/جذر/.test(tn))return R([x+'² = '+x+' × '+x+' = '+x*x],x*x)}
+  return null});
+})();
+
+/* mp3: inequalities, abs, high-degree equations, complex roots, factor/expand, calculus, complex numbers, matrices, vectors, coordinates, 3-var systems, wrapper */
+(()=>{const{T,N,kw,nk,gcd,fr,frd,dec,R,nums,add,toFrac,parsePoly,polyVar,polyRoots,polySign,setText,intervalText,polyStr,pev,pder,pint,pmul,padd,pneg,ppow}=MP;
+const cmpRe=/(<=|>=|!=|<|>)/;
+const fixAbs=s=>{let o=s;for(let i=0;i<4;i++)o=o.replace(/\|([^|]+)\|/g,'abs($1)');return o};
+const rootLine=(r,v)=>v+' = '+frd(r);
+/* ---- inequalities (poly or abs) ---- */
+add('ineq',(t)=>{const m=cmpRe.exec(t);if(!m||t.split(cmpRe).length!==3||m[1]==='!=')return null;const[ls,rs]=t.split(m[1]).map(fixAbs);const op=m[1];if(!ls.trim()||!rs.trim())return null;
+  const vs=polyVar(ls+rs);if(vs.length!==1)return null;const v=vs[0],hasAbs=/abs/.test(ls+rs);const L=[ls.replace(/abs\(/g,'|').replace(/\)/g,'')&&t];
+  let f;if(!hasAbs){const a=parsePoly(ls,v),b=parsePoly(rs,v);f=padd(a,pneg(b));
+    L.splice(0,1,t.replace(/<=/g,'≤').replace(/>=/g,'≥'));L.push(T('هەمیێ دبەینە لایەکی: ','ننقل كل شيء لطرف واحد: ','Move everything to one side: ')+polyStr(f,v)+' '+op.replace('<=','≤').replace('>=','≥')+' 0');
+    if(f.length===2){const a=f[1],b=f[0];const flip=a<0;let o2=op;if(flip)o2={'<':'>','>':'<','<=':'>=','>=':'<='}[op];L.push(polyStr([0,a],v)+' '+op.replace('<=','≤').replace('>=','≥')+' '+fr(-b));L.push(T('بەشکرن ل ','نقسم على ','Divide by ')+fr(a)+(flip?T(' (نەرێنییە ← ئاراستێ دگۆڕین)',' (سالب ← نقلب الإشارة)',' (negative → flip the sign)'):''));const r=-b/a;L.push(v+' '+o2.replace('<=','≤').replace('>=','≥')+' '+fr(r));const sol=polySign(f,op);L.push(T('بەرزەبوون / ',  'مجال الحل: ','Interval: ')+intervalText(sol));return R(L,setText(sol,v))}
+    if(f.length===1){const ok=op==='<'?f[0]<0:op==='>'?f[0]>0:op==='<='?f[0]<=0:f[0]>=0;L.push(ok?T('ئەو ڕاست دەمینیت بۆ هەمی x','صحيحة لكل قيمة','True for all values'):T('هەرگیز ڕاست نابیت','لا تتحقق أبداً','Never true'));return R(L,ok?T('هەمی ژمارە','كل الأعداد','all numbers'):T('نینە','لا حل','none'))}
+    const rr=polyRoots(f);L.push(T('ڕەگ: ','الجذور: ','Roots: ')+(rr.re.length?[...new Set(rr.re.map(x=>fr(x)))].join(' ,  '):T('نینن (ڕاستەقینە)','لا جذور حقيقية','no real roots')));L.push(T('ئاماژەیا دەربڕینێ ل ناڤ هەر ئێک ژ ناڤبەرێن ڕەگان دبینین','ندرس إشارة العبارة في كل فترة بين الجذور','Check the sign in each interval between the roots'));const sol=polySign(f,op);L.push(T('مەودا: ','مجال الحل: ','Interval: ')+intervalText(sol));return R(L,setText(sol,v))}
+  /* absolute value: numeric */
+  const g=MATH.compileFn(ls+'-('+rs+')');const lo=-200,hi=200,n=40000;const xs=[];let prev=g(lo),pts=[];for(let i=1;i<=n;i++){const x=lo+(hi-lo)*i/n,y=g(x);if(isFinite(prev)&&isFinite(y)&&prev*y<0){let a=x-(hi-lo)/n,b=x;for(let k=0;k<60;k++){const mid=(a+b)/2;if(g(a)*g(mid)<=0)b=mid;else a=mid}pts.push((a+b)/2)}else if(y===0)pts.push(x);prev=y}
+  pts=pts.filter((p,i)=>!i||Math.abs(p-pts[i-1])>1e-6).map(p=>toFrac(p,200)?toFrac(p,200)[0]/toFrac(p,200)[1]:p);const strict=!/=/.test(op),pos=op[0]==='>';const ok=y=>pos?(strict?y>1e-9:y>-1e-9):(strict?y<-1e-9:y<1e-9);
+  const reps=[];if(!pts.length)reps.push([-Infinity,Infinity,g(0)]);else{reps.push([-Infinity,pts[0],g(pts[0]-1)]);pts.forEach((p,i)=>{reps.push([p,p,0]);reps.push([p,i<pts.length-1?pts[i+1]:Infinity,g(i<pts.length-1?(p+pts[i+1])/2:p+1)])})}
+  const pieces=[];let cur=null;reps.forEach(r=>{const point=r[0]===r[1];const inc=point?!strict:ok(r[2]);if(!inc){cur=null;return}if(cur){cur.hi=r[1];cur.hc=point}else{cur={lo:r[0],hi:r[1],lc:point,hc:point};pieces.push(cur)}});
+  pieces.forEach(p=>{p.lc=p.lo!==-Infinity&&p.lc;p.hc=p.hi!==Infinity&&p.hc});const sol={pieces,all:pieces.length===1&&pieces[0].lo===-Infinity&&pieces[0].hi===Infinity,none:!pieces.length};
+  L.push(T('ڕەگێن ','نقاط التغير: ','Critical points: ')+(pts.length?pts.map(p=>fr(p)).join(' ,  '):'—'),T('مەودا: ','مجال الحل: ','Interval: ')+intervalText(sol));return R(L,setText(sol,v))});
+/* ---- equations with |x| and high degree / complex ---- */
+add('eqplus',(t)=>{if(t.split('=').length!==2||/[<>]|!=/.test(t))return null;const[ls0,rs0]=t.split('=');const ls=fixAbs(ls0),rs=fixAbs(rs0);if(!ls.trim()||!rs.trim())return null;const vs=polyVar(ls+rs);if(vs.length!==1)return null;const v=vs[0];
+  if(/abs/.test(ls+rs)){const m=/^abs\((.+)\)$/.exec(ls.replace(/\s+/g,''))||null;let c=null;try{c=parsePoly(rs,v)}catch(e){}
+    if(m&&c&&c.length===1){const E=parsePoly(m[1],v),k=c[0];if(k<0)return R([t,T('نرخێ تەمام (|…|) ناشێت نەرێنی بیت','القيمة المطلقة لا تكون سالبة','An absolute value cannot be negative'),T('چارەسەر نینە','لا حل','No solution')],T('نینە','لا حل','no solution'));
+      const L=[t,'|'+polyStr(E,v)+'| = '+fr(k),T('دوو حالەت: ','حالتان: ','Two cases: ')+polyStr(E,v)+' = '+fr(k)+T('  یان  ','  أو  ','  or  ')+polyStr(E,v)+' = '+fr(-k)];const sols=[];[k,-k].forEach(kk=>{const f=padd(E,[-kk]);const rr=polyRoots(f);rr.re.forEach(r=>sols.push(r))});const u=[...new Set(sols.map(r=>Math.round(r*1e9)/1e9))].sort((a,b)=>a-b);u.forEach(r=>L.push(rootLine(r,v)));return R(L,u.map(r=>v+' = '+fr(r)).join(' ,  ')||T('نینە','لا حل','none'))}
+    const g=MATH.compileFn(ls+'-('+rs+')');let prev=g(-200);const pts=[];for(let i=1;i<=40000;i++){const x=-200+400*i/40000,y=g(x);if(isFinite(prev)&&isFinite(y)&&prev*y<0){let a=x-.01,b=x;for(let k=0;k<60;k++){const mid=(a+b)/2;if(g(a)*g(mid)<=0)b=mid;else a=mid}pts.push((a+b)/2)}prev=y}
+    if(!pts.length)return R([t,T('چارەسەر نینە','لا حل حقيقي','No real solution')],'');return R([t,T('ب شێوازێ ژمارەیی: ','بحث عددي: ','Numerical search: '),...pts.map(p=>v+' = '+frd(p))],pts.map(p=>v+' = '+fr(p)).join(' ,  '))}
+  let f;try{f=padd(parsePoly(ls,v),pneg(parsePoly(rs,v)))}catch(e){return null}if(f.length<3)return null;const deg=f.length-1;
+  if(deg===2){const[c,b,a]=f,D=b*b-4*a*c;if(D>=0)return null;const re=-b/(2*a),im=Math.sqrt(-D)/(2*Math.abs(a));let base;try{base=MP.orig.solve(t)}catch(e){base=null}const lines=base?base.lines.slice():[t,'Δ = '+fr(D)];lines.push(T('Δ < 0 ← دوو ڕەگێن ئاڵۆز (مرکب):','Δ < 0 ← جذران مركّبان:','Δ < 0 → two complex roots:'),v+' = (−b ± i√(−Δ)) / 2a',v+' = '+fr(re)+' ± '+fr(im)+'i');return R(lines,v+' = '+fr(re)+' ± '+fr(im)+'i')}
+  if(deg>=3&&deg<=8){const L=[t,T('هەمیێ دبەینە لایەکی: ','نكتب بالصيغة العامة: ','Standard form: ')+polyStr(f,v)+' = 0',T('پلە: ','الدرجة: ','Degree: ')+deg];const rr=polyRoots(f);const rat=rr.re.filter(r=>toFrac(r,200));if(rat.length)L.push(T('ڕەگێن گونجایی (ژ تاقیکرنا ڕەگێن ڕاسیۆنەل): ','جذور نسبية (اختبار الجذور النسبية): ','Rational roots (rational root test): ')+[...new Set(rat.map(r=>fr(r)))].join(', '));
+    const u=[];rr.re.forEach(r=>{const k=u.find(z=>Math.abs(z.r-r)<1e-5);if(k)k.m++;else u.push({r,m:1})});u.forEach(z=>L.push(rootLine(z.r,v)+(z.m>1?'   ('+T('دووبارە ','تكرار ','multiplicity ')+z.m+')':'')));rr.cx.forEach(c=>L.push(v+' = '+dec(c[0],6)+' ± '+dec(c[1],6)+'i'));
+    return R(L,u.map(z=>v+' = '+fr(z.r)).concat(rr.cx.map(c=>v+' = '+dec(c[0],4)+' ± '+dec(c[1],4)+'i')).join(' ,  '))}
+  return null});
+/* ---- factor / expand ---- */
+add('factor',(t)=>{const isF=kw(t,'factor|factorise|factorize|تحليل|حلل|پارچه'),isE=kw(t,'expand|توسيع|وسع|فك|بسط'),tn=t.replace(/factorise|factorize|factor|expand|حلل|تحليل|توسيع|وسع|فك|بسط|:|=/gi,' ').trim();
+  if(!isF&&!isE)return null;const src=fixAbs(tn).replace(/\s+/g,' ');const vs=polyVar(src);if(vs.length!==1)return null;const v=vs[0];let p;try{p=parsePoly(src,v)}catch(e){return null}
+  if(isE){return R([src,T('پەرەپێدان: ','بعد النشر: ','Expanded: ')+polyStr(p,v)],polyStr(p,v))}
+  if(p.length<2)return null;const L=[T('پارچەکرن: ','تحليل: ','Factor: ')+polyStr(p,v)];const fracs=p.map(x=>toFrac(x,1000));if(!fracs.every(x=>x))return null;let Lc=1;fracs.forEach(f=>{Lc=Lc/gcd(Lc,f[1])*f[1]});let ic=fracs.map(f=>Math.round(f[0]*Lc/f[1]));let g=ic.reduce((a,b)=>gcd(a,b),0)||1;if(ic[ic.length-1]<0)g=-g;
+  const facs=[];if(Math.abs(g)!==1){L.push(T('عامل هەڤپشک: ','العامل المشترك: ','Common factor: ')+g);ic=ic.map(x=>x/g)}const k0=ic.findIndex(x=>x!==0);if(k0>0){L.push(T('عامل ','نخرج ','Take out ')+v+(k0>1?'^'+k0:''));ic=ic.slice(k0);facs.push(v+(k0>1?'^'+k0:''))}
+  let cur=ic.slice();const roots=[];const divs=n=>{n=Math.abs(n);const d=[];for(let i=1;i*i<=n;i++)if(n%i===0){d.push(i);if(i*i!==n)d.push(n/i)}return d};
+  for(let guard=0;guard<10&&cur.length>2;guard++){let found=null;outer:for(const pp of divs(cur[0]))for(const q of divs(cur[cur.length-1]))for(const sg of[1,-1]){const x=sg*pp/q;let r=0;for(let i=cur.length-1;i>=0;i--)r=r*x+cur[i];if(Math.abs(r)<1e-9){found=[sg*pp,q];break outer}}
+    if(!found)break;const[np,dq]=found;roots.push(found);const a=dq,b=-np;/* factor (a x + b) */const nn=cur.length-1,qc=Array(nn);let rem=cur[nn];const x0=np/dq;let carry=0;const b2=[];let acc=0;for(let i=nn;i>=1;i--){acc=cur[i]+acc*x0;b2[i-1]=acc}cur=b2.map(x=>Math.round(x*dq/ (cur.length-1>0?1:1)*1e6)/1e6);
+    /* rescale so coefficients stay integers: divide by dq */cur=b2.map(x=>Math.round(x*1e9)/1e9);const lcm=cur.reduce((m,x)=>{const f=toFrac(x,1000);return f?m/gcd(m,f[1])*f[1]:m},1);const cc=cur.map(x=>Math.round(x*lcm));const gg=cc.reduce((a2,b3)=>gcd(a2,b3),0)||1;cur=cc.map(x=>x/gg);const mult=gg/lcm;facs.push(dq===1?'('+v+(np>=0?' - '+np:' + '+(-np))+')':'('+dq+v+(np>=0?' - '+np:' + '+(-np))+')');if(Math.abs(mult-1)>1e-9&&mult!==0){/* absorb leftover constant into leading */ g=g*mult}}
+  const rest=cur.length>1?polyStr(cur,v):'';const lead=Math.abs(g)!==1?String(g):(g<0?'-':'');
+  if(cur.length>1&&!(cur.length===2&&cur[1]===1&&!cur[0]&&false))facs.push(cur.length===2?'('+polyStr(cur,v)+')':'('+polyStr(cur,v)+')');
+  /* special patterns for display */const q2=p.length===3&&p[1]===0&&p[2]>0&&p[0]<0&&Number.isInteger(Math.sqrt(p[2]))&&Number.isInteger(Math.sqrt(-p[0]));if(q2)L.push(T('جیاوازیا دوو چارگۆشان: a² − b² = (a − b)(a + b)','فرق بين مربعين: a² − b² = (a − b)(a + b)','Difference of squares: a² − b² = (a − b)(a + b)'));
+  if(p.length===3&&p[2]===1&&Number.isInteger(p[1])&&Number.isInteger(p[0])&&roots.length===2)L.push(T('دوو ژمارە دگەڵ جێگەرکرن: کۆم = ','نبحث عن عددين: مجموعهما = ','Two numbers: sum = ')+p[1]+T(' و ئەنجامی ژێک ',' وحاصل ضربهما = ',' and product = ')+p[0]);
+  const out=(lead&&lead!=='-'?lead:(lead==='-'?'-':''))+facs.join('');if(facs.length===0&&!lead)return R([L[0],T('نەشێت پتر بپارچەکرێت','لا يمكن تحليلها أكثر','Cannot be factored further')],polyStr(p,v));
+  L.push('= '+out+(cur.length===3&&polyRoots(cur).cx.length?'   ('+T('ئەوا ماوە ناپارچەبیت ل سەر ڕاستەقینە','العامل المتبقي لا يتحلل في الأعداد الحقيقية','the remaining factor is irreducible over the reals')+')':''));return R(L,out)});
+/* ---- vertex of a parabola ---- */
+add('vertex',(t)=>{if(!kw(t,'vertex|رأس|راس|قمه|ديسكريمينانت|سهری|سهر'))return null;const tn=t.replace(/vertex|رأس|راس|قمة|قمه|of|الدالة|دالة|y\s*=/gi,' ').trim().replace(/^f\(x\)\s*=/,'');let p;try{p=parsePoly(tn,'x')}catch(e){return null}if(p.length!==3)return null;const[c,b,a]=p,xv=-b/(2*a),yv=pev(p,xv),D=b*b-4*a*c;const L=['y = '+polyStr(p),T('سەر (ڕأس): x = −b / 2a = ','الرأس: x = −b / 2a = ','Vertex: x = −b / 2a = ')+fr(xv),'y = f('+fr(xv)+') = '+fr(yv),T('ڕەگێن: Δ = ','الجذور: Δ = ','Discriminant: Δ = ')+fr(D)+(D<0?T(' (ڕاستەقینە نینە)',' (لا جذور حقيقية)',' (no real roots)'):''),T('بڕینا y: ','التقاطع مع y: ','y-intercept: ')+fr(c),T('ئەندامێ ئاراستەیێ: ','الشكل: ','Opens: ')+(a>0?T('ژ سەرێ ڤەدبیت (کێمترین)','لأعلى (قيمة صغرى)','upward (minimum)'):T('ژ خوارێ ڤەدبیت (مەزنترین)','لأسفل (قيمة عظمى)','downward (maximum)'))];return R(L,'('+fr(xv)+', '+fr(yv)+')',[tn])});
+/* ---- calculus ---- */
+const TERMS=src=>{let s=src.replace(/\s+/g,'').replace(/\*\*/g,'^');const out=[];let cur='',depth=0;for(let i=0;i<s.length;i++){const c=s[i];if(c==='(')depth++;if(c===')')depth--;if((c==='+'||c==='-')&&depth===0&&i>0&&!/[\^*/(]$/.test(cur)){out.push(cur);cur=c==='-'?'-':'';continue}cur+=c}if(cur)out.push(cur);return out};
+function lin(arg){try{const q=parsePoly(arg,'x');if(q.length<=2)return{a:q[1]||0,b:q[0]}}catch(e){}return null}
+function dTerm(s){let sign=1,k=1;s=s.replace(/^\+/,'');if(s[0]==='-'){sign=-1;s=s.slice(1)}
+  let m=/^(\d*\.?\d*)\*?(sin|cos|tan|ln|exp|sqrt|e\^)\(?(.+?)\)?$/.exec(s);
+  if(m&&(m[2]==='sin'||m[2]==='cos'||m[2]==='ln'||m[2]==='exp'||m[2]==='tan')){const c=(m[1]===''||m[1]==='.')?1:+m[1],l=lin(m[3]);if(l&&l.a){const A=sign*c*l.a;
+    if(m[2]==='sin')return{f:`${fr(sign*c)}sin(${m[3]})`,d:`${fr(A)}cos(${m[3]})`,F:`${fr(-sign*c/l.a)}cos(${m[3]})`};
+    if(m[2]==='cos')return{f:`${fr(sign*c)}cos(${m[3]})`,d:`${fr(-A)}sin(${m[3]})`,F:`${fr(sign*c/l.a)}sin(${m[3]})`};
+    if(m[2]==='exp')return{f:`${fr(sign*c)}e^(${m[3]})`,d:`${fr(A)}e^(${m[3]})`,F:`${fr(sign*c/l.a)}e^(${m[3]})`};
+    if(m[2]==='ln'&&l.b===0&&l.a===1)return{f:`${fr(sign*c)}ln(x)`,d:`${fr(sign*c)}/x`,F:`${fr(sign*c)}(x ln(x) − x)`};
+    if(m[2]==='tan')return{f:`${fr(sign*c)}tan(${m[3]})`,d:`${fr(A)}sec²(${m[3]})`,F:`${fr(-sign*c/l.a)}ln|cos(${m[3]})|`}}}
+  m=/^(\d*\.?\d*)\*?e\^\(?(.+?)\)?$/.exec(s);if(m){const c=(m[1]===''||m[1]==='.')?1:+m[1],l=lin(m[2]);if(l&&l.a)return{f:`${fr(sign*c)}e^(${m[2]})`,d:`${fr(sign*c*l.a)}e^(${m[2]})`,F:`${fr(sign*c/l.a)}e^(${m[2]})`}}
+  m=/^(\d*\.?\d*)\/x$/.exec(s);if(m){const c=(m[1]===''||m[1]==='.')?1:+m[1];return{f:`${fr(sign*c)}/x`,d:`${fr(-sign*c)}/x²`,F:`${fr(sign*c)}ln|x|`}}
+  m=/^(\d*\.?\d*)\*?sqrt\(x\)$/.exec(s);if(m){const c=(m[1]===''||m[1]==='.')?1:+m[1];return{f:`${fr(sign*c)}√x`,d:`${fr(sign*c/2)}/√x`,F:`${fr(sign*c*2/3)}x^(3/2)`}}
+  return null}
+function calc(t,kind){const tn=nk(t).replace(/derivative|differentiate|differentiation|diff|d\/dx|d\s*\/\s*dx|مشتقه|مشتق|تفاضل|تكامل|تهكامول|integral|integrate|antiderivative|∫|dx|of|for|ل|لـ|\bf\(x\)\s*=|\by\s*=|من|حساب|اوجد/gi,' ').replace(/\s+/g,' ').trim();let lo=null,hi=null;let body=tn;const mm=/from\s*(-?[\d.]+)\s*to\s*(-?[\d.]+)|من\s*(-?[\d.]+)\s*الى\s*(-?[\d.]+)|_\s*(-?[\d.]+)\s*\^\s*(-?[\d.]+)/.exec(body);if(mm){lo=+(mm[1]||mm[3]||mm[5]);hi=+(mm[2]||mm[4]||mm[6]);body=body.replace(mm[0],' ').trim()}
+  body=body.replace(/\s+/g,'').replace(/\*\*/g,'^');if(!body)return null;const parts=TERMS(body);const lines=[];const L=[];let polyPart=[0],resD=[],resF=[],okAll=true;
+  const outD=[],outF=[];parts.forEach(pt=>{let pp=null;try{pp=parsePoly(pt,'x')}catch(e){}if(pp){outD.push(pder(pp));outF.push(pint(pp));return}const r=dTerm(pt);if(!r){okAll=false;return}outD.push(r.d);outF.push(r.F)});
+  if(!okAll)return null;const join=arr=>{let poly=[0],extra=[];arr.forEach(a=>{if(Array.isArray(a))poly=padd(poly,a);else extra.push(a)});const ps=polyStr(poly,'x');const all=[];if(ps!=='0'||!extra.length)all.push(ps);extra.forEach(e=>all.push(e));return all.join(' + ').replace(/\+ -/g,'− ').replace(/\+ \+/g,'+')};
+  if(kind==='d'){const d=join(outD);L.push(T('وەرگیراوا (مشتق) ','المشتقة ','Derivative ')+"f(x) = "+body.replace(/\^2/g,'²').replace(/\^3/g,'³'),T('ڕێکا: d/dx (xⁿ) = n·xⁿ⁻¹','القاعدة: d/dx (xⁿ) = n·xⁿ⁻¹','Rule: d/dx (xⁿ) = n·xⁿ⁻¹'),"f′(x) = "+d);const at=/x\s*=\s*(-?[\d.]+)|at\s*(-?[\d.]+)/.exec(t);if(at){const x0=+(at[1]||at[2]);let val;try{const g=MATH.compileFn(d.replace(/²/g,'^2').replace(/e\^\(/g,'exp(').replace(/(\d)\(/g,'$1*('));val=g(x0)}catch(e){}if(val!=null&&isFinite(val))L.push("f′("+x0+") = "+dec(val,6))}return R(L,d,[body])}
+  const F=join(outF);if(lo!=null){let g;try{g=MATH.compileFn(F.replace(/²/g,'^2').replace(/e\^\(/g,'exp(').replace(/ln\|([^|]+)\|/g,'ln(abs($1))').replace(/(\d)\(/g,'$1*(').replace(/\s*−\s*/g,'-').replace(/x\^\(3\/2\)/g,'x^1.5').replace(/(\d)([a-z])/g,'$1*$2'))}catch(e){return R([T('نەشیام ژمارە بهژمێرم','لم أستطع حساب القيمة','Could not evaluate'),'F(x) = '+F],F)}
+    const a=g(lo),b=g(hi);const val=b-a;return R([T('تەکامولا دیاریکری ','التكامل المحدد ','Definite integral ')+'∫['+lo+','+hi+'] '+body,'F(x) = '+F+' + C','F('+hi+') − F('+lo+') = '+dec(b,6)+' − ('+dec(a,6)+')','= '+frd(val)],fr(val))}
+  return R([T('تەکامول (ئینتێگرال) ','التكامل ','Integral ')+'∫ '+body+' dx',T('ڕێکا: ∫ xⁿ dx = xⁿ⁺¹ / (n+1)','القاعدة: ∫ xⁿ dx = xⁿ⁺¹ / (n+1)','Rule: ∫ xⁿ dx = xⁿ⁺¹ / (n+1)'),'= '+F+' + C'],F+' + C')}
+add('calculus',(t)=>{const tn=nk(t);if(/∫|integral|integrate|antiderivative|تكامل|تهكامول|ئینتیگرال/.test(tn))return calc(t,'i');if(kw(t,'derivative|differentiate|diff|d/dx|مشتق|تفاضل|وهرگیراو')||/^d\/dx/.test(t))return calc(t,'d');return null});
+/* ---- limits ---- */
+add('limit',(t)=>{if(!kw(t,'limit|lim|نهايه|نهاية|سنوور|ڕادە'))return null;const m=/(?:x|h)\s*(?:->|→|=>|tends to|الى|إلى|نحو)\s*(-?inf(?:inity)?|∞|-?[\d.]+)/i.exec(t.replace(/\s+/g,' '));if(!m)return null;const rest=t.replace(m[0],' ').replace(/limit|lim|نهاية|نهايه|of|as|عندما/gi,' ').replace(/\s+/g,' ').trim();let g;try{g=MATH.compileFn(rest)}catch(e){return null}
+  const inf=/inf|∞/i.test(m[1]),neg=/^-/.test(m[1]);const L=[T('نیڤ: ','النهاية: ','Limit: ')+'lim('+(inf?(neg?'x→−∞':'x→∞'):'x→'+m[1])+')  '+rest];
+  if(inf){const xs=[10,100,1000,1e4,1e5,1e6].map(z=>neg?-z:z);xs.forEach(x=>L.push('f('+x+') = '+dec(g(x),6)));const v=g(xs[5]),w=g(xs[4]);if(!isFinite(v))return R(L.concat('= ∞'),'∞');const val=Math.abs(v-w)<1e-4*(1+Math.abs(v))?v:(Math.abs(v)>1e5?(v>0?Infinity:-Infinity):v);return R(L.concat('≈ '+(isFinite(val)?frd(Math.round(val*1e4)/1e4):(val>0?'∞':'−∞'))),isFinite(val)?fr(Math.round(val*1e4)/1e4):(val>0?'∞':'−∞'))}
+  const a=+m[1],hs=[1e-1,1e-2,1e-3,1e-4,1e-5];L.push(T('ژ چەپێ: ','من اليسار: ','From the left: ')+hs.map(h=>dec(g(a-h),6)).join(' , '),T('ژ ڕاستێ: ','من اليمين: ','From the right: ')+hs.map(h=>dec(g(a+h),6)).join(' , '));const l=g(a-1e-6),r=g(a+1e-6);let direct=null;try{const d=g(a);if(isFinite(d))direct=d}catch(e){}
+  if(isFinite(l)&&isFinite(r)&&Math.abs(l-r)<1e-3*(1+Math.abs(l))){const val=(l+r)/2,v=Math.round(val*1e5)/1e5;L.push('= '+frd(v));return R(L,fr(v))}if(Math.abs(l)>1e5||Math.abs(r)>1e5){L.push(T('نەهایەتە (∞)','النهاية غير موجودة (∞)','The limit is infinite / does not exist'));return R(L,'∞')}L.push(T('نەهایەت نینە (چەپ ≠ ڕاست)','النهاية غير موجودة (اليسار ≠ اليمين)','No limit (left ≠ right)'));return R(L,'DNE')});
+/* ---- complex numbers ---- */
+function cparse(s){s=s.replace(/\s+/g,'').replace(/(\d)i/g,'$1*i').replace(/\)i/g,')*i').replace(/i(\d|\()/g,'i*$1');let p=0;const fail=()=>{throw new Error('cx')};
+  const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],dv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];if(!d)fail();return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]};
+  function ex(){let l=tm();while(s[p]==='+'||s[p]==='-'){const o=s[p++],r=tm();l=o==='+'?[l[0]+r[0],l[1]+r[1]]:[l[0]-r[0],l[1]-r[1]]}return l}
+  function tm(){let l=un();while(s[p]==='*'||s[p]==='/'){const o=s[p++],r=un();l=o==='*'?mul(l,r):dv(l,r)}return l}
+  function un(){if(s[p]==='-'){p++;const a=un();return[-a[0],-a[1]]}if(s[p]==='+'){p++;return un()}return pw()}
+  function pw(){let b=at();if(s[p]==='^'){p++;let sg=1;if(s[p]==='-'){sg=-1;p++}const m=/^\d+/.exec(s.slice(p));if(!m)fail();p+=m[0].length;let r=[1,0];for(let i=0;i<+m[0];i++)r=mul(r,b);if(sg<0)r=dv([1,0],r);b=r}return b}
+  function at(){if(s[p]==='('){p++;const e=ex();if(s[p]!==')')fail();p++;return e}if(/^sqrt\(/.test(s.slice(p))){p+=5;const e=ex();if(s[p]!==')')fail();p++;if(e[1]!==0)fail();return e[0]>=0?[Math.sqrt(e[0]),0]:[0,Math.sqrt(-e[0])]}if(/^conj\(/.test(s.slice(p))){p+=5;const e=ex();if(s[p]!==')')fail();p++;return[e[0],-e[1]]}
+    if(s[p]==='i'){p++;return[0,1]}const m=/^\d*\.?\d+/.exec(s.slice(p));if(!m)fail();p+=m[0].length;return[+m[0],0]}
+  const r=ex();if(p<s.length)fail();return r}
+const cstr=c=>{const a=Math.abs(c[0])<1e-12?0:c[0],b=Math.abs(c[1])<1e-12?0:c[1];if(!b)return fr(a);const bi=Math.abs(b)===1?'i':fr(Math.abs(b))+'i';if(!a)return(b<0?'-':'')+bi;return fr(a)+(b<0?' − ':' + ')+bi};
+add('complex',(t)=>{if(!(/(^|[^a-z])i($|[^a-z])|\di/.test(t.replace(/sin|pi|inf|min/g,''))||/sqrt\(\s*-\s*\d/.test(t)))return null;if(/x|y|z/.test(t.replace(/sqrt|conj|abs|mod|polar|modulus|ctan/g,'')))return null;let src=t.replace(/modulus|mod|abs|polar|conjugate|conj|معيار|مقياس|مرافق|قطبي/gi,m=>m).trim();
+  const wantMod=/modulus|abs|معيار|مقياس|^\|.*\|$/i.test(t),wantPolar=/polar|قطبي/i.test(t);src=src.replace(/modulus|abs|polar|معيار|مقياس|قطبي|of|الـ|ل/gi,' ').replace(/\|/g,' ').trim();src=src.replace(/conjugate|مرافق/gi,'conj');if(!/^[\d\s+\-*/^().,i]*$/.test(src.replace(/sqrt|conj/g,'')))return null;let c;try{c=cparse(src)}catch(e){return null}
+  const L=[T('ژمارا ئاڵۆز: ','العدد المركّب: ','Complex: ')+t];if(wantMod||wantPolar){const r=Math.hypot(c[0],c[1]),th=Math.atan2(c[1],c[0]);L.push(T('z = ','z = ','z = ')+cstr(c),'|z| = √(a² + b²) = √('+fr(c[0]*c[0]+c[1]*c[1])+') = '+dec(r,6));if(wantPolar){L.push('θ = atan2(b, a) = '+dec(th*180/Math.PI,4)+'°  =  '+dec(th,6)+' rad','z = '+dec(r,4)+'(cos '+dec(th*180/Math.PI,2)+'° + i sin '+dec(th*180/Math.PI,2)+'°)')}return R(L,wantMod&&!wantPolar?dec(r,6):cstr(c))}
+  L.push('= '+cstr(c));return R(L,cstr(c))});
+/* ---- matrices ---- */
+function mparse(s){const m=[...s.matchAll(/\[\s*(\[[^\]]*\](?:\s*,?\s*\[[^\]]*\])*)\s*\]/g)];const mats=[];m.forEach(x=>{const rows=[...x[1].matchAll(/\[([^\]]*)\]/g)].map(r=>r[1].split(/[,\s]+/).filter(Boolean).map(Number));if(rows.length&&rows.every(r=>r.length===rows[0].length&&r.every(z=>!isNaN(z))))mats.push(rows)});return mats}
+const det=m=>{const n=m.length;if(n===1)return m[0][0];if(n===2)return m[0][0]*m[1][1]-m[0][1]*m[1][0];let d=0;for(let j=0;j<n;j++){const sub=m.slice(1).map(r=>r.filter((_,k)=>k!==j));d+=(j%2?-1:1)*m[0][j]*det(sub)}return d};
+const mstr=m=>m.map(r=>'['+r.map(fr).join('  ')+']').join('  ');
+add('matrix',(t)=>{const mats=mparse(t);if(!mats.length)return null;const tn=nk(t),A=mats[0],B=mats[1];
+  if(kw(t,'det|determinant|محدد|ديتيرمينانت')&&A.length===A[0].length&&A.length<=4){const d=det(A);const L=[T('دیتێرمینانت','المحدد','Determinant')+' '+mstr(A)];if(A.length===2)L.push('ad − bc = '+fr(A[0][0])+'×'+fr(A[1][1])+' − '+fr(A[0][1])+'×'+fr(A[1][0]));if(A.length===3)L.push(T('ب پەرەکرنا ل سەر ڕیزا ئێکێ','بالتوسيع على الصف الأول','Expand along the first row'));L.push('= '+fr(d));return R(L,fr(d))}
+  if(kw(t,'inverse|معكوس|وهرگهر')&&A.length===A[0].length&&A.length<=3){const d=det(A);if(Math.abs(d)<1e-12)return R([T('ئەڤ ماتریکسە ڤەگەر نینە (det = 0)','لا معكوس (المحدد = 0)','No inverse (det = 0)')],'');const n=A.length;let inv;if(n===1)inv=[[1/A[0][0]]];else if(n===2)inv=[[A[1][1]/d,-A[0][1]/d],[-A[1][0]/d,A[0][0]/d]];else{const cof=A.map((r,i)=>r.map((_,j)=>{const sub=A.filter((_,k)=>k!==i).map(rr=>rr.filter((_,k)=>k!==j));return((i+j)%2?-1:1)*det(sub)}));inv=cof[0].map((_,j)=>cof.map(r=>r[j]/d))}return R([T('دیتێرمینانت = ','المحدد = ','det = ')+fr(d),'A⁻¹ = (1/det) × adj(A)',...inv.map(r=>'['+r.map(fr).join('   ')+']')],mstr(inv))}
+  if(kw(t,'transpose|منقول|ترانسبوز')){const T2=A[0].map((_,j)=>A.map(r=>r[j]));return R([mstr(A)+'ᵀ','= '+mstr(T2)],mstr(T2))}
+  if(B&&(/[*×x]|multiply|ضرب/.test(t)||!/\+|-|plus|جمع|طرح/.test(t.replace(/\[[^\]]*\]/g,'')))&&!/[+]/.test(t.replace(/\[[^\]]*\]|-?\d/g,''))){if(A[0].length!==B.length)throw{mp:1,message:T('ڕێز و ستوون نەگونجاینە','أبعاد المصفوفتين لا تسمح بالضرب','Sizes do not allow multiplication')};const C=A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0)));return R([mstr(A)+' × '+mstr(B),T('هەر ڕیزەک × ستوونەکێ','صف × عمود','row × column'),...C.map(r=>'['+r.map(fr).join('   ')+']')],mstr(C))}
+  if(B&&/\+|plus|جمع/.test(t)&&A.length===B.length&&A[0].length===B[0].length){const C=A.map((r,i)=>r.map((v,j)=>v+B[i][j]));return R([mstr(A)+' + '+mstr(B),...C.map(r=>'['+r.map(fr).join('   ')+']')],mstr(C))}
+  if(B&&/-|minus|طرح/.test(t.replace(/\[[^\]]*\]/g,m=>'M'))&&A.length===B.length&&A[0].length===B[0].length){const C=A.map((r,i)=>r.map((v,j)=>v-B[i][j]));return R([mstr(A)+' − '+mstr(B),...C.map(r=>'['+r.map(fr).join('   ')+']')],mstr(C))}return null});
+/* ---- vectors & coordinate geometry ---- */
+const tuples=t=>[...t.matchAll(/\(\s*(-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?)+)\s*\)/g)].map(m=>m[1].split(',').map(Number));
+add('coord',(t)=>{const P=tuples(t);if(!P.length)return null;const A=P[0],B=P[1],tn=nk(t);
+  if(B&&A.length===2&&B.length===2&&kw(t,'slope|gradient|ميل|شيب|distance|مسافه|midpoint|منتصف|ناڤهراست|دووری|equation|معادله|هاوکێشا')){const[x1,y1]=A,[x2,y2]=B,L=['A('+x1+', '+y1+')  B('+x2+', '+y2+')'];const want=k=>kw(t,k),all=!want('slope|gradient|ميل|شيب|distance|مسافه|midpoint|منتصف|ناڤهراست|دووری|equation|معادله|هاوکێشا');let val='';
+    if(all||want('distance|مسافه|دووری')){const d=Math.hypot(x2-x1,y2-y1);L.push(T('دووری = √((x₂−x₁)² + (y₂−y₁)²) = ','المسافة = √((x₂−x₁)² + (y₂−y₁)²) = ','Distance = √((x₂−x₁)² + (y₂−y₁)²) = ')+'√('+fr((x2-x1)**2+(y2-y1)**2)+') = '+dec(d,6));val=val||dec(d,6)}
+    if(all||want('midpoint|منتصف|ناڤهراست')){L.push(T('نیڤا ڕێکێ = ((x₁+x₂)/2 , (y₁+y₂)/2) = ','نقطة المنتصف = ((x₁+x₂)/2 , (y₁+y₂)/2) = ','Midpoint = ((x₁+x₂)/2 , (y₁+y₂)/2) = ')+'('+fr((x1+x2)/2)+', '+fr((y1+y2)/2)+')');val=val||'('+fr((x1+x2)/2)+', '+fr((y1+y2)/2)+')'}
+    if(all||want('slope|gradient|ميل|شيب|equation|معادله|هاوکێشا')){if(x2===x1){L.push(T('خەتەکێ ستوونییە: x = ','مستقيم عمودي: x = ','Vertical line: x = ')+fr(x1));val=val||'x = '+fr(x1)}else{const m=(y2-y1)/(x2-x1),b=y1-m*x1;L.push(T('شیب m = (y₂−y₁)/(x₂−x₁) = ','الميل m = (y₂−y₁)/(x₂−x₁) = ','Slope m = (y₂−y₁)/(x₂−x₁) = ')+'('+fr(y2-y1)+')/('+fr(x2-x1)+') = '+fr(m));if(all||want('equation|معادله|هاوکێشا')){L.push('y − y₁ = m(x − x₁)',T('هاوکێشا: y = ','المعادلة: y = ','Equation: y = ')+polyStr([b,m],'x').replace(/^/,''))}val=val||'y = '+polyStr([b,m],'x')}}
+    return R(L,val,x2===x1?null:['y = '+polyStr([y1-(y2-y1)/(x2-x1)*x1,(y2-y1)/(x2-x1)],'x')])}
+  if(B&&kw(t,'dot|ضرب نقطي|ضرب عددي|cross|ضرب اتجاهي|ضرب متجهي|magnitude|angle|زاويه|الزاويه')&&A.length===B.length){const d=A.reduce((s,a,i)=>s+a*B[i],0),mA=Math.hypot(...A),mB=Math.hypot(...B);const L=['a = ('+A.join(', ')+')   b = ('+B.join(', ')+')'];
+    if(/cross|اتجاهي|متجهي/.test(tn)&&A.length===3){const c=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];L.push('a × b = (a₂b₃ − a₃b₂ , a₃b₁ − a₁b₃ , a₁b₂ − a₂b₁)','= ('+c.map(fr).join(', ')+')');return R(L,'('+c.map(fr).join(', ')+')')}
+    L.push('a · b = '+A.map((a,i)=>'('+a+')('+B[i]+')').join(' + ')+' = '+fr(d));if(/angle|زاويه/.test(tn)){const th=Math.acos(d/(mA*mB))*180/Math.PI;L.push('|a| = '+dec(mA,4)+', |b| = '+dec(mB,4),'cos θ = '+dec(d/(mA*mB),6),'θ = '+dec(th,4)+'°');return R(L,dec(th,4)+'°')}return R(L,fr(d))}
+  if(!B&&kw(t,'magnitude|length|norm|طول|مقدار|معيار')){const m=Math.hypot(...A);return R(['v = ('+A.join(', ')+')','|v| = √('+A.map(a=>a+'²').join(' + ')+') = √'+fr(A.reduce((s,a)=>s+a*a,0))+' = '+dec(m,6)],dec(m,6))}
+  return null});
+/* ---- linear systems with 3 (or more) unknowns, Gauss ---- */
+add('system3',(t)=>{const parts=t.split(/[;\n]+/).map(s=>s.trim()).filter(Boolean);if(parts.length<3||!parts.every(p=>p.split('=').length===2))return null;const vs=[...new Set(parts.join(' ').replace(/sqrt|abs|sin|cos|tan|log|ln|pi|exp/g,'').match(/[a-z]/g)||[])].sort();if(vs.length!==parts.length||vs.length>4)return null;
+  const rows=parts.map(p=>{const[l,r]=p.split('=');const f=MATH.toJS(MATH.parse(l+'-('+r+')'));const e=o=>f(o);const z={};vs.forEach(v=>z[v]=0);const c0=e(z);const co=vs.map(v=>{const o={...z};o[v]=1;return e(o)-c0});const o2={};vs.forEach((v,i)=>o2[v]=i+2.5);const chk=e(o2),pred=c0+co.reduce((s,c,i)=>s+c*(i+2.5),0);if(Math.abs(chk-pred)>1e-6)throw new Error('nonlin');return[...co,-c0]});
+  const n=vs.length,M=rows.map(r=>r.slice());const L=parts.map((p,i)=>'('+(i+1)+')  '+p);const show=()=>M.map(r=>'['+r.slice(0,n).map(fr).join('  ')+' | '+fr(r[n])+']').join('   ');L.push(T('ماتریکسا فرەوانکری: ','المصفوفة الموسّعة: ','Augmented matrix: ')+show());
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12){L.push(T('سیستەم یان چارەسەرێ نینە یان ب ژمارەکا بێ‌سنور','النظام إما بلا حل أو له حلول لا نهائية','The system has no unique solution'));return R(L,'')}if(p!==c){[M[p],M[c]]=[M[c],M[p]];L.push(T('گوهۆڕینا ڕیزان R','تبديل الصفين R','Swap rows R')+(c+1)+' ↔ R'+(p+1))}const pv=M[c][c];if(pv!==1){M[c]=M[c].map(x=>x/pv);L.push('R'+(c+1)+' ÷ '+fr(pv))}
+    for(let r=0;r<n;r++)if(r!==c&&Math.abs(M[r][c])>1e-12){const f=M[r][c];M[r]=M[r].map((x,k)=>x-f*M[c][k]);L.push('R'+(r+1)+' − ('+fr(f)+') R'+(c+1))}L.push(show())}
+  const sol=vs.map((v,i)=>v+' = '+fr(M[i][n]));L.push(...sol);return R(L,sol.join(' ,  '))});
+/* ---- wrapper: handlers first, then the original solver (with mixed numbers) ---- */
+MP.orig.solve=MATH.solve;
+MATH.solve=function(src){const raw=String(src==null?'':src);let t=raw;
+  const r=MP.run(raw);if(r)return r;
+  t=t.replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)/g,'($1+$2/$3)');
+  return MP.orig.solve(t)};
+MP.solve=MATH.solve;
+})();
+
+/* mp4: math keypad (works in every dialog), grade levels 1-12, iPad keyboard-aware dialogs, assistant hooks */
+const MPUI={};(()=>{const{T}=MP;
+let lastField=null;
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')&&t.closest&&t.closest('#modal'))lastField=t;
+  if(t&&t.closest&&t.closest('.dlg')){setTimeout(()=>{try{t.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}},350)}});
+function put(f,txt){if(!f||!f.isConnected)return;if(f.type==='number'){if(/^[0-9.\-]$/.test(txt)){f.value=(f.value||'')+txt;f.dispatchEvent(new Event('input'))}return}
+  const s=f.selectionStart==null?f.value.length:f.selectionStart,e=f.selectionEnd==null?s:f.selectionEnd;f.setRangeText(txt,s,e,'end');try{f.focus()}catch(_){}f.dispatchEvent(new Event('input'))}
+function back(f){if(!f||!f.isConnected)return;if(f.type==='number'){f.value=(f.value||'').slice(0,-1);return}const s=f.selectionStart==null?f.value.length:f.selectionStart,e=f.selectionEnd==null?s:f.selectionEnd;if(s!==e)f.setRangeText('',s,e,'end');else if(s>0)f.setRangeText('',s-1,s,'end');try{f.focus()}catch(_){}}
+const ROWS=[
+ [['+','+'],['−','-'],['×','*'],['÷','/'],['=','='],['^','^'],['(','('],[')',')'],['⌫',null]],
+ [['7'],['8'],['9'],['x'],['y'],['π','pi'],['√','sqrt('],['|x|','abs('],['%','%']],
+ [['4'],['5'],['6'],['<','<'],['>','>'],['≤','<='],['≥','>='],['!','!'],[',',',']],
+ [['1'],['2'],['3'],['0'],['.','.'],['/','/'],[';','; '],[':',':'],['␣',' ']],
+ [['sin','sin('],['cos','cos('],['tan','tan('],['log','log('],['ln','ln('],['e^','e^('],['x²','^2'],['x³','^3'],['i','i']]];
+MPUI.pad=(getF)=>{const g=el('div',{class:'keys kpad'});
+  ROWS.forEach(row=>row.forEach(([lab,ins])=>g.append(el('button',{type:'button',class:'k'+(ins===null?' kb':''),onpointerdown:ev=>ev.preventDefault(),onmousedown:ev=>ev.preventDefault(),onclick:()=>{const f=getF()||lastField;if(ins===null)back(f);else put(f,ins===undefined?lab:ins)}},lab))));
+  return g};
+MPUI.kbToggle=(getFs)=>{const b=el('button',{type:'button',class:'chip',onclick:()=>{const on=b.dataset.off!=='1';b.dataset.off=on?'1':'0';getFs().forEach(f=>f.setAttribute('inputmode',on?'none':'text'));b.textContent=on?T('⌨ کلاڤیێ سیستەمی ڤەکە','⌨ إظهار لوحة النظام','⌨ Show system keyboard'):T('⌨ بەس کلاڤیێ من','⌨ لوحتي فقط (إخفاء لوحة النظام)','⌨ My keypad only')}},T('⌨ بەس کلاڤیێ من','⌨ لوحتي فقط (إخفاء لوحة النظام)','⌨ My keypad only'));return b};
+/* ---------- grade levels ---------- */
+const LV=[
+ {id:'1',lab:['پۆل ١–٣','الصفوف 1–3','Grades 1–3'],topics:[
+  [['کۆمکرن و دەرهێنان (ب قۆناغان)','الجمع والطرح بالخطوات','Add & subtract (steps)'],['47+38','205-87','1000-457','9+8']],
+  [['لێکدان و دابەشکرن','الضرب والقسمة','Multiply & divide'],['6*7','23*4','48*36','125/5','100/8']],
+  [['ژمارە و بەراوردکرن','الأعداد والمقارنة','Numbers & comparing'],['expanded 4582','compare 45 54 38','even 27','multiples of 5','roman 2024']],
+  [['پێڤانە و دەم','القياس والوقت','Measures & time'],['5 km to m','2 h to min','3 kg to g','100 c to f']]]},
+ {id:'4',lab:['پۆل ٤–٦','الصفوف 4–6','Grades 4–6'],topics:[
+  [['کەسر','الكسور','Fractions'],['3/4+1/2','2 1/2 + 1 3/4','5/6-1/3','2/3*3/4','compare 3/4 0.8 5/8']],
+  [['دەهی و سەدی','العشرية والنسبة المئوية','Decimals & percent'],['0.5+0.25','15% of 80','increase 200 by 15%','discount 80 by 25%','round 3.14159 to 2','what percent is 30 of 120']],
+  [['هەڤپشک و بەشکەر','المضاعفات والعوامل','Factors & multiples'],['factors of 36','gcd(24,36)','lcm(12,18)','is 29 prime','divisible 252','factor(360)']],
+  [['ئەندازە','الهندسة','Geometry'],['area rectangle 4 5','area triangle 3 4','perimeter square 7','area circle r=5','volume cuboid 3 4 5']],
+  [['ئامار','الإحصاء','Statistics'],['mean 2,4,6,8','median 3,1,4,1,5','mode 1,2,2,3','range 3,9,4']]]},
+ {id:'7',lab:['پۆل ٧–٩','الصفوف 7–9','Grades 7–9'],topics:[
+  [['هاوکێشە','المعادلات','Equations'],['2x+3=11','3x-7=2x+5','x/2=5','2(x+1)=x+7','x^2-5x+6=0']],
+  [['نایەکسانی','المتباينات','Inequalities'],['2x+3>7','-2x+4<10','|x-3|=2','|x-3|<2']],
+  [['ڕێژە و هاوڕێژەیی','النسبة والتناسب','Ratio & proportion'],['3:4=x:12','ratio 12:18','divide 120 in ratio 2:3']],
+  [['ئەلجەبر','الجبر','Algebra'],['expand (x+1)^2','factor x^2-9','(x+1)(x-2)','x+y=10; x-y=2','2^10','sqrt(50)']],
+  [['ئەندازە','الهندسة','Geometry'],['pythagoras 3 4','area circle r=7','volume cylinder r=2 h=5','volume cone r=3 h=4','volume sphere r=3']],
+  [['زنجیرە و ئامار','المتتاليات والإحصاء','Sequences & stats'],['sequence 2,5,8,11','arithmetic a1=2 d=3 n=10','geometric a1=2 r=3 n=5','sum 1 to 100']]]},
+ {id:'10',lab:['پۆل ١٠–١٢','الصفوف 10–12','Grades 10–12'],topics:[
+  [['دالە و هاوکێشێن بلند','الدوال والمعادلات العليا','Functions & polynomials'],['vertex x^2-4x+3','x^3-6x^2+11x-6=0','x^2+2x+5=0','x^2-5x+6>0','factor 2x^2+7x+3']],
+  [['سێگۆشەیی (ب پلە)','حساب المثلثات (بالدرجات)','Trigonometry (degrees)'],['sin(30)','cos(60)','tan(45)','sin(45)','asin(0.5)','sin(30)+cos(60)']],
+  [['لۆگاریتم و توان','اللوغاريتمات والأسس','Logs & exponents'],['log2(8)','log(8,2)','2^x=8','ln(e)']],
+  [['وەرگیراو و ئینتیگرال و سنوور','المشتقات والتكامل والنهايات','Calculus'],['derivative of x^3+2x','d/dx sin(2x)','integral x^2','integral of 3x^2 from 0 to 2','limit x->2 (x^2-4)/(x-2)','lim x->inf 1/x']],
+  [['ڕێکخستن و ئەگەر','التباديل والتوافيق','Counting'],['5!','C(5,2)','5P2','combination 6 3']],
+  [['ژمارێن ئاڵۆز و ماتریکس و ڤێکتەر','الأعداد المركبة والمصفوفات والمتجهات','Complex, matrices, vectors'],['(2+3i)*(1-i)','|3+4i|','sqrt(-4)','det [[1,2],[3,4]]','inverse [[1,2],[3,4]]','[[1,2],[3,4]]*[[5,6],[7,8]]','distance (1,2) (4,6)','slope (1,2) (3,8)','dot (1,2,3) (4,5,6)']],
+  [['سیستەمێ سێ نەزانراو','نظام ثلاث معادلات','3×3 system'],['x+y+z=6; x-y+z=2; 2x+y-z=1']]]}];
+MPUI.LEVELS=LV;
+const lvOf=g=>{g=+g;return g<=3?'1':g<=6?'4':g<=9?'7':'10'};
+MPUI.lvOf=lvOf;
+MATHUI.open=function(seed,level){const inp=el('textarea',{rows:2,class:'ta',dir:'ltr',inputmode:'text',autocapitalize:'off',autocomplete:'off',autocorrect:'off',spellcheck:'false',placeholder:L('نموونە: 2x+3=11','مثال: 2x+3=11','e.g. 2x+3=11'),style:'font-size:20px;text-align:left'});inp.value=seed||'';const outd=el('div',{class:'mout'});let last=null;
+  const run=()=>{outd.replaceChildren();last=null;try{const r=MATH.solve(inp.value);last=r;r.lines.forEach((l,i)=>outd.append(el('div',{class:'ml'+(i===r.lines.length-1&&r.value?' fin':''),dir:'auto'},l)));if(r.value&&!/^[0-9.\-]+$/.test(r.lines[r.lines.length-1]))outd.append(el('div',{class:'ml ans',dir:'auto'},'⟹ '+r.value))}catch(e){outd.append(el('div',{class:'ml err'},'⚠ '+(e.message||e)))}
+    plot.hidden=!(last&&last.plot);add.hidden=!last};
+  const kp=MPUI.pad(()=>inp),kb=MPUI.kbToggle(()=>[inp]);
+  const tabs=el('div',{class:'lvtabs'}),body=el('div',{class:'lvbody'});let cur=level?lvOf(level):null;
+  const draw=()=>{tabs.replaceChildren();LV.forEach(l=>tabs.append(el('button',{type:'button',class:'chip lvt'+(cur===l.id?' on':''),onclick:()=>{cur=cur===l.id?null:l.id;draw()}},T(...l.lab))));body.replaceChildren();const l=LV.find(x=>x.id===cur);
+    if(!l){body.append(el('p',{class:'hint'},T('پۆلەکێ هەلبژێرە دا هەمی بابەتان ببینی','اختر مرحلة لعرض المواضيع وأمثلتها','Pick a stage to see its topics')));return}
+    l.topics.forEach(([h,ex])=>{body.append(el('b',{class:'sm'},T(...h)));const row=el('div',{class:'chips sm'});ex.forEach(e=>row.append(el('button',{type:'button',class:'chip',onclick:()=>{inp.value=e;run();try{outd.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(_){}}},e)));body.append(row)})};
+  draw();
+  const add=btn(L('بنێرە سەر تەختێ','أضف إلى اللوح','Put on board'),()=>{if(!last)return;const v=page().view,it={...newItemBase(),t:'tx',x:(VW/2-v.x)/v.z-180,y:(VH/2-v.y)/v.z-120,s:last.lines.join('\n')+(last.value?'\n⟹ '+last.value:''),c:'#12263f',size:26,box:true,bg:'#e8f1ff'};page().items.push(it);S.sel=[it.id];S.tool='select';markTool();updCtx();MODAL.close();commit();paint()});add.hidden=true;
+  const plot=btn(L('بکێشە گراف','ارسم الدالة','Plot'),()=>{const f=last&&last.plot&&last.plot[0];MODAL.close();GRAPH.dlg(null,f)});plot.hidden=true;
+  const copy=btn(L('کۆپی','نسخ','Copy'),()=>{if(last)navigator.clipboard&&navigator.clipboard.writeText(last.lines.join('\n')).then(()=>toast('✔'),()=>{})});
+  dlg(L('ماتماتیک','الرياضيات','Math'),[inp,el('div',{class:'row'},btn(L('چارەسەر بکە','احسب / حل','Solve'),run,'pri big'),kb),outd,tabs,body,kp],[add,plot,copy],true);setTimeout(()=>{if(!/iP(hone|ad|od)/.test(navigator.userAgent))inp.focus()},80);if(seed)run()};
+/* ---------- the graph dialog gets the same keypad + quick functions ---------- */
+MPUI.plotExtras=(ins)=>{const FUNS=['x^2','x^3','2x+1','sin(x)','cos(x)','tan(x)','sqrt(x)','abs(x)','1/x','e^x','ln(x)','x^2-4'];let cur=ins[0];ins.forEach(i=>i.addEventListener('focus',()=>{cur=i}));
+  const chips=el('div',{class:'chips sm'});FUNS.forEach(f=>chips.append(el('button',{type:'button',class:'chip',onclick:()=>{const t=ins.find(i=>!i.value)||cur;t.value=f;cur=t}},f)));
+  return el('div',null,el('b',{class:'sm'},T('دالێن ئامادە','دوال جاهزة','Quick functions')),chips,MPUI.pad(()=>cur),MPUI.kbToggle(()=>ins))};
+/* ---------- iPad: dialogs and the assistant rise above the on-screen keyboard ---------- */
+if(window.visualViewport){const vv=window.visualViewport;const fit=()=>{const h=vv.height,top=vv.offsetTop,kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);document.documentElement.style.setProperty('--vvh',h+'px');
+    for(const id of['modal','sheet']){const e=document.getElementById(id);if(e){e.style.top=top+'px';e.style.height=h+'px';e.style.bottom='auto'}}
+    const ai=document.getElementById('ai');if(ai)ai.style.bottom=kb+'px';const tl=document.getElementById('tools');if(tl)tl.style.bottom=(kb?kb+6:6)+'px'};
+  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
+})();
+/* ---------- assistant: maths commands ---------- */
+(()=>{const T=(k,a,e)=>L(k,a,e),A=AI.reg,Rr=AI.R,nums=AI.nums;
+A('math_open','Open the maths panel (optionally at a school grade 1-12). args: grade',a=>{MATHUI.open('',a.grade?MPUI.lvOf(a.grade):'4');return T('پەنێلا ماتماتیکێ ڤەبوو','فُتحت لوحة الرياضيات','Math panel opened')},{nocommit:true});
+Rr('(?:رياضيات|رياضه|ماتماتيك|ماتماتیک|math|maths)\\s*(?:ل?لصف|صف|پۆل|پول|grade|class)?\\s*(\\d{1,2})',t=>{const g=+(/(\d{1,2})/.exec(t)||[])[1];return g>=1&&g<=12?{act:'math_open',grade:g}:null});
+const DRAW=/(?:ارسم|ارسمي|draw|بكيشه|بکێشە|ضع|اضف|أضف|insert|create|اعمل|انشئ|اصنع|اكتب|نخب|make)/;
+Rr('.*[\\d].*',(t,raw)=>{if(DRAW.test(AI.RX?AI.RX(t):t)||DRAW.test(t))return null;try{const r=MP.runNamed(raw||t);if(!r)return null;if(r.name==='geometry'&&!MP.kw(raw||t,'area|perimeter|circumference|volume|surface|مساحه|محيط|حجم|سطح|ڕووبهر|دهوروبهر|قهبارە|pythag|فيثاغور'))return null;if(r.name==='column')return null;return{act:'solve',expr:raw||t}}catch(e){return null}});
+Object.assign(AI.CAT,{math_open:['math','ماتماتیک ب پۆلان','لوحة الرياضيات حسب الصف (1–12)','Maths by grade (1–12)','رياضيات للصف 5','math grade 8']});
+})();
 
 /* startup */
 (function(){
