@@ -1923,7 +1923,7 @@ A('distribute','Space 3+ selected items evenly. args: dir=h|v',a=>distribute(a.d
 A('flip','Mirror the selected items. args: dir=h|v',a=>flip(a.dir),{});
 A('rotate_selected','Rotate the selected items. args: deg (clockwise; freehand lines, lines, arrows, tools any angle; shapes multiples of 90)',a=>rotate(+a.deg||90),{});
 A('copy','Copy the selected items. args: cut=true to cut',a=>copy(!!a.cut),{});
-A('paste','Paste the copied items (works across pages)',()=>paste(),{});
+A('paste','Paste the copied items (works across pages); when nothing was copied inside the board it pastes a picture/text from the device clipboard',()=>{let n=clip.items.length;if(!n){try{n=JSON.parse(localStorage.getItem('wb-clip')||'[]').length}catch(e){}}if(!n){PASTE.fromClipboard();return '📋'}return paste()},{});
 A('select_type','Select every item of one kind. args: kind=strokes|shapes|text|images|graphs|tools',a=>selectType(a.kind),{nocommit:1});
 A('deselect','Clear the selection',()=>{S.sel=[];updCtx();paint();return '✔'},{nocommit:1});
 A('delete_type','Delete every item of one kind. args: kind=strokes|shapes|text|images|graphs|tools',a=>{selectType(a.kind);const n=S.sel.length;delSel();return '🗑 '+n},{danger:1});
@@ -2024,7 +2024,7 @@ const SETS={
  class:[['🏆',T('خالێن تیمان','لوحة نتائج','Scoreboard'),S1('scoreboard',{teams:3})],['🎡',T('چەرخ','عجلة الأسماء','Name wheel'),()=>fill('اختر طالب من ')],['⏱',T('دەمژمێر','مؤقت','Timer'),S1('timer',{minutes:5})],['🗳',T('دەنگدان','تصويت','Poll'),()=>fill('تصويت: نعم, لا')],
   ['🔦',T('ڕووناکی','كشاف','Spotlight'),S1('spotlight')],['🎭',T('پەردە','ستارة','Curtain'),S1('curtain')],['🧠',T('بیرهاتن','لعبة الذاكرة','Memory game'),S1('memory_game',{pairs:6})],['🎲',T('زار','نرد','Dice'),S1('dice',{n:1})],
   ['🔍',T('مەزنکەر','مكبرة','Magnifier'),S1('magnifier',{zoom:2})],['⏺',T('تۆمارکرن','تسجيل','Record'),S1('record',{on:true})],['🖥',T('وێنەیێ شاشەی','لقطة شاشة','Screenshot'),S1('screenshot')],['▶',T('دەنگ/ڤیدیۆ','صوت/فيديو','Audio/video'),S1('media')]]};
-const ALWAYS=[['🔲',T('چارەسەرکرن ب چوارگۆشە','حل بمستطيل','Solve ▭'),S1('solve_region')],['↶',T('پاشڤە','تراجع','Undo'),S1('undo')],['↷',T('پێشڤە','إعادة','Redo'),S1('redo')],['📋',T('ڤەدان','لصق','Paste'),S1('paste')],['☑',T('هەمی','تحديد الكل','Select all'),S1('select_all')],['➕',T('لاپەڕەکا نوی','صفحة جديدة','New page'),S1('new_page')],['💾',T('پاشەکەفتن','حفظ','Save'),S1('export_dialog')],['🤖',T('یاریدەدەر','المساعد','Assistant'),()=>AI.open()],['❔',T('هەمی فەرمان','كل الأوامر','All commands'),S1('all_commands')]];
+const ALWAYS=[['🔲',T('چارەسەرکرن ب چوارگۆشە','حل بمستطيل','Solve ▭'),S1('solve_region')],['↶',T('پاشڤە','تراجع','Undo'),S1('undo')],['↷',T('پێشڤە','إعادة','Redo'),S1('redo')],['🖼',T('ڤەدانا وێنەی','لصق صورة','Paste image'),S1('paste_image')],['📋',T('ڤەدان','لصق','Paste'),S1('paste')],['☑',T('هەمی','تحديد الكل','Select all'),S1('select_all')],['➕',T('لاپەڕەکا نوی','صفحة جديدة','New page'),S1('new_page')],['💾',T('پاشەکەفتن','حفظ','Save'),S1('export_dialog')],['🤖',T('یاریدەدەر','المساعد','Assistant'),()=>AI.open()],['❔',T('هەمی فەرمان','كل الأوامر','All commands'),S1('all_commands')]];
 const ITEM=[['⧉',T('کۆپی','نسخ','Copy'),S1('copy')],['✂',T('بڕین','قص','Cut'),S1('copy',{cut:true})],['⎘',T('دووبارە','تكرار','Duplicate'),S1('duplicate')],['🗑',T('ژێبرن','حذف','Delete'),S1('delete_selected')],
  ['⬆',T('بۆ پێش','للأمام','Front'),S1('order',{dir:'front'})],['⬇',T('بۆ پاش','للخلف','Back'),S1('order',{dir:'back'})],['↔',T('ڤەگوهاستنا ئاسۆیی','قلب أفقي','Flip H'),S1('flip',{dir:'h'})],['↕',T('ڤەگوهاستنا ستوونی','قلب عمودي','Flip V'),S1('flip',{dir:'v'})],
  ['⟳',T('زڤراندن','تدوير 90°','Rotate 90'),S1('rotate_selected',{deg:90})],['◐',T('شەفافی','شفافية 50%','Opacity 50'),S1('opacity',{percent:50})],['┄',T('پچڕپچڕ','متقطع','Dashed'),S1('dashed',{on:true})],['▢',T('چارچۆڤە','إطار','Frame'),S1('frame')],
@@ -2639,6 +2639,28 @@ A('solve_region','Let the user draw a rectangle around questions on the page/ima
 AI.R('(?:حل|اشرح|حلل|چارەسەر|solve|explain)\\s*(?:هذا|هذه|هاذ|المحدد|المحدَّد|المستطيل|المربع|ئەڤە|selected|selection|region|this)|حل المحدد|solve (?:the )?(?:selection|region|rectangle)',()=>({act:'solve_region'}));
 Object.assign(AI.CAT,{solve_region:['math','چارەسەرکرنا دیاریکری (ب وێنە)','حل المحدَّد (مستطيل حول الأسئلة)','Solve selection (draw around questions)','حل المحدد','solve selection']})})();
 
+/* paste a picture / text from the device clipboard (iPad: copy a photo, then long-press the board > paste image) */
+const PASTE=(()=>{
+const T=(k,a,e)=>L(k,a,e);
+const editable=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);
+function addText(s){s=String(s||'').trim();if(!s)return false;const p=page(),v=p.view,it={...newItemBase(),t:'tx',x:(VW/2-v.x)/v.z-120,y:(VH/2-v.y)/v.z-30,s,c:S.color,size:30};p.items.push(it);S.sel=[it.id];S.tool='select';markTool();updCtx();commit();paint();return true}
+async function handleData(files,text){const imgs=[...files].filter(f=>/^image\//.test(f.type));if(imgs.length){for(const f of imgs)await IO.addImageItem(f);toast('✔ '+T('وێنە هاتە ڤەدان','لُصقت الصورة','Image pasted')+(imgs.length>1?' ×'+imgs.length:''));return true}
+  if(text&&addText(text)){toast('✔ '+T('تێکست هاتە ڤەدان','لُصق النص','Text pasted'));return true}return false}
+function manual(){const box=el('div',{contenteditable:'true',class:'pastebox',style:'min-height:150px;border:2px dashed #1a73e8;border-radius:14px;padding:14px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px;color:#456;-webkit-user-select:text;user-select:text'},T('دەستێ خۆ ل ڤێرە بنێ ب درێژی، پاشی «ڤەدان / Paste» هلبژێرە','اضغط مطولاً هنا ثم اختر «لصق / Paste»','Long-press here, then choose “Paste”'));
+  box.addEventListener('paste',async e=>{e.preventDefault();const cd=e.clipboardData;if(!cd)return;const ok=await handleData(cd.files&&cd.files.length?cd.files:[...cd.items].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean),cd.getData('text/plain'));if(ok)MODAL.close();else toast(T('هیچ نەهاتە دیتن','لا يوجد ما يُلصق','Nothing to paste'))});
+  box.addEventListener('beforeinput',e=>{if(e.inputType==='insertText'||e.inputType==='insertCompositionText')e.preventDefault()});
+  dlg(T('ڤەدانا وێنەی','لصق صورة','Paste image'),[el('p',{class:'hint'},T('وێنەی ژ گالەریێ یان ژ هەر جهەکێ دی کۆپی بکە، پاشی ل ڤێرە ڤەدە.','انسخ الصورة من الصور أو أي تطبيق، ثم الصقها هنا.','Copy the picture from Photos or any app, then paste it here.')),box]);setTimeout(()=>{try{box.focus()}catch(_){}},200)}
+async function fromClipboard(){
+  if(navigator.clipboard&&navigator.clipboard.read){try{const items=await navigator.clipboard.read();let text=null;
+      for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){const bl=await it.getType(t);await IO.addImageItem(new File([bl],'paste.'+(t.split('/')[1]||'png'),{type:t}));toast('✔ '+T('وێنە هاتە ڤەدان','لُصقت الصورة','Image pasted'));return}if(!text&&it.types.includes('text/plain'))text=await(await it.getType('text/plain')).text()}
+      if(text&&addText(text)){toast('✔ '+T('تێکست هاتە ڤەدان','لُصق النص','Text pasted'));return}}catch(e){}}
+  manual()}
+return{fromClipboard,manual,handleData}})();
+(()=>{const A=AI.reg,T=(k,a,e)=>L(k,a,e);
+A('paste_image','Paste a picture (or text) from the device clipboard onto the board; asks the user to long-press and paste when the browser blocks direct access.',()=>{PASTE.fromClipboard();return T('وێنە ڤەدە','الصق الصورة','Paste the image')},{nocommit:true});
+AI.R('(?:الصق|لصق|ڤەدە|paste)\\s*(?:ال)?(?:صوره|صورة|وێنە|image|picture|photo)|(?:صوره|صورة|image|picture|photo)\\s*(?:من\\s*)?(?:الحافظه|الحافظة|clipboard)',()=>({act:'paste_image'}));
+Object.assign(AI.CAT,{paste_image:['edit','ڤەدانا وێنەی','لصق صورة من الجهاز','Paste image from device','الصق صورة','paste image']})})();
+
 /* startup */
 (function(){
 S.pages=[newPage()];S.cur=0;resize();fitView(page());
@@ -2654,7 +2676,7 @@ window.WB={AI,S,IO,MATH,GRAPH,LAB,MECH,DIFF,LIGHT,page,commit,paint,newPage};
 })();
 
 /* drop / paste: files open as real pages */
-(function(){const ok=f=>/^image\//.test(f.type)||f.type==='application/pdf'||/\.(pdf|json|wbp)$/i.test(f.name);document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});document.addEventListener('drop',e=>{const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(ok);if(!fs.length)return;e.preventDefault();IO.addFiles(fs)});document.addEventListener('paste',e=>{if(/INPUT|TEXTAREA/.test((e.target||{}).tagName))return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(ok);if(fs.length){e.preventDefault();IO.addFiles(fs)}})})();
+(function(){const ok=f=>/^image\//.test(f.type)||f.type==='application/pdf'||/\.(pdf|json|wbp)$/i.test(f.name);document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});document.addEventListener('drop',e=>{const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(ok);if(!fs.length)return;e.preventDefault();IO.addFiles(fs)});document.addEventListener('paste',e=>{const t=e.target||{};if(/INPUT|TEXTAREA/.test(t.tagName)||t.isContentEditable)return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(ok);if(!fs.length)return;e.preventDefault();const im=fs.filter(f=>/^image\//.test(f.type)),rest=fs.filter(f=>!/^image\//.test(f.type));(async()=>{for(const f of im)await IO.addImageItem(f);if(rest.length)IO.addFiles(rest)})()})})();
 
 
 </script>
