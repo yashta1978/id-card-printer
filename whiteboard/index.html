@@ -350,6 +350,12 @@ textarea[dir=ltr],input[dir=ltr]{font-family:ui-monospace,Menlo,Consolas,"Courie
 .qz-stage .ti,.qz-stage input{flex:none;height:auto;min-height:54px}
 .lz-row>button:not(.chip){border:1px solid var(--bd);background:var(--paper2);color:var(--text);border-radius:12px;padding:8px 14px;min-height:44px}
 
+/* scroll fixes for iOS Safari: one scroll container, visible-viewport height */
+#sheet .sh{overflow:hidden;max-height:min(88vh,calc(100dvh - 90px))}
+#sheet .sb{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.dlg{max-height:min(90vh,calc(100dvh - 40px))}
+.dlg .db{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
 </style>
 </head>
 <body>
@@ -3324,14 +3330,22 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
   const PWD={en:'p. ',ar:'ص ',ku:'ل '};
   function blang(text){const t=String(text||'').slice(0,4000);const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length,la=(t.match(/[A-Za-z]/g)||[]).length;if(ar>la)return /[ێەۆڤڕڵ]/.test(t)?'ku':'ar';return la?'en':LANG}
   function pw(rec,p){const pg=rec&&rec.src&&rec.src.pages&&rec.src.pages.length?rec.src.pages.map(q=>q.text).join(' '):(rec&&rec.title)||'';return PWD[blang(pg)]+p}
-  function placeTab(rec,tab){const a=rec.analysis;const items=[];const pn=p=>p?' ('+pw(rec,p)+')':'';if(page().items.length)newPageFor(rec.title);let n=0;const col=()=>NOTE[n++%NOTE.length];let y=80;
-    const put=(head,lines)=>{if(!lines.length)return;let k=0;while(k<lines.length){const chunk=lines.slice(k,k+8);k+=8;const it=addNote(head+'\n'+chunk.join('\n'),{sx:30,sy:y,bg:col(),w:560,size:22});const m=txMeasure(it);y+=m.h*page().view.z+16;items.push(it)}};
+  async function placeTab(rec,tab){const a=rec.analysis;const items=[];let n=0;const col=()=>NOTE[n++%NOTE.length];const pn=p=>p?' ('+pw(rec,p)+')':'';
+    const cp=page();let nx=0,ny=0;
+    if(cp.size!=='inf'||cp.src){
+      /* fixed pages clip anything outside them, so the book page is copied (with its marks) to a new board page and the notes go beside the copy */
+      try{const sc=Math.min(1,1100/Math.max(cp.w||1100,cp.h||1100));const c=await IO.renderPage(cp,sc,{max:1600});const bl=await IO.toBlob(c,'image/jpeg',.85);const id=uid();S.assets.set(id,{blob:bl,w:c.width,h:c.height});const w=cp.w||c.width,h=cp.h||c.height;
+        newPageFor(rec.title);const pp=page();pp.items.push({...newItemBase(),t:'im',a:id,x:0,y:0,w,h});nx=w+60;ny=0}
+      catch(e){newPageFor(rec.title)}
+    }else if(cp.items.length){const b=IO.bounds(cp);nx=b[2]+60;ny=b[1]}
+    let y=ny;
+    const put=(head,lines)=>{if(!lines.length)return;let k=0;while(k<lines.length){const chunk=lines.slice(k,k+8);k+=8;const it=addNote(head+'\n'+chunk.join('\n'),{x:nx,y,bg:col(),w:560,size:22});const m=txMeasure(it);y+=m.h+16;items.push(it)}};
     if(tab==='summary')put(rec.title+' — '+T('کورتی','ملخص','Summary'),a.summary.map(x=>'• '+x.t+pn(x.p)));
     else if(tab==='definitions')put(T('پێناسە','تعاريف','Definitions'),a.definitions.map(x=>'◆ '+x.term+': '+x.def+pn(x.p)));
     else if(tab==='laws')put(T('یاسا','قوانين','Laws'),a.laws.map(x=>'▸ '+x.name+(x.formula?': '+x.formula:'')+pn(x.p)));
     else if(tab==='keypoints')put(T('خالێن گرنگ','نقاط مهمة','Key points'),a.keypoints.map(x=>'★ '+x.t+pn(x.p)));
     else if(tab==='homework')put(T('ئەرک','الواجب','Homework'),a.homework.map((x,i)=>(i+1)+') '+x.q+pn(x.p)));
-    if(!items.length){toast(T('چ نینە بۆ دانانێ','لا شيء لوضعه','Nothing to place'));return}fitAll(page());S.sel=items.map(i=>i.id);S.tool='select';markTool();updCtx();done(T('هاتە دانان ل سەر تەختێ','وُضع على اللوح','Placed on the board'))}
+    if(!items.length){toast(T('چ نینە بۆ دانانێ','لا شيء لوضعه','Nothing to place'));return}fitAll(page());S.sel=items.map(i=>i.id);S.tool='select';markTool();updCtx();commit();paint();done(T('هاتە دانان ل تەنشت پەڕێ','وُضع بجانب الصفحة','Placed beside the page'))}
   /* ---------- lesson dialog ---------- */
   const TABS=()=>[['summary',T('کورتی','ملخص','Summary')],['definitions',T('پێناسە','تعاريف','Definitions')],['laws',T('یاسا','قوانين','Laws')],['keypoints',T('خالێن گرنگ','نقاط','Key points')],['homework',T('ئەرک','الواجب','Homework')],['tools',T('چالاکی','أنشطة','Activities')]];
   function jump(label){const i=S.pages.findIndex((p,k)=>label===(p.src&&p.src.k==='pdf'?p.src.n:k+1));if(i<0){toast(T('پەڕ ل ڤێ پرۆژێ نینە','الصفحة غير موجودة في هذا المشروع','That page is not in this project'));return}MODAL.close();gotoPage(i)}
@@ -3360,7 +3374,7 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
     dlg(T('دەرس','الدرس','Lesson'),[el('div',{class:'lz-bar'},ti,badge),el('div',{class:'lz-row'},sub,gr,un),tabs,body,el('p',{class:'hint'},T('هەر خالەک ب ژمارا پەڕێ؛ ⚠ واتە ل تێکستێ پەڕێ نەهاتە دیتن. دەستکاریا هەر خالەکێ بکە و پشتی پشکنینێ پەسەند بکە.','كل نقطة مع رقم صفحتها؛ ⚠ يعني لم أجدها في نص الصفحة. عدّل أي نقطة ثم اعتمد الدرس بعد مراجعتك.','Each point carries its page number; ⚠ means it was not found in the page text. Edit anything, then approve after you have checked.'))],foot,true)}
   async function openLesson(id){const r=await DB.get('lib',id);if(!r){toast(T('نەهاتە دیتن','غير موجود','Not found'));return}cur=r;afterPageChange();lessonDlg(r,'summary')}
   /* ---------- board activities ---------- */
-  function newPageFor(name){const p=newPage({size:'inf',bg:'plain',bgc:'#ffffff'});p.name=name;S.pages.splice(S.cur+1,0,p);S.cur++;fitView(p);return p}
+  function newPageFor(name){const p=newPage({size:'inf',bg:'plain',bgc:'#ffffff'});p.name=name;S.pages.splice(S.cur+1,0,p);S.cur++;fitView(p);try{afterPageChange()}catch(e){}return p}
   function fitAll(p){const its=p.items;if(!its.length)return;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const it of its){const q=bbox(it);a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[2]);d=Math.max(d,q[3])}const w=c-a,h=d-b,z=Math.min(1.2,(VW-60)/Math.max(w,1),(VH-170)/Math.max(h,1));p.view={x:(VW-w*z)/2-a*z,y:120+(VH-170-h*z)/2-b*z,z,set:true}}
   function wordWall(rec){const defs=rec.analysis.definitions;if(!defs.length){toast(T('چ پێناسە نینن','لا توجد تعاريف','No definitions yet'));return}newPageFor(T('دیوارێ وشەیان','جدار الكلمات','Word wall'));const p=page();const[x0,y0]=toW(60,100);
     addNote(rec.title,{x:x0,y:y0-10,box:false,size:40,w:900,bg:null,c:'#12263f'});const cols=Math.min(4,Math.max(2,Math.ceil(Math.sqrt(defs.length))));let k=0;
