@@ -455,7 +455,7 @@ function itemBitmap(it){if(typeof IO!=='undefined'&&IO.tmp&&IO.tmp.has(it.a))ret
 /* ---------- view ---------- */
 function resize(){const r=cv.getBoundingClientRect();VW=r.width;VH=r.height;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);paint()}
 function fitView(p){p=p||page();const pad=24;
-  if(p.size==='inf'){p.view={x:VW/2,y:VH/2,z:1,set:true};return}
+  if(p.size==='inf'){const im=p.fit==='top'&&p.items.find(i=>i.t==='im'&&i.base);if(im&&VW){const z=(VW-24)/im.w;p.view={x:12-im.x*z,y:Math.min(150,Math.max(8,(VH-im.h*z)/2))-im.y*z,z,set:true};return}p.view={x:VW/2,y:VH/2,z:1,set:true};return}
   const z=Math.min((VW-pad)/p.w,(VH-pad)/p.h);p.view={x:(VW-p.w*z)/2,y:Math.max(8,(VH-p.h*z)/2),z,set:true}}
 const toW=(x,y)=>{const v=page().view;return[(x-v.x)/v.z,(y-v.y)/v.z]};
 const toS=(x,y)=>{const v=page().view;return[x*v.z+v.x,y*v.z+v.y]};
@@ -882,6 +882,7 @@ function updCtx(){const b=$('#ctxbar'),p=page();const items=p?p.items.filter(i=>
   if(items.some(i=>i.t==='sh'))kids.push(btn('📏',()=>{const f=!items.find(i=>i.t==='sh').len;for(const it of items)if(it.t==='sh')it.len=f;commit();paint()},'',L('دریژی','الأطوال','Lengths')));
   if(one&&one.t==='tx')kids.push(btn('✎',()=>TXT.edit(one)));
   if(one&&one.t==='gr')kids.push(btn('✎',()=>GRAPH.dlg(one)));
+  if(one&&one.t==='im')kids.push(btn('✂',()=>CROP.open(one),'',L('بڕینا وێنەی','قص الصورة','Crop image')));
   if(one&&one.t==='tool'&&one.k==='comp')kids.push(btn(one.draw?'✏ ON':'✏ OFF',()=>{one.draw=!one.draw;updCtx()},one.draw?'on':'',L('کێشان','رسم','Draw')));
   kids.push(btn('⬆',()=>{reorder(items,1)},'',L('بینە پێش','للأمام','Front')),btn('⬇',()=>{reorder(items,-1)},'',L('ببە پاش','للخلف','Back')));
   b.replaceChildren(...kids)}
@@ -971,11 +972,11 @@ const IO={tmp:new Map(),lastBlob:null,pdfLib:null,
       if(nm.endsWith('.json')||nm.endsWith('.wbp')){await this.openProject(f);proj=true;continue}
       if(f.type==='application/pdf'||nm.endsWith('.pdf')){prog.textContent=f.name;const bytes=await f.arrayBuffer();if(!bytes.byteLength)throw new Error(L('فایل ڤالایە (ئەگەر د iCloud دایە ڕاکێشە خوارێ)','الملف فارغ (إن كان في iCloud فنزّله أولاً)','The file is empty (if it is in iCloud, download it first)'));const fid=uid();S.files.set(fid,{name:f.name,bytes,doc:null});const doc=await this.getDoc(fid);
         for(let i=1;i<=doc.numPages;i++){prog.textContent=f.name+'  '+i+' / '+doc.numPages;const pg=await doc.getPage(i),vp=pg.getViewport({scale:96/72});added.push(newPage({size:'pdf',w:Math.round(vp.width),h:Math.round(vp.height),src:{k:'pdf',f:fid,n:i},name:f.name}));if(i%20===0)await new Promise(r=>setTimeout(r));}}
-      else if(f.type.startsWith('image/')){prog.textContent=f.name;const bl=await this.shrink(f),bm=await createImageBitmap(bl),id=uid();S.assets.set(id,{blob:bl,w:bm.width,h:bm.height});const k=Math.min(1,1400/bm.width);added.push(newPage({size:'img',w:Math.round(bm.width*k),h:Math.round(bm.height*k),src:{k:'img',a:id}}))}}
+      else if(f.type.startsWith('image/')){prog.textContent=f.name;const bl=await this.shrink(f),bm=await createImageBitmap(bl),id=uid();S.assets.set(id,{blob:bl,w:bm.width,h:bm.height});BMP.set('a:'+id,{bm});const W=1000,H=Math.round(bm.height*W/bm.width);const np=newPage({size:'inf',bg:'plain',bgc:'#ffffff',fit:'top',name:f.name});np.items.push({...newItemBase(),t:'im',a:id,x:0,y:0,w:W,h:H,base:1});added.push(np)}}
     }catch(e){MODAL.sticky=false;MODAL.close();toast(L('نەهاتە ڤەکرن: ','تعذر الفتح: ','Could not open: ')+(e&&e.message||e),6000);return}
     MODAL.sticky=false;MODAL.close();if(proj&&!added.length)return;if(!added.length){toast(L('چ فایلێن دروست نینن','لا ملفات صالحة','No valid files'));return}
     if(S.pages.length===1&&!S.pages[0].items.length&&!S.pages[0].src){S.pages.splice(0,1,...added);S.cur=0}else{const at=S.pages.length;S.pages.push(...added);S.cur=at}
-    for(const p of added)fitView(p);commit();afterPageChange();toast(added.length+' '+L('پەڕ هاتنە زێدەکرن','صفحة أُضيفت','pages added'));try{await BOARD.afterUpload()}catch(e){}},
+    for(const p of added)fitView(p);commit();afterPageChange();if(added.some(p=>p.fit==='top'))toast(L('وێنە ل سەر تەختەیەکێ سپی. بۆ بڕینا لێواران: وێنەی هەلبژێرە پاشی ✂','الصورة على بورد أبيض. لقص الحواف: اختر الصورة ثم ✂','Image placed on a white board. To trim edges: select it, then ✂'),5000);else toast(added.length+' '+L('پەڕ هاتنە زێدەکرن','صفحة أُضيفت','pages added'));try{await BOARD.afterUpload()}catch(e){}},
   /* ----- render a page to a canvas ----- */
   bounds(p){if(p.size!=='inf')return[0,0,p.w,p.h];let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const it of p.items){const bb=bbox(it);a=Math.min(a,bb[0]);b=Math.min(b,bb[1]);c=Math.max(c,bb[2]);d=Math.max(d,bb[3])}
     if(a>c)return[0,0,1280,720];const m=40;a-=m;b-=m;c+=m;d+=m;let w=c-a,h=d-b;if(w<1280){a-=(1280-w)/2;c=a+1280}if(h<720){b-=(720-h)/2;d=b+720}return[a,b,c,d]},
@@ -3557,6 +3558,26 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
 
 
 
+/* v29 crop an image item: sliders for each edge, "auto" trims dark borders (phone photos of a screen) */
+const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
+  function auto(bm){const W=200,H=Math.max(1,Math.round(bm.height*W/bm.width)),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(bm,0,0,W,H);const d=g.getImageData(0,0,W,H).data;
+    const lum=(x,y)=>{const i=(y*W+x)*4;return .3*d[i]+.59*d[i+1]+.11*d[i+2]};const row=y=>{let s=0;for(let x=0;x<W;x++)s+=lum(x,y);return s/W},col=x=>{let s=0;for(let y=0;y<H;y++)s+=lum(x,y);return s/H};const dark=70,lim=.45;
+    let t=0;while(t<H*lim&&row(t)<dark)t++;let b=0;while(b<H*lim&&row(H-1-b)<dark)b++;let l=0;while(l<W*lim&&col(l)<dark)l++;let r=0;while(r<W*lim&&col(W-1-r)<dark)r++;
+    const pc=(n,N)=>Math.min(45,Math.round(n/N*100+(n?1:0)));return{t:pc(t,H),b:pc(b,H),l:pc(l,W),r:pc(r,W)}}
+  async function open(it){const a=S.assets.get(it.a);if(!a){toast(T('وێنە نینە','الصورة غير موجودة','Image missing'));return}const bm=await createImageBitmap(a.blob);
+    const PW=Math.min(320,innerWidth-60),k=PW/bm.width,PH=Math.round(bm.height*k);const cv=el('canvas',{width:PW*2,height:PH*2,style:'width:'+PW+'px;height:'+PH+'px;display:block;margin:0 auto;border-radius:8px'});const g=cv.getContext('2d');
+    const v={t:0,b:0,l:0,r:0};const sl={};
+    function draw(){g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,PW,PH);g.drawImage(bm,0,0,PW,PH);const x0=PW*v.l/100,y0=PH*v.t/100,x1=PW*(1-v.r/100),y1=PH*(1-v.b/100);g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,PW,y0);g.fillRect(0,y1,PW,PH-y1);g.fillRect(0,y0,x0,y1-y0);g.fillRect(x1,y0,PW-x1,y1-y0);g.strokeStyle='#ffcc00';g.lineWidth=2;g.strokeRect(x0,y0,x1-x0,y1-y0)}
+    const mk=(key,lab)=>{const i=el('input',{type:'range',min:0,max:45,step:1,value:0,dir:'ltr',style:'flex:1'});i.oninput=()=>{v[key]=+i.value;draw()};sl[key]=i;return el('label',{class:'crop-r',style:'display:flex;gap:8px;align-items:center;margin-top:6px'},el('span',{style:'min-width:58px'},lab),i)};
+    const set=o=>{for(const q in o){v[q]=o[q];sl[q].value=o[q]}draw()};
+    dlg(T('بڕینا وێنەی','قص الصورة','Crop image'),[cv,mk('t',T('سەر','أعلى','Top')),mk('b',T('بن','أسفل','Bottom')),mk('r',T('ڕاست','يمين','Right')),mk('l',T('چەپ','يسار','Left'))],
+      [btn(T('داخستن','إغلاق','Close'),()=>MODAL.close()),btn('✨ '+T('خۆکار','تلقائي','Auto'),()=>set(auto(bm))),btn('✂ '+T('ببڕە','قص','Crop'),async()=>{if(!(v.t||v.b||v.l||v.r)){MODAL.close();return}
+        const sx=Math.round(bm.width*v.l/100),sy=Math.round(bm.height*v.t/100),sw=Math.max(8,Math.round(bm.width*(1-(v.l+v.r)/100))),sh=Math.max(8,Math.round(bm.height*(1-(v.t+v.b)/100)));
+        const c=document.createElement('canvas');c.width=sw;c.height=sh;c.getContext('2d').drawImage(bm,sx,sy,sw,sh,0,0,sw,sh);const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));const nb=await createImageBitmap(bl),id=uid();
+        S.assets.set(id,{blob:bl,w:sw,h:sh});BMP.set('a:'+id,{bm:nb});const w0=it.w;it.a=id;it.h=w0*sh/sw;MODAL.close();commit();paint();try{BOARD.soon()}catch(e){}toast(T('هاتە بڕین','تم القص','Cropped'))},'pri')]);
+    set(auto(bm))}
+  return{open,auto}})();
+
 /* v25 lesson boards: each lesson is a saved board (named topic — date), grouped by book, synced to GitHub (yashta-reports/boards) */
 const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,saving=null,pend=null;const known=new Set();
   const DEF=[{id:'ara',name:'ئارا',grade:'7'},{id:'vina',name:'فينا',grade:'6'}];
@@ -4054,7 +4075,7 @@ SHARE.studentBoot().then(stu=>{if(stu)return;return AUTOSAVE.load().then(rec=>{c
   return HOME.open(has?rec:null)})}).catch(e=>{try{console.error(e)}catch(_){}});
 UIS.apply();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!navigator.webdriver)navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.WB={BOARD,GH,STRIP,FOLD,AI,S,IO,MATH,GRAPH,LAB,MECH,DIFF,LIGHT,page,commit,paint,newPage,LEARN,QZ,ADV,SHARE,QR,LLM,UIS,HOME,CC,SPLIT,VOICE,DB};
+window.WB={CROP,BOARD,GH,STRIP,FOLD,AI,S,IO,MATH,GRAPH,LAB,MECH,DIFF,LIGHT,page,commit,paint,newPage,LEARN,QZ,ADV,SHARE,QR,LLM,UIS,HOME,CC,SPLIT,VOICE,DB};
 })();
 
 /* drop / paste: files open as real pages */
