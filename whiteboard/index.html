@@ -535,9 +535,10 @@ function draw(){const p=page();if(!p)return;if(!p.view.set)fitView(p);const v=p.
   if(p.size!=='inf'){ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=14/v.z;ctx.fillStyle='#fff';ctx.fillRect(0,0,p.w,p.h);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(0,0,p.w,p.h);ctx.clip()}
   drawBg(ctx,p,v,VW,VH);
   const shown=REPLAY.active?REPLAY.visible(p):p.items;
-  for(const it of shown)drawItem(ctx,it,v.z);
+  const fx=p.size!=='inf';for(const it of shown)if(!(fx&&it.out))drawItem(ctx,it,v.z);
   if(DRAWING.live)drawLive(ctx,v.z);
-  if(p.size!=='inf')ctx.restore();
+  if(fx)ctx.restore();
+  if(fx)for(const it of shown)if(it.out)drawItem(ctx,it,v.z);
   drawSel(ctx,v.z);FX.draw(ctx,v.z);
   ctx.setTransform(DPR,0,0,DPR,0,0);OVER.draw(ctx)}
 /* ---------- undo ---------- */
@@ -3339,6 +3340,7 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
     const h=new Array(cols).fill(0);let best=null;
     for(let r=0;r<rows;r++){for(let c=0;c<cols;c++)h[c]=pad[r][c]?h[c]+1:0;const st=[];for(let c=0;c<=cols;c++){const cur=c===cols?0:h[c];let start=c;while(st.length&&st[st.length-1][1]>=cur){const[sx,sh]=st.pop();const area=sh*(c-sx);if(sh&&(!best||area>best.a))best={a:area,c0:sx,c1:c,r1:r+1,r0:r+1-sh};start=sx}st.push([start,cur])}}
     if(!best)return null;const u=g/(cv.width/cp.w),v=g/(cv.height/cp.h);return{x:best.c0*u,y:best.r0*v,w:(best.c1-best.c0)*u,h:(best.r1-best.r0)*v}}
+  function fitOut(p,its){let a=0,b=0,c=p.w,d=p.h;for(const it of its){const q=bbox(it);a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[2]);d=Math.max(d,q[3])}const w=c-a,h=d-b,z=Math.min(1.2,(VW-40)/Math.max(w,1),(VH-170)/Math.max(h,1));p.view={x:(VW-w*z)/2-a*z,y:100+(VH-170-h*z)/2-b*z,z,set:true}}
   async function placeTab(rec,tab){const a=rec.analysis;const items=[];let n=0;const col=()=>NOTE[n++%NOTE.length];const pn=p=>p?' ('+pw(rec,p)+')':'';
     const key=String(rec.id||rec.title)+':'+tab;const cp0=page();const old=cp0.items.filter(it=>it.lz===key);if(old.length)cp0.items=cp0.items.filter(it=>it.lz!==key);
     let head='',lines=[];
@@ -3350,15 +3352,14 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
     if(!lines.length){toast(T('چ نینە بۆ دانانێ','لا شيء لوضعه','Nothing to place'));return}
     const chunks=[];for(let k=0;k<lines.length;k+=8)chunks.push(head+'\n'+lines.slice(k,k+8).join('\n'));
     const heightAt=f=>chunks.reduce((s,t)=>s+txMeasure({...newItemBase(),t:'tx',s:wrapPx(t,22*f,560*f),size:22*f,box:true,bg:NOTE[0]}).h+16*f,0);
-    let cp=page(),nx=0,ny=0,f=1,ok=true;
+    let cp=page(),nx=0,ny=0,f=1,outside=false;const outMsg=T('جهێ ڤالا ل ناڤ پەڕێ نینە — هاتە دانان ل تەنشت پەڕێ (ناچیتە ناڤ چاپ/PDF)','لا توجد مساحة فارغة داخل الصفحة — وُضعت بجانبها (لا تدخل في التصدير)','No blank space inside the page — placed beside it (not included in export)');
     if(cp.size!=='inf'||cp.src){
       let r=null;try{r=await blankRect(cp)}catch(e){}
       if(r){f=Math.min(1,(r.w-30)/560);while(f>.3&&heightAt(f)>r.h-8)f*=.92;if(f>=.4&&heightAt(f)<=r.h-4){nx=r.x+14;ny=r.y+10}else r=null}
-      if(!r){ok=false;toast(T('جهێ ڤالا ل ڤێ پەڕێ نینە — پەڕەکا نوی هاتە چێکرن','لا توجد مساحة فارغة كافية في هذه الصفحة — أُنشئت صفحة جديدة بنسخة منها','No blank space on this page — a new page with a copy was made'));
-        try{const sc=Math.min(1,1100/Math.max(cp.w||1100,cp.h||1100));const c=await IO.renderPage(cp,sc,{max:1600});const bl=await IO.toBlob(c,'image/jpeg',.85);const id=uid();S.assets.set(id,{blob:bl,w:c.width,h:c.height});const w=cp.w||c.width,h=cp.h||c.height;newPageFor(rec.title);page().items.push({...newItemBase(),t:'im',a:id,x:0,y:0,w,h});nx=w+60;ny=0;f=1}catch(e){newPageFor(rec.title);nx=0;ny=0;f=1}}
+      if(!r){outside=true;f=Math.min(1,Math.max(.5,(Math.max(cp.w,cp.h)-20)/560));if(cp.w>cp.h){nx=cp.w+40;ny=0}else{nx=0;ny=cp.h+40}}
     }else if(cp.items.length){const b=IO.bounds(cp);nx=b[2]+60;ny=b[1]}
-    let y=ny;for(const t of chunks){const it=addNote(t,{x:nx,y,bg:col(),w:560*f,size:22*f,extra:{lz:key}});y+=txMeasure(it).h+16*f;items.push(it)}
-    if(!ok||!(cp.size!=='inf'||cp.src))fitAll(page());S.sel=items.map(i=>i.id);S.tool='select';markTool();updCtx();commit();paint();done(old.length?T('ئاڤاھییا کەڤن هاتە گوهۆڕین','استُبدلت الملاحظات السابقة','Replaced the previous notes'):T('هاتە دانان ل ناڤ پەڕێ','وُضع داخل الصفحة','Placed on the page'))}
+    let y=ny;for(const t of chunks){const it=addNote(t,{x:nx,y,bg:col(),w:560*f,size:22*f,extra:outside?{lz:key,out:1}:{lz:key}});y+=txMeasure(it).h+16*f;items.push(it)}
+    if(outside)fitOut(cp,items);else if(!(cp.size!=='inf'||cp.src))fitAll(page());S.sel=items.map(i=>i.id);S.tool='select';markTool();updCtx();commit();paint();done(outside?outMsg:old.length?T('ئاڤاھییا کەڤن هاتە گوهۆڕین','استُبدلت الملاحظات السابقة','Replaced the previous notes'):T('هاتە دانان ل ناڤ پەڕێ','وُضع داخل الصفحة','Placed on the page'))}
   /* ---------- lesson dialog ---------- */
   const TABS=()=>[['summary',T('کورتی','ملخص','Summary')],['definitions',T('پێناسە','تعاريف','Definitions')],['laws',T('یاسا','قوانين','Laws')],['keypoints',T('خالێن گرنگ','نقاط','Key points')],['homework',T('ئەرک','الواجب','Homework')],['tools',T('چالاکی','أنشطة','Activities')]];
   function jump(label){const i=S.pages.findIndex((p,k)=>label===(p.src&&p.src.k==='pdf'?p.src.n:k+1));if(i<0){toast(T('پەڕ ل ڤێ پرۆژێ نینە','الصفحة غير موجودة في هذا المشروع','That page is not in this project'));return}MODAL.close();gotoPage(i)}
