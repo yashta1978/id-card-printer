@@ -3330,22 +3330,35 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
   const PWD={en:'p. ',ar:'ص ',ku:'ل '};
   function blang(text){const t=String(text||'').slice(0,4000);const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length,la=(t.match(/[A-Za-z]/g)||[]).length;if(ar>la)return /[ێەۆڤڕڵ]/.test(t)?'ku':'ar';return la?'en':LANG}
   function pw(rec,p){const pg=rec&&rec.src&&rec.src.pages&&rec.src.pages.length?rec.src.pages.map(q=>q.text).join(' '):(rec&&rec.title)||'';return PWD[blang(pg)]+p}
+  /* biggest blank rectangle of a fixed page (page units), found on a coarse grid of local contrast */
+  async function blankRect(cp){
+    const sc=Math.min(1,380/Math.max(cp.w,cp.h));const cv=await IO.renderPage(cp,sc,{max:600});const W=cv.width,H=cv.height,g=Math.max(3,Math.round(Math.max(W,H)/70));
+    const d=cv.getContext('2d').getImageData(0,0,W,H).data;const cols=Math.floor(W/g),rows=Math.floor(H/g);if(cols<4||rows<4)return null;
+    const free=[];for(let r=0;r<rows;r++){free.push([]);for(let c=0;c<cols;c++){let n=0,sm=0,sq=0;for(let y=r*g;y<r*g+g;y++)for(let x=c*g;x<c*g+g;x++){const k=(y*W+x)*4,l=.3*d[k]+.59*d[k+1]+.11*d[k+2];n++;sm+=l;sq+=l*l}const m=sm/n,sd=Math.sqrt(Math.max(0,sq/n-m*m));free[r].push(sd<14&&m>150)}}
+    const pad=free.map((row,r)=>row.map((v,c)=>{if(!v)return false;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const rr=r+a,cc=c+b;if(rr>=0&&rr<rows&&cc>=0&&cc<cols&&!free[rr][cc])return false}return true}));
+    const h=new Array(cols).fill(0);let best=null;
+    for(let r=0;r<rows;r++){for(let c=0;c<cols;c++)h[c]=pad[r][c]?h[c]+1:0;const st=[];for(let c=0;c<=cols;c++){const cur=c===cols?0:h[c];let start=c;while(st.length&&st[st.length-1][1]>=cur){const[sx,sh]=st.pop();const area=sh*(c-sx);if(sh&&(!best||area>best.a))best={a:area,c0:sx,c1:c,r1:r+1,r0:r+1-sh};start=sx}st.push([start,cur])}}
+    if(!best)return null;const u=g/(cv.width/cp.w),v=g/(cv.height/cp.h);return{x:best.c0*u,y:best.r0*v,w:(best.c1-best.c0)*u,h:(best.r1-best.r0)*v}}
   async function placeTab(rec,tab){const a=rec.analysis;const items=[];let n=0;const col=()=>NOTE[n++%NOTE.length];const pn=p=>p?' ('+pw(rec,p)+')':'';
-    const cp=page();let nx=0,ny=0;
+    const key=String(rec.id||rec.title)+':'+tab;const cp0=page();const old=cp0.items.filter(it=>it.lz===key);if(old.length)cp0.items=cp0.items.filter(it=>it.lz!==key);
+    let head='',lines=[];
+    if(tab==='summary'){head=rec.title+' — '+T('کورتی','ملخص','Summary');lines=a.summary.map(x=>'• '+x.t+pn(x.p))}
+    else if(tab==='definitions'){head=T('پێناسە','تعاريف','Definitions');lines=a.definitions.map(x=>'◆ '+x.term+': '+x.def+pn(x.p))}
+    else if(tab==='laws'){head=T('یاسا','قوانين','Laws');lines=a.laws.map(x=>'▸ '+x.name+(x.formula?': '+x.formula:'')+pn(x.p))}
+    else if(tab==='keypoints'){head=T('خالێن گرنگ','نقاط مهمة','Key points');lines=a.keypoints.map(x=>'★ '+x.t+pn(x.p))}
+    else if(tab==='homework'){head=T('ئەرک','الواجب','Homework');lines=a.homework.map((x,i)=>(i+1)+') '+x.q+pn(x.p))}
+    if(!lines.length){toast(T('چ نینە بۆ دانانێ','لا شيء لوضعه','Nothing to place'));return}
+    const chunks=[];for(let k=0;k<lines.length;k+=8)chunks.push(head+'\n'+lines.slice(k,k+8).join('\n'));
+    const heightAt=f=>chunks.reduce((s,t)=>s+txMeasure({...newItemBase(),t:'tx',s:wrapPx(t,22*f,560*f),size:22*f,box:true,bg:NOTE[0]}).h+16*f,0);
+    let cp=page(),nx=0,ny=0,f=1,ok=true;
     if(cp.size!=='inf'||cp.src){
-      /* fixed pages clip anything outside them, so the book page is copied (with its marks) to a new board page and the notes go beside the copy */
-      try{const sc=Math.min(1,1100/Math.max(cp.w||1100,cp.h||1100));const c=await IO.renderPage(cp,sc,{max:1600});const bl=await IO.toBlob(c,'image/jpeg',.85);const id=uid();S.assets.set(id,{blob:bl,w:c.width,h:c.height});const w=cp.w||c.width,h=cp.h||c.height;
-        newPageFor(rec.title);const pp=page();pp.items.push({...newItemBase(),t:'im',a:id,x:0,y:0,w,h});nx=w+60;ny=0}
-      catch(e){newPageFor(rec.title)}
+      let r=null;try{r=await blankRect(cp)}catch(e){}
+      if(r){f=Math.min(1,(r.w-30)/560);while(f>.3&&heightAt(f)>r.h-8)f*=.92;if(f>=.4&&heightAt(f)<=r.h-4){nx=r.x+14;ny=r.y+10}else r=null}
+      if(!r){ok=false;toast(T('جهێ ڤالا ل ڤێ پەڕێ نینە — پەڕەکا نوی هاتە چێکرن','لا توجد مساحة فارغة كافية في هذه الصفحة — أُنشئت صفحة جديدة بنسخة منها','No blank space on this page — a new page with a copy was made'));
+        try{const sc=Math.min(1,1100/Math.max(cp.w||1100,cp.h||1100));const c=await IO.renderPage(cp,sc,{max:1600});const bl=await IO.toBlob(c,'image/jpeg',.85);const id=uid();S.assets.set(id,{blob:bl,w:c.width,h:c.height});const w=cp.w||c.width,h=cp.h||c.height;newPageFor(rec.title);page().items.push({...newItemBase(),t:'im',a:id,x:0,y:0,w,h});nx=w+60;ny=0;f=1}catch(e){newPageFor(rec.title);nx=0;ny=0;f=1}}
     }else if(cp.items.length){const b=IO.bounds(cp);nx=b[2]+60;ny=b[1]}
-    let y=ny;
-    const put=(head,lines)=>{if(!lines.length)return;let k=0;while(k<lines.length){const chunk=lines.slice(k,k+8);k+=8;const it=addNote(head+'\n'+chunk.join('\n'),{x:nx,y,bg:col(),w:560,size:22});const m=txMeasure(it);y+=m.h+16;items.push(it)}};
-    if(tab==='summary')put(rec.title+' — '+T('کورتی','ملخص','Summary'),a.summary.map(x=>'• '+x.t+pn(x.p)));
-    else if(tab==='definitions')put(T('پێناسە','تعاريف','Definitions'),a.definitions.map(x=>'◆ '+x.term+': '+x.def+pn(x.p)));
-    else if(tab==='laws')put(T('یاسا','قوانين','Laws'),a.laws.map(x=>'▸ '+x.name+(x.formula?': '+x.formula:'')+pn(x.p)));
-    else if(tab==='keypoints')put(T('خالێن گرنگ','نقاط مهمة','Key points'),a.keypoints.map(x=>'★ '+x.t+pn(x.p)));
-    else if(tab==='homework')put(T('ئەرک','الواجب','Homework'),a.homework.map((x,i)=>(i+1)+') '+x.q+pn(x.p)));
-    if(!items.length){toast(T('چ نینە بۆ دانانێ','لا شيء لوضعه','Nothing to place'));return}fitAll(page());S.sel=items.map(i=>i.id);S.tool='select';markTool();updCtx();commit();paint();done(T('هاتە دانان ل تەنشت پەڕێ','وُضع بجانب الصفحة','Placed beside the page'))}
+    let y=ny;for(const t of chunks){const it=addNote(t,{x:nx,y,bg:col(),w:560*f,size:22*f,extra:{lz:key}});y+=txMeasure(it).h+16*f;items.push(it)}
+    if(!ok||!(cp.size!=='inf'||cp.src))fitAll(page());S.sel=items.map(i=>i.id);S.tool='select';markTool();updCtx();commit();paint();done(old.length?T('ئاڤاھییا کەڤن هاتە گوهۆڕین','استُبدلت الملاحظات السابقة','Replaced the previous notes'):T('هاتە دانان ل ناڤ پەڕێ','وُضع داخل الصفحة','Placed on the page'))}
   /* ---------- lesson dialog ---------- */
   const TABS=()=>[['summary',T('کورتی','ملخص','Summary')],['definitions',T('پێناسە','تعاريف','Definitions')],['laws',T('یاسا','قوانين','Laws')],['keypoints',T('خالێن گرنگ','نقاط','Key points')],['homework',T('ئەرک','الواجب','Homework')],['tools',T('چالاکی','أنشطة','Activities')]];
   function jump(label){const i=S.pages.findIndex((p,k)=>label===(p.src&&p.src.k==='pdf'?p.src.n:k+1));if(i<0){toast(T('پەڕ ل ڤێ پرۆژێ نینە','الصفحة غير موجودة في هذا المشروع','That page is not in this project'));return}MODAL.close();gotoPage(i)}
