@@ -651,28 +651,29 @@ const DRAWING={live:null};
 const DRAWTOOLS=['pen','hl','magic','spen','shape','erase','laser'];
 const ptrs=new Map();let G=null,OP=null;
 const scr=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-function drawLive(c,z){const l=DRAWING.live;if(l&&l.item)drawItem(c,l.item,z);if(l&&l.marq){c.save();c.strokeStyle='#1a73e8';c.fillStyle='rgba(26,115,232,.1)';c.lineWidth=1/z;const m=l.marq;c.fillRect(m.x1,m.y1,m.x2-m.x1,m.y2-m.y1);c.strokeRect(m.x1,m.y1,m.x2-m.x1,m.y2-m.y1);c.restore()}}
+function drawLive(c,z){const gd=DRAWING.guides;if(gd&&gd.length){c.save();c.strokeStyle='#e5397b';c.lineWidth=1.5/z;c.setLineDash([6/z,4/z]);for(const g of gd){c.beginPath();c.moveTo(g[0],g[1]);c.lineTo(g[2],g[3]);c.stroke()}c.restore()}const l=DRAWING.live;if(l&&l.item)drawItem(c,l.item,z);if(l&&l.marq){c.save();c.strokeStyle='#1a73e8';c.fillStyle='rgba(26,115,232,.1)';c.lineWidth=1/z;const m=l.marq;c.fillRect(m.x1,m.y1,m.x2-m.x1,m.y2-m.y1);c.strokeRect(m.x1,m.y1,m.x2-m.x1,m.y2-m.y1);c.restore()}}
 function snapEdge(x,y){const z=page().view.z;let best=null,bd=18/z;for(const it of page().items){for(const e of edges(it)){const d=distSeg(x,y,e[0],e[1],e[2],e[3]);if(d<bd){bd=d;best=e}}}return best}
 function projEdge(e,x,y){const dx=e[2]-e[0],dy=e[3]-e[1],l=dx*dx+dy*dy,t=((x-e[0])*dx+(y-e[1])*dy)/l;return[e[0]+t*dx,e[1]+t*dy]}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+try{cv.style.webkitTouchCallout='none';cv.style.webkitUserSelect='none'}catch(e){}
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let TFB=false;/* TFB: pointer events do not reach us (old iOS / odd Safari) -> real touch events drive the same handlers */
 const pdown=e=>{if(MODAL.open)return;if(TFB&&e.pointerType==='touch'&&!e.__t)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const[sx,sy]=scr(e);ptrs.set(e.pointerId,{sx,sy,type:e.pointerType});if(e.pointerType==='pen')S.penSeen=Date.now();
-  if(ptrs.size>=2){cancelLive();const a=[...ptrs.values()];G={d:Math.hypot(a[0].sx-a[1].sx,a[0].sy-a[1].sy)||1,mx:(a[0].sx+a[1].sx)/2,my:(a[0].sy+a[1].sy)/2,v:{...page().view}};return}
+  if(ptrs.size>=2){LP.stop();cancelLive();const a=[...ptrs.values()];G={d:Math.hypot(a[0].sx-a[1].sx,a[0].sy-a[1].sy)||1,mx:(a[0].sx+a[1].sx)/2,my:(a[0].sy+a[1].sy)/2,v:{...page().view}};return}
   if(!IOS&&e.pointerType==='touch'&&Math.max(e.width||0,e.height||0)>=40&&Math.min(e.width||0,e.height||0)>=28&&DRAWTOOLS.includes(S.tool)&&S.tool!=='laser'){S.eraseR=clamp(Math.max(e.width,e.height)/2,22,90);const[px,py]=toW(sx,sy);OP={k:'erase',last:[px,py],hit:false,palm:1};eraseAt(px,py,px,py);return}
   const palm=e.pointerType==='touch'&&Date.now()-S.penSeen<(IOS?1200:4000)&&DRAWTOOLS.includes(S.tool);
   if(palm||S.tool==='pan'||(OVER.mode&&OVER.begin(sx,sy)===false)){G={pan:1,sx,sy,v:{...page().view}};return}
   if(OVER.mode){return}
   begin(sx,sy,e)};
 const pmove=e=>{if(TFB&&e.pointerType==='touch'&&!e.__t)return;const p=ptrs.get(e.pointerId);if(!p){if(S.tool==='laser'&&e.pointerType==='mouse'&&FX.laserOn){const[x,y]=toW(...scr(e));FX.laserPt(x,y)}return}
-  const[sx,sy]=scr(e);p.sx=sx;p.sy=sy;
+  const[sx,sy]=scr(e);p.sx=sx;p.sy=sy;LP.moved(sx,sy);
   if(G&&G.d){const a=[...ptrs.values()];if(a.length<2)return;const d=Math.hypot(a[0].sx-a[1].sx,a[0].sy-a[1].sy)||1,mx=(a[0].sx+a[1].sx)/2,my=(a[0].sy+a[1].sy)/2,v=page().view;
     const z=clamp(G.v.z*d/G.d,.08,10);const wx=(G.mx-G.v.x)/G.v.z,wy=(G.my-G.v.y)/G.v.z;v.z=z;v.x=mx-wx*z;v.y=my-wy*z;paint();return}
   if(G&&G.pan){const v=page().view;v.x=G.v.x+sx-G.sx;v.y=G.v.y+sy-G.sy;paint();return}
   if(OVER.mode&&OVER.drag){OVER.move(sx,sy);return}
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of(evs.length?evs:[e])){const[qx,qy]=scr(ev);move(qx,qy,ev)}};
 cv.addEventListener('pointerdown',pdown);cv.addEventListener('pointermove',pmove);
-const up=e=>{if(TFB&&e.pointerType==='touch'&&!e.__t)return;if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(G&&(G.d||G.pan)){if(ptrs.size===0)G=null;else if(G.d){G=null;const a=[...ptrs.values()];if(a[0])G={pan:1,sx:a[0].sx,sy:a[0].sy,v:{...page().view}}}return}
+const up=e=>{if(TFB&&e.pointerType==='touch'&&!e.__t)return;LP.stop();if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(G&&(G.d||G.pan)){if(ptrs.size===0)G=null;else if(G.d){G=null;const a=[...ptrs.values()];if(a[0])G={pan:1,sx:a[0].sx,sy:a[0].sy,v:{...page().view}}}return}
   if(OVER.mode){OVER.drag=false;return}end(e)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{/* Safari cancels on system edge gestures: keep what was drawn instead of throwing it away */if(!ptrs.has(e.pointerId))return;if(ptrs.size>1||G){ptrs.delete(e.pointerId);cancelLive();G=null}else up(e)});
 /* ---- iOS / Safari safety nets ---- */
@@ -713,7 +714,7 @@ function begin(sx,sy,e){const[x,y]=toW(sx,sy),p=page(),t=S.tool;
   if(t==='text'){const it=topHit(x,y);if(it&&it.t==='tx'){TXT.edit(it)}else TXT.add(x,y);return}}
 function move(sx,sy,e){const[x,y]=toW(sx,sy),p=page();if(!OP)return;
   switch(OP.k){
-    case 'move':{const dx=x-OP.x,dy=y-OP.y;if(!OP.moved&&Math.hypot(dx,dy)*p.view.z<4)return;if(!OP.moved)OP.moved=true;for(const it of p.items)if(S.sel.includes(it.id))moveItem(it,dx,dy);OP.x=x;OP.y=y;paint();break}
+    case 'move':{const dx=x-OP.x,dy=y-OP.y;if(!OP.moved&&Math.hypot(dx,dy)*p.view.z<4)return;if(!OP.moved)OP.moved=true;const sel=p.items.filter(it=>S.sel.includes(it.id));const ps=OP.sn||[0,0];for(const it of sel)moveItem(it,dx-ps[0],dy-ps[1]);const sn=PLACE.snapMove(p,sel);for(const it of sel)moveItem(it,sn[0],sn[1]);OP.sn=sn;OP.x=x;OP.y=y;paint();break}
     case 'comp':{const it=OP.it;if(!it.draw){it.px=x;it.py=y;paint();break}const r=compMeasure(it),a=Math.atan2(y-it.y,x-it.x),nx=it.x+r*Math.cos(a),ny=it.y+r*Math.sin(a);it.px=nx;it.py=ny;
       if(!DRAWING.live||!DRAWING.live.item){OP.stroke={...newItemBase(),t:'s',pts:[nx,ny],c:S.color,w:S.width,kind:'pen'};DRAWING.live={item:OP.stroke}}else OP.stroke.pts.push(nx,ny);paint();break}
     case 'marq':{const m=DRAWING.live.marq;m.x2=x;m.y2=y;paint();break}
@@ -733,7 +734,7 @@ function move(sx,sy,e){const[x,y]=toW(sx,sy),p=page();if(!OP)return;
       paint();break}}}
 function end(e){const op=OP;OP=null;const p=page();if(!op)return;
   switch(op.k){
-    case 'move':if(op.moved)commit();break;
+    case 'move':DRAWING.guides=null;if(op.moved){commit();paint()}break;
     case 'comp':if(op.stroke&&op.stroke.pts.length>3){p.items.push(op.stroke);commit()}else if(op.moved!==false)commit();DRAWING.live=null;paint();break;
     case 'marq':{const m=DRAWING.live.marq;DRAWING.live=null;const a=Math.min(m.x1,m.x2),b=Math.min(m.y1,m.y2),c=Math.max(m.x1,m.x2),d=Math.max(m.y1,m.y2);
       if(op.region){S.tool='select';markTool();paint();if(c-a>8&&d-b>8&&typeof REGION!=='undefined'){if(REGION.hook){const h=REGION.hook;REGION.hook=null;h(a,b,c,d)}else REGION.done(a,b,c,d)}break}
@@ -967,7 +968,7 @@ const IO={tmp:new Map(),lastBlob:null,pdfLib:null,
   async addImageItem(file){try{const bl=await this.shrink(file),bm=await createImageBitmap(bl),id=uid();S.assets.set(id,{blob:bl,w:bm.width,h:bm.height});BMP.set('a:'+id,{bm});const p=page(),v=p.view,maxw=Math.min(VW/v.z*.6,900),k=Math.min(1,maxw/bm.width),w=bm.width*k,h=bm.height*k;
       const it={...newItemBase(),t:'im',a:id,x:(VW/2-v.x)/v.z-w/2,y:(VH/2-v.y)/v.z-h/2,w,h};p.items.push(it);S.sel=[it.id];S.tool='select';markTool();updCtx();commit();paint()}catch(e){toast(L('وێنە نەهاتە ڤەکرن','تعذر فتح الصورة','Could not open the image'))}},
   async shrink(file,max=2400){const bm=await createImageBitmap(file);if(Math.max(bm.width,bm.height)<=max&&file.size<4e6)return file;const k=max/Math.max(bm.width,bm.height),c=document.createElement('canvas');c.width=Math.round(bm.width*Math.min(1,k));c.height=Math.round(bm.height*Math.min(1,k));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.9))},
-  async addFiles(files){const prog=el('div',{class:'prog'},'…');const m=dlg(L('یێ دهێتە ڤەکرن','جارٍ الفتح','Opening'),prog,null);MODAL.sticky=true;const added=[];let proj=false;
+  async addFiles(files,at){const cp=page();if(cp&&cp.size==='inf'&&![...files].some(f=>/\.(json|wbp)$/i.test(f.name)))return PLACE.files(files,at);const prog=el('div',{class:'prog'},'…');const m=dlg(L('یێ دهێتە ڤەکرن','جارٍ الفتح','Opening'),prog,null);MODAL.sticky=true;const added=[];let proj=false;
     try{for(const f of files){const nm=f.name.toLowerCase();
       if(nm.endsWith('.json')||nm.endsWith('.wbp')){await this.openProject(f);proj=true;continue}
       if(f.type==='application/pdf'||nm.endsWith('.pdf')){prog.textContent=f.name;const bytes=await f.arrayBuffer();if(!bytes.byteLength)throw new Error(L('فایل ڤالایە (ئەگەر د iCloud دایە ڕاکێشە خوارێ)','الملف فارغ (إن كان في iCloud فنزّله أولاً)','The file is empty (if it is in iCloud, download it first)'));const fid=uid();S.files.set(fid,{name:f.name,bytes,doc:null});const doc=await this.getDoc(fid);
@@ -2397,12 +2398,13 @@ function show(x,y,subject,onItem){close();if(subject&&SETS[subject])cur=subject;
   const m=el('div',{id:'ctxm'});box=m;
   const tabs=el('div',{class:'ctabs'},...SUBJ.map(([k,ic,nm])=>el('button',{class:'ct'+(k===cur?' on':''),onclick:()=>{show(x,y,k,onItem)}},ic+' '+nm)));
   m.append(tabs);
+  const pg=page();if(pg&&pg.size==='inf'&&HERE){const pt=HERE;m.append(el('div',{class:'chd'},T('زێدەکرن ل ڤێرێ','أضف هنا (مكان إصبعك)','Add here')),grid([['📷',T('وێنە','صورة','Photo'),()=>IO.chooser('image/*',true,fs=>PLACE.files(fs,pt))],['📄','PDF',()=>IO.chooser('application/pdf,.pdf',true,fs=>PLACE.files(fs,pt))]],'here'))}
   if(onItem)m.append(el('div',{class:'chd'},T('کردارێن ئێلێمێنتی','إجراءات العنصر','Item actions')),grid(ITEM,'itm'));
   m.append(el('div',{class:'chd'},SUBJ.find(s=>s[0]===cur)[2]),grid(SETS[cur]),el('div',{class:'chd'},T('هەمیشە','دائمًا','Always')),grid(ALWAYS,'alw'));
   document.body.append(m);const W=Math.min(360,innerWidth-12);m.style.width=W+'px';
   const h=m.offsetHeight;m.style.left=Math.max(6,Math.min(x,innerWidth-W-6))+'px';m.style.top=Math.max(6,Math.min(y,innerHeight-Math.min(h,innerHeight-12)-6))+'px';
   setTimeout(()=>{document.addEventListener('pointerdown',away,true);document.addEventListener('keydown',esc,true)},0)}
-function at(cx,cy,subject){const r=cv.getBoundingClientRect(),[wx,wy]=toW(cx-r.left,cy-r.top),p=page();let tgt=null;const tol=10/p.view.z;
+let HERE=null;function at(cx,cy,subject){const r=cv.getBoundingClientRect(),[wx,wy]=toW(cx-r.left,cy-r.top),p=page();HERE={x:wx,y:wy};let tgt=null;const tol=10/p.view.z;
   for(let i=p.items.length-1;i>=0;i--){const it=p.items[i];if(it.t==='tool'&&false)continue;let h=false;try{h=hit(it,wx,wy,tol)}catch(e){}if(h){tgt=it;break}}
   if(tgt){if(!S.sel.includes(tgt.id)){S.sel=[tgt.id];updCtx();paint()}}else if(S.sel.length&&false){}
   show(cx,cy,subject,!!tgt||S.sel.length>0)}
@@ -3337,7 +3339,7 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
   const PT=new Map();
   const label=pi=>{const p=S.pages[pi];return p&&p.src&&p.src.k==='pdf'?p.src.n:pi+1};
   function boardText(p){return p.items.filter(i=>i.t==='tx').map(i=>i.s).join('\n')}
-  async function layerText(p){if(!(p.src&&p.src.k==='pdf'))return'';try{const doc=await IO.getDoc(p.src.f),pg=await doc.getPage(p.src.n),tc=await pg.getTextContent();const rows=new Map();for(const it of tc.items){if(!it.str)continue;const y=Math.round(it.transform[5]/4);if(!rows.has(y))rows.set(y,[]);rows.get(y).push(it)}
+  async function layerText(p){if(!(p.src&&p.src.k==='pdf')){const q=(p.items||[]).filter(i=>i.pdf);if(!q.length)return'';const o=[];for(const i of q)o.push(await layerText({src:{k:'pdf',f:i.pdf.f,n:i.pdf.n}}));return o.join('\n')}try{const doc=await IO.getDoc(p.src.f),pg=await doc.getPage(p.src.n),tc=await pg.getTextContent();const rows=new Map();for(const it of tc.items){if(!it.str)continue;const y=Math.round(it.transform[5]/4);if(!rows.has(y))rows.set(y,[]);rows.get(y).push(it)}
       return[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,a])=>a.sort((x,y)=>y.transform[4]-x.transform[4]===0?0:(arRatio(a.map(i=>i.str).join(''))>.5?y.transform[4]-x.transform[4]:x.transform[4]-y.transform[4])).map(i=>i.str).join(' ')).join('\n')}catch(e){return''}}
   const brokenLayer=t=>{const w=t.split(/\s+/).filter(Boolean);if(w.length<12)return false;const one=w.filter(x=>x.length===1).length/w.length;return one>.38};
   async function pageImage(p){const c=await IO.renderPage(p,1.5,{max:1800,noTools:true});const u=c.toDataURL('image/jpeg',.85);c.width=c.height=0;return u}
@@ -3558,6 +3560,58 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
 
 
 
+/* v30: uploads land on the open white page, side by side and aligned (like the photo editor); long-press = add here */
+const PLACE=(()=>{const T=(k,a,e)=>L(k,a,e),GAP=40;
+  const bbs=items=>{const b=items.map(bbox);return[Math.min(...b.map(q=>q[0])),Math.min(...b.map(q=>q[1])),Math.max(...b.map(q=>q[2])),Math.max(...b.map(q=>q[3]))]};
+  function snapMove(p,sel){DRAWING.guides=null;if(!sel.length)return[0,0];const ids=new Set(sel.map(i=>i.id)),others=p.items.filter(i=>!ids.has(i.id)&&(i.t==='im'||i.t==='tx'||i.t==='sh'||i.t==='gr'));if(!others.length)return[0,0];
+    const th=10/p.view.z,[a,b,c,d]=bbs(sel),xs=[a,(a+c)/2,c],ys=[b,(b+d)/2,d];let bx=null,by=null;
+    for(const o of others){const q=bbox(o),ox=[q[0],(q[0]+q[2])/2,q[2]],oy=[q[1],(q[1]+q[3])/2,q[3]];
+      for(const u of xs)for(const v of ox){const dd=v-u;if(Math.abs(dd)<th&&(!bx||Math.abs(dd)<Math.abs(bx.d)))bx={d:dd,x:v,q}}
+      for(const u of ys)for(const v of oy){const dd=v-u;if(Math.abs(dd)<th&&(!by||Math.abs(dd)<Math.abs(by.d)))by={d:dd,y:v,q}}
+      /* sit right next to / under a neighbour with the standard gap */
+      for(const[u,v]of[[a,q[2]+GAP],[c,q[0]-GAP]]){const dd=v-u;if(Math.abs(dd)<th&&(!bx||Math.abs(dd)<Math.abs(bx.d)))bx={d:dd,x:null,q}}
+      for(const[u,v]of[[b,q[3]+GAP],[d,q[1]-GAP]]){const dd=v-u;if(Math.abs(dd)<th&&(!by||Math.abs(dd)<Math.abs(by.d)))by={d:dd,y:null,q}}}
+    const g=[],dx=bx?bx.d:0,dy=by?by.d:0;if(bx&&bx.x!=null)g.push([bx.x,Math.min(b+dy,bx.q[1])-20,bx.x,Math.max(d+dy,bx.q[3])+20]);if(by&&by.y!=null)g.push([Math.min(a+dx,by.q[0])-20,by.y,Math.max(c+dx,by.q[2])+20,by.y]);DRAWING.guides=g;return[dx,dy]}
+  /* where the next item goes: under the last one, same left edge and width; or at the finger, snapped to neighbours */
+  function slot(p,w,h,at){const ims=p.items.filter(i=>i.t==='im');if(at){let x=at.x,y=at.y;const th=60/p.view.z;let bx=null,by=null;
+      for(const o of p.items){const q=bbox(o);for(const v of[q[0],q[2]+GAP]){if(Math.abs(v-x)<th&&(bx==null||Math.abs(v-x)<Math.abs(bx-x)))bx=v}for(const v of[q[1],q[3]+GAP]){if(Math.abs(v-y)<th&&(by==null||Math.abs(v-y)<Math.abs(by-y)))by=v}}
+      return[bx==null?x:bx,by==null?y:by]}
+    if(!p.items.length)return[0,0];const last=ims[ims.length-1],bb=bbs(p.items);return[last?last.x:bb[0],bb[3]+GAP]}
+  function widthFor(p,at){const ims=p.items.filter(i=>i.t==='im');if(!ims.length)return 1000;if(at){let best=null,bd=1e18;for(const o of ims){const q=bbox(o),d=Math.hypot(Math.max(q[0]-at.x,0,at.x-q[2]),Math.max(q[1]-at.y,0,at.y-q[3]));if(d<bd){bd=d;best=o}}return best.w}return ims[ims.length-1].w}
+  function ask(n,name){return new Promise(res=>{const a=el('input',{class:'ti n',inputmode:'numeric',value:'1'}),b=el('input',{class:'ti n',inputmode:'numeric',value:String(Math.min(n,5))});
+    dlg(name,[el('p',null,T('ئەڤ PDF '+n+' پەڕن. کیژان پەڕان دانم ل سەر تەختەی؟','هذا الملف فيه '+n+' صفحة. أي الصفحات أضعها على البورد؟','This PDF has '+n+' pages. Which pages go on the board?')),el('div',{class:'row',style:'display:flex;gap:8px;align-items:center'},T('ژ','من','From'),a,T('تا','إلى','to'),b)],
+      [btn(T('داخستن','إلغاء','Cancel'),()=>{MODAL.close();res(null)}),btn(T('هەمی','الكل','All'),()=>{MODAL.close();res([1,n])}),btn(T('باشە','موافق','OK'),()=>{const x=clamp(parseInt(String(a.value).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660))||1,1,n),y=clamp(parseInt(String(b.value).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660))||x,x,n);MODAL.close();res([x,y])},'pri')])})}
+  async function files(list,at){const p=page(),was=!p.items.length,fresh=[];let prog=null;const show=t=>{if(!prog){prog=el('div',{class:'prog'},t);dlg(T('یێ دهێتە ڤەکرن','جارٍ الفتح','Opening'),prog,null);MODAL.sticky=true}else prog.textContent=t};
+    try{for(const f of list){const nm=f.name.toLowerCase();
+      if(f.type==='application/pdf'||nm.endsWith('.pdf')){const bytes=await f.arrayBuffer();if(!bytes.byteLength)throw new Error(T('فایل ڤالایە (ئەگەر د iCloud دایە ڕاکێشە خوارێ)','الملف فارغ (إن كان في iCloud فنزّله أولاً)','The file is empty (if it is in iCloud, download it first)'));const fid=uid();S.files.set(fid,{name:f.name,bytes,doc:null});const doc=await IO.getDoc(fid);
+        let rg=[1,doc.numPages];if(doc.numPages>5){if(prog){MODAL.sticky=false;MODAL.close();prog=null}rg=await ask(doc.numPages,f.name);if(!rg)continue}
+        for(let n=rg[0];n<=rg[1];n++){show(f.name+'  '+n+' / '+rg[1]);const bm=await IO.renderPdfPage(fid,n,800);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));c.width=c.height=0;
+          fresh.push({bl,bm,w:bm.width,h:bm.height,pdf:{f:fid,n,of:doc.numPages},name:f.name})}}
+      else if(f.type.startsWith('image/')){show(f.name);const bl=await IO.shrink(f),bm=await createImageBitmap(bl);fresh.push({bl,bm,w:bm.width,h:bm.height,name:f.name})}}}
+    catch(e){MODAL.sticky=false;MODAL.close();toast(T('نەهاتە ڤەکرن: ','تعذر الفتح: ','Could not open: ')+(e&&e.message||e),6000);return}
+    if(prog){MODAL.sticky=false;MODAL.close()}await put(fresh,at)}
+  async function put(fresh,at){const p=page(),was=!p.items.length;if(!fresh.length)return;
+    const W=widthFor(p,at);let first=null,pt=at;
+    for(const q of fresh){const id=uid();S.assets.set(id,{blob:q.bl,w:q.w,h:q.h});BMP.set('a:'+id,{bm:q.bm});const h=Math.round(q.h*W/q.w);const[x,y]=slot(p,W,h,pt);
+      const it={...newItemBase(),t:'im',a:id,x,y,w:W,h};if(q.pdf)it.pdf=q.pdf;if(was&&!first)it.base=1;p.items.push(it);if(!first)first=it;pt=at?{x,y:y+h+GAP}:null}
+    if(was){p.fit='top';p.name=p.name||fresh[0].name;fitView(p)}else{const v=p.view,z=v.z;v.x=VW/2-(first.x+first.w/2)*z;v.y=Math.min(150,VH*.25)-first.y*z;if(first.w*z>VW-24){const z2=(VW-24)/first.w;v.z=z2;v.x=12-first.x*z2;v.y=Math.min(150,VH*.25)-first.y*z2}}
+    commit();afterPageChange();toast(fresh.length+' '+T('هاتنە زێدەکرن ل سەر ڤێ تەختەیێ','أُضيفت على هذا البورد','added to this board'));try{await BOARD.afterUpload()}catch(e){}}
+  /* pages of a PDF already in the board (used by "continue the book") */
+  async function pdfPages(fid,a,b){const doc=await IO.getDoc(fid);b=Math.min(b,doc.numPages);if(a>b)return 0;const fresh=[],f=S.files.get(fid);
+    for(let n=a;n<=b;n++){const bm=await IO.renderPdfPage(fid,n,800);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));c.width=c.height=0;fresh.push({bl,bm,w:bm.width,h:bm.height,pdf:{f:fid,n,of:doc.numPages},name:f&&f.name})}
+    await put(fresh,null);return fresh.length}
+  function addHere(at){dlg(T('زێدەکرن ل ڤێرێ','أضف هنا','Add here'),el('p',null,T('دێ ل جهێ تبلا تە هێتە دانان.','يوضع في مكان إصبعك.','It goes where your finger was.')),
+    [btn(T('داخستن','إغلاق','Close'),()=>MODAL.close()),btn('📄 PDF',()=>{MODAL.close();IO.chooser('application/pdf,.pdf',true,fs=>files(fs,at))}),btn('📷 '+T('وێنە','صورة','Photo'),()=>{MODAL.close();IO.chooser('image/*',true,fs=>files(fs,at))},'pri')])}
+  return{files,put,pdfPages,snapMove,addHere,slot}})();
+/* long-press on the white page (finger still for 0.6 s) opens "add here"; the dot it drew is dropped */
+const LP=(()=>{let tm=0,x0=0,y0=0;
+  function stop(){clearTimeout(tm);tm=0}
+  function start(sx,sy){stop();const p=page();if(!p||p.size!=='inf'||MODAL.open||ptrs.size!==1)return;x0=sx;y0=sy;tm=setTimeout(fire,600)}
+  function moved(sx,sy){if(tm&&Math.hypot(sx-x0,sy-y0)>10)stop()}
+  function fire(){tm=0;if(OP&&(OP.k==='move'||OP.k==='handle'||OP.k==='comp'))return;if(OP){OP=null;DRAWING.live=null;try{FX.laserOn=false}catch(e){}}paint();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+    const[x,y]=toW(x0,y0);PLACE.addHere({x,y})}
+  return{start,stop,moved}})();
+
 /* v29 crop an image item: sliders for each edge, "auto" trims dark borders (phone photos of a screen) */
 const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
   function auto(bm){const W=200,H=Math.max(1,Math.round(bm.height*W/bm.width)),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(bm,0,0,W,H);const d=g.getImageData(0,0,W,H).data;
@@ -3577,6 +3631,9 @@ const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
         S.assets.set(id,{blob:bl,w:sw,h:sh});BMP.set('a:'+id,{bm:nb});const w0=it.w;it.a=id;it.h=w0*sh/sw;MODAL.close();commit();paint();try{BOARD.soon()}catch(e){}toast(T('هاتە بڕین','تم القص','Cropped'))},'pri')]);
     set(auto(bm))}
   return{open,auto}})();
+
+
+
 
 /* v25 lesson boards: each lesson is a saved board (named topic — date), grouped by book, synced to GitHub (yashta-reports/boards) */
 const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,saving=null,pend=null;const known=new Set();
@@ -3619,7 +3676,8 @@ const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,savin
   /* ---------- names ---------- */
   const name=r=>(r.topic||r.title||'—')+' — '+(r.date||fmt(r.at||Date.now()));
   const full=r=>(r.subject?r.subject+' — ':'')+name(r);
-  const labelOf=i=>{const p=S.pages[i];return p&&p.src&&p.src.k==='pdf'?p.src.n:i+1};
+  const labelOf=i=>{const p=S.pages[i];if(p&&p.src&&p.src.k==='pdf')return p.src.n;const q=p&&p.items.filter(x=>x.pdf).map(x=>x.pdf.n);return q&&q.length?Math.max(...q):i+1};
+  const pdfItems=b=>(b&&b.pages||[]).flatMap(p=>(p.items||[]).filter(x=>x.pdf));
   /* ---------- local save ---------- */
   async function putBlobs(fm,am){for(const[fid,f]of fm){const k='f'+fid;if(known.has(k))continue;if(!await DB.get('blob',k))await DB.put('blob',{k,name:f.name,bytes:f.bytes});known.add(k)}
     for(const[aid,a]of am){const k='a'+aid;if(known.has(k))continue;if(!await DB.get('blob',k))await DB.put('blob',{k,blob:a.blob,w:a.w,h:a.h});known.add(k)}}
@@ -3658,10 +3716,13 @@ const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,savin
     pend={folder:old.folder,subject:old.subject,subjectSure:old.subjectSure,book:old.book,prev:old.id};afterPageChange();toast(T('بۆردێ نوی — پەڕان بار بکە','بورد جديد — ارفع الصفحات','New board — upload the pages'),3500)}
   function blank(folder){pend=folder?{folder}:null;try{afterPageChange()}catch(e){}}
   /* optional: continue the PDF book of the previous lesson from the next page, without uploading again */
-  async function nextInfo(){if(!pend||!pend.prev)return null;const r=await getRec(pend.prev);if(!r||!r.board)return null;const pdf=(r.board.pages||[]).filter(p=>p.src&&p.src.k==='pdf');if(!pdf.length)return null;
+  async function nextInfo(){if(!pend||!pend.prev)return null;const r=await getRec(pend.prev);if(!r||!r.board)return null;const pdf=(r.board.pages||[]).filter(p=>p.src&&p.src.k==='pdf');
+    if(!pdf.length){const its=pdfItems(r.board);if(!its.length)return null;const last=its[its.length-1];const b=await DB.get('book',bkKey(r));const st=b&&b.stop&&b.stop.lesson===r.id?+b.stop.label:Math.max(...its.filter(x=>x.pdf.f===last.pdf.f).map(x=>x.pdf.n));if(last.pdf.of&&st+1>last.pdf.of)return null;return{r,items:true,f:last.pdf.f,label:st+1}}
     const b=await DB.get('book',bkKey(r));const stop=b&&b.stop;let at=0;if(stop){const i=pdf.findIndex(p=>p.src.n===stop.label);at=i>=0?i+1:0}else{const c=r.board.pages[r.board.cur||0];const i=pdf.indexOf(c);at=i>=0?i+1:0}
     if(at>=pdf.length)return null;return{r,pdf,at,label:pdf[at].src.n}}
-  async function continueBook(){const nx=await nextInfo();if(!nx)return;loading=true;try{S.files.clear();S.assets.clear();BMP.clear();bmpOrder=[];
+  async function continueBook(){const nx=await nextInfo();if(!nx)return;if(nx.items){const fo=(nx.r.board.files||[]).find(x=>x.id===nx.f);loading=true;try{S.files.clear();S.assets.clear();BMP.clear();bmpOrder=[];let b=await DB.get('blob','f'+nx.f);if(!b&&fo)b=await GH.fetchBlob(nx.r,'f',fo).catch(()=>null);if(!b){toast(T('PDF نینە','ملف الكتاب غير موجود','The book PDF is missing'));return}S.files.set(nx.f,{name:b.name,bytes:b.bytes,doc:null});S.pages=[newPage()];S.cur=0;S.undo=[];S.redo=[];S.sel=[];commit()}finally{loading=false}
+      const n=await PLACE.pdfPages(nx.f,nx.label,nx.label+1);if(!n){toast(T('پەرتووک ب دوماهی هات','انتهى الكتاب','End of the book'));return}if(!id)await saveAsLesson();return}
+    loading=true;try{S.files.clear();S.assets.clear();BMP.clear();bmpOrder=[];
       for(const f of nx.r.board.files||[]){let b=await DB.get('blob','f'+f.id);if(!b)b=await GH.fetchBlob(nx.r,'f',f).catch(()=>null);if(b)S.files.set(f.id,{name:b.name||f.name,bytes:b.bytes,doc:null})}
       S.pages=nx.pdf.map(p=>newPage({size:p.size,w:p.w,h:p.h,src:p.src,name:p.name}));S.cur=nx.at;S.undo=[];S.redo=[];S.sel=[];for(const p of S.pages)fitView(p);commit()}finally{loading=false}
     afterPageChange();await saveAsLesson()}
@@ -3674,7 +3735,7 @@ const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,savin
   async function setStop(){if(!id)return;const r=await getRec(id);const lb=labelOf(S.cur);const b=(await DB.get('book',bkKey(r)))||{key:bkKey(r),subject:r.subject};b.stop={label:lb,date:today(),lesson:r.id,topic:r.topic};b.edited=Date.now();await DB.put('book',b);r.stop=b.stop;await putRec(r);GH.mark(r.id);toast(T('هاتە دیارکرن: دەرس ل ','تم: انتهى الدرس عند ','Marked: lesson ended at ')+LEARN.pw(r,lb))}
   async function books(){const all=(await DB.all('lib').catch(()=>[])).filter(r=>r.board);const g=new Map();for(const r of all){const k=bkKey(r);if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
     const out=[];for(const[k,ls]of g){ls.sort(newestFirst);const b=await DB.get('book',k);out.push({key:k,folder:ls[0].folder||null,subject:ls[0].subject,lessons:ls,stop:b&&b.stop||null,at:Math.max(...ls.map(x=>x.edited||x.at||0))})}return out.sort((a,b)=>b.at-a.at)}
-  function aheadOf(bk){const st=bk.stop;if(!st)return'';const r=bk.lessons[0],pages=(r.board.pages||[]).filter(p=>p.src&&p.src.k==='pdf').map(p=>p.src.n);const nx=pages.find(n=>n>st.label);return nx?T(' · لپێش: ',' · أمامك: ',' · next: ')+LEARN.pw(r,nx):''}
+  function aheadOf(bk){const st=bk.stop;if(!st)return'';const r=bk.lessons[0];if(!(r.board.pages||[]).some(p=>p.src&&p.src.k==='pdf'))return T(' · لپێش: ',' · أمامك: ',' · next: ')+LEARN.pw(r,(+st.label)+1);constpages=(r.board.pages||[]).filter(p=>p.src&&p.src.k==='pdf').map(p=>p.src.n);const nx=pages.find(n=>n>st.label);return nx?T(' · لپێش: ',' · أمامك: ',' · next: ')+LEARN.pw(r,nx):''}
   /* ---------- panel (tap the board name) ---------- */
   async function panel(){if(!id){dlg(T('ئەڤ تەختە','هذا اللوح','This board'),el('p',null,T('ئەڤ تەختە هێشتا وەک دەرس نەهاتیە پاشەکەفتکرن. پەڕێن پەرتووکێ بار بکە، دێ ب خۆ ب ناڤێ وانە و بابەت و ڕۆژێ پاشەکەفت بیت.','هذا اللوح لم يُحفظ كدرس بعد. ارفع صفحات الكتاب فيُحفظ تلقائياً باسم المادة والموضوع والتاريخ.','This board is not a lesson yet. Upload the book pages and it is saved by subject, topic and date.')),
       [btn(T('داخستن','إغلاق','Close'),()=>MODAL.close()),S.pages.some(p=>p.items.length)?btn(T('پاشەکەفت وەک دەرس','احفظه كدرس','Save as a lesson'),()=>{MODAL.close();saveAsLesson()}):null,btn('📤 '+T('پەڕان بار بکە','ارفع الصفحات','Upload pages'),()=>{MODAL.close();IO.pick()},'pri')]);return}
@@ -3773,10 +3834,10 @@ const STRIP=(()=>{const T=(k,a,e)=>L(k,a,e);let box=null,seq=0;
   async function render(){ensure();const my=++seq;const r=BOARD.id&&LEARN.cur&&LEARN.cur.id===BOARD.id?LEARN.cur:null;const up=()=>btn('📤 '+T('پەڕان بار بکە','ارفع الصفحات','Upload pages'),()=>IO.pick(),'bd-new');
     if(r){const sb=await BOARD.siblings(r).catch(()=>null);if(my!==seq)return;const nav=(d,ok,ic,tt)=>{const b=btn(ic,()=>BOARD.go(d),'bd-nav',tt);if(!ok){b.disabled=true;b.classList.add('dis')}return b};
       const pos=sb&&sb.all.length>1&&sb.i>=0?' · '+(sb.i+1)+'/'+sb.all.length:'';
-      box.replaceChildren(nav(-1,sb&&sb.prev,'▶',T('بۆردێ بەری','البورد السابق','Previous board')),el('button',{class:'bd-name',onclick:()=>BOARD.panel()},el('b',{dir:'auto'},r.topic||r.title||'—'),el('span',{class:'bd-date'},(r.date||'')+pos)),nav(1,sb&&sb.next,'◀',T('بۆردێ دویڤدا','البورد التالي','Next board')),btn('＋ '+T('بۆردێ نوی','بورد جديد','New board'),()=>BOARD.newBoard(),'bd-new'));place();return}
+      box.replaceChildren(nav(-1,sb&&sb.prev,'▶',T('بۆردێ بەری','البورد السابق','Previous board')),el('button',{class:'bd-name',onclick:()=>BOARD.panel()},el('b',{dir:'auto'},r.topic||r.title||'—'),el('span',{class:'bd-date'},(r.date||'')+pos)),nav(1,sb&&sb.next,'◀',T('بۆردێ دویڤدا','البورد التالي','Next board')),btn('📎',()=>IO.pick(),'bd-nav',T('وێنە یان PDF ل سەر ڤێ تەختەیێ','أضف صورة أو PDF على هذا البورد','Add a photo or PDF to this board')),btn('＋ '+T('بۆردێ نوی','بورد جديد','New board'),()=>BOARD.newBoard(),'bd-new'));place();return}
     const pd=BOARD.pending;let lab=T('تەختەیێ ڤالا','لوح فارغ','Blank board');if(pd&&(pd.folder||pd.subject))lab=T('بۆردێ نوی','بورد جديد','New board')+' · '+[pd.folder?await BOARD.folderName(pd.folder):'',pd.subject||''].filter(Boolean).join(' › ');
     const nx=pd&&pd.prev?await BOARD.nextInfo().catch(()=>null):null;if(my!==seq)return;
-    box.replaceChildren(el('button',{class:'bd-name off',onclick:()=>BOARD.panel()},el('span',{dir:'auto'},lab)),nx?btn(T('بەردەوامی ل پەرتووکێ','تابع من الكتاب','Continue the book')+' ('+LEARN.pw(nx.r,nx.label)+')',()=>BOARD.continueBook(),'bd-cont'):null,up());place()}
+    box.replaceChildren(...[el('button',{class:'bd-name off',onclick:()=>BOARD.panel()},el('span',{dir:'auto'},lab)),nx?btn(T('بەردەوامی ل پەرتووکێ','تابع من الكتاب','Continue the book')+' ('+LEARN.pw(nx.r,nx.label)+')',()=>BOARD.continueBook(),'bd-cont'):null,up()].filter(Boolean));place()}
   return{render,place}})();
 
 /* My library: a folder per person (Ara, Vina, teachers…), a sub-folder per subject, lessons inside */
@@ -4075,7 +4136,7 @@ SHARE.studentBoot().then(stu=>{if(stu)return;return AUTOSAVE.load().then(rec=>{c
   return HOME.open(has?rec:null)})}).catch(e=>{try{console.error(e)}catch(_){}});
 UIS.apply();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!navigator.webdriver)navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.WB={CROP,BOARD,GH,STRIP,FOLD,AI,S,IO,MATH,GRAPH,LAB,MECH,DIFF,LIGHT,page,commit,paint,newPage,LEARN,QZ,ADV,SHARE,QR,LLM,UIS,HOME,CC,SPLIT,VOICE,DB};
+window.WB={PLACE,LP,CROP,BOARD,GH,STRIP,FOLD,AI,S,IO,MATH,GRAPH,LAB,MECH,DIFF,LIGHT,page,commit,paint,newPage,LEARN,QZ,ADV,SHARE,QR,LLM,UIS,HOME,CC,SPLIT,VOICE,DB};
 })();
 
 /* drop / paste: files open as real pages */
