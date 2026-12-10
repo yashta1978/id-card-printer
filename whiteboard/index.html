@@ -356,6 +356,11 @@ textarea[dir=ltr],input[dir=ltr]{font-family:ui-monospace,Menlo,Consolas,"Courie
 .dlg{max-height:min(90vh,calc(100dvh - 40px))}
 .dlg .db{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
+.swp{position:relative;border-radius:22px;overflow:hidden}
+.swp-del{position:absolute;top:0;bottom:0;right:0;width:96px;border:0;background:#d63b3b;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.swp>.hm-lesson{position:relative;width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.undobar{position:fixed;inset-inline:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#10211f;color:#fff;border:1px solid #3a5b55;border-radius:16px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+
 </style>
 </head>
 <body>
@@ -3158,7 +3163,7 @@ const HOME=(()=>{const T=(k,a,e)=>L(k,a,e);let root=null,shown=false,pending=nul
     if(rec)tiles.push(tile('t-math','pages',T('پرۆژێ دوماهیێ ڤەگەڕینە','استعادة آخر مشروع','Restore the last project'),T('دوماهیک پاشەکەفت: ','آخر حفظ: ','Last saved: ')+fmtDate(rec.at),()=>{AUTOSAVE.apply(rec);close()}));
     else if(has)tiles.push(tile('t-math','pages',T('بەردەوامبوون ل سەر تەختێ','العودة إلى اللوح','Back to the board'),S.pages.length+' '+T('پەڕ','صفحة','pages'),()=>close()));
     const shelf=el('div',{class:'hm-shelf'});
-    if(lib.length)for(const it of lib.slice(0,8))shelf.append(el('button',{class:'hm-lesson',style:'--lc:'+LEARN.color(it.subject),onclick:()=>{close();LEARN.openLesson(it.id)}},el('b',null,it.title||'—'),el('small',null,(it.subject?it.subject+' · ':'')+fmtDate(it.at)+(it.status==='approved'?' · ✔':''))));
+    if(lib.length)for(const it of lib.slice(0,8)){const tb=el('b',null,it.title||'—');const pgl=it.src&&it.src.pages&&it.src.pages.length?' · '+LEARN.pw(it,it.src.pages[0].label)+(it.src.pages.length>1?'…':''):'';const card=el('button',{class:'hm-lesson',style:'--lc:'+LEARN.color(it.subject),onclick:()=>{close();LEARN.openLesson(it.id)}},tb,el('small',null,(it.subject?it.subject+' · ':'')+fmtDate(it.at)+pgl+(it.status==='approved'?' · ✔':'')));shelf.append(LEARN.swipeCard(card,it,()=>{if(!shelf.querySelector('.hm-lesson'))shelf.append(el('div',{class:'hm-empty'},T('هێشتا چ دەرس نینن.','لا توجد دروس بعد.','No lessons yet.')))},r=>{tb.textContent=r.title}))}
     else shelf.append(el('div',{class:'hm-empty'},T('هێشتا چ دەرس نینن. لاپەڕەکێ ژ پەرتووکێ ڤەکە و «شلوڤەکرنا دەرسی» بکە، دێ ل ڤێرێ پاشەکەفت بیت.','لا توجد دروس بعد. افتح صفحة من الكتاب واضغط «تحليل الدرس» لتُحفظ هنا.','No lessons yet. Open a book page and choose “Analyse lesson” to save one here.')));
     const lang=el('select',{'data-noi18n':'',onchange:e=>{LANG=e.target.value;try{localStorage.setItem(KEY,LANG)}catch(_){}buildAll();AI.build&&AI.build();build(rec)}},el('option',{value:'ku'},'کوردی (بادینی)'),el('option',{value:'ar'},'العربية'),el('option',{value:'en'},'English'));lang.value=LANG;
     const links=[location.protocol!=='file:'?el('a',{class:'hm-link',href:'../',html:ic('home')+'<span>'+T('ئامرازێن من','أدواتي','My tools')+'</span>'}):null,el('button',{class:'hm-link',onclick:()=>CC.open(),html:ic('gear')+'<span>'+T('ڕێکخستن','الإعدادات','Settings')+'</span>'}),el('button',{class:'hm-link',onclick:()=>LLM.settings(),html:ic('ai')+'<span>'+T('زیرەکی','الذكاء','AI')+'</span>'})];
@@ -3296,10 +3301,11 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
     const ta=el('textarea',{class:'ta',rows:6,dir:'auto',placeholder:T('تێکستێ ل ڤێرە بچەسپینە…','الصق النص هنا…','Paste the text here…')});ta.hidden=true;
     const ocr=el('label',{class:'tg'},el('input',{type:'checkbox'}),T('پەڕێ وەک وێنە بخوینە (دروستتر بۆ عەرەبی و کوردی، سنۆرەکێ زێدەتر بکاردئینیت)','اقرأ الصفحة كصورة (أدق للعربية والكردية، يستهلك حصة أكثر)','Read the page as an image (more accurate for Arabic and Kurdish, uses more quota)'));
     const rng=el('div',{class:'row wrap'},el('span',null,T('ژ','من','From')),from,el('span',null,T('هەتا','إلى','To')),to);rng.hidden=true;
+    const lsel=el('select',{class:'ti','data-noi18n':'',onchange:e=>setPref(e.target.value)},...[['book',T('زمانێ پەرتووکێ','لغة الكتاب','Book language')],['ui',T('زمانێ ڕووکارێ','لغة الواجهة','Interface language')],['ku','کوردی (بادینی)'],['ar','العربية'],['en','English']].map(([v,l])=>el('option',{value:v},l)));lsel.value=getPref();const lrow=el('div',{class:'row wrap'},el('span',null,T('زمانێ شلوڤەکرنێ','لغة الشرح','Explanation language')),lsel);
     const chips=el('div',{class:'chips'});const defs=[['cur',T('پەڕا نوکە','الصفحة الحالية','Current page')],['rng',T('چەند پەڕەک','عدة صفحات','Several pages')],['txt',T('تێکستێ بچەسپینە','لصق نص','Paste text')]];
     const upd=()=>{$$('button',chips).forEach((b,i)=>b.classList.toggle('on',defs[i][0]===mode));rng.hidden=mode!=='rng';ta.hidden=mode!=='txt';ocr.hidden=mode==='txt'};
     defs.forEach(([k,lb])=>chips.append(el('button',{class:'chip',onclick:()=>{mode=k;upd()}},lb)));upd();
-    dlg(o.title||T('ژێدەرێ دەرسی','مصدر الدرس','Lesson source'),[el('div',{class:'src-pick'},chips,rng,ta,ocr,el('p',{class:'hint'},T('تنێ ئەو پەڕێن تو هەلدبژێری دچنە خزمەتگوزارا زیرەکی. هەر زانیارییەک ب ژمارا پەڕێ دهێتە نیشاندان.','تُرسل فقط الصفحات التي تختارها. كل معلومة تُعرض مع رقم صفحتها.','Only the pages you pick are sent. Every fact is shown with its page number.')))],
+    dlg(o.title||T('ژێدەرێ دەرسی','مصدر الدرس','Lesson source'),[el('div',{class:'src-pick'},chips,rng,ta,ocr,lrow,el('p',{class:'hint'},T('تنێ ئەو پەڕێن تو هەلدبژێری دچنە خزمەتگوزارا زیرەکی. هەر زانیارییەک ب ژمارا پەڕێ دهێتە نیشاندان.','تُرسل فقط الصفحات التي تختارها. كل معلومة تُعرض مع رقم صفحتها.','Only the pages you pick are sent. Every fact is shown with its page number.')))],
       [btn(T('بەردەوام','متابعة','Continue'),async()=>{let a=S.cur,b=S.cur;if(mode==='rng'){a=clamp((+from.value||1)-1,0,S.pages.length-1);b=clamp((+to.value||1)-1,a,Math.min(S.pages.length-1,a+9))}
         if(mode==='txt'){const t=ta.value.trim();if(t.length<30){toast(T('تێکست یێ کورتە','النص قصير جداً','The text is too short'));return}MODAL.close();cb({name:T('تێکستێ چەسپاندی','نص ملصوق','Pasted text'),pages:[{label:1,pi:-1,text:t}],text:'[1]\n'+t,pasted:true});return}
         MODAL.close();await withBusy(T('یێ دهێتە خواندن…','جارٍ قراءة الصفحات…','Reading the pages…'),async()=>{const pages=[];for(let i=a;i<=b;i++)pages.push(await readPage(i,{ocr:ocr.firstChild.checked}));
@@ -3309,11 +3315,11 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
     dlg(T('نەشیا','تعذر الإكمال','Could not finish'),el('p',null,msg),[(e&&(e.code==='nokey'||e.code==='limit'||e.code==='auth'))?btn(T('زیرەکی','إعدادات الذكاء','AI settings'),()=>{MODAL.close();LLM.settings()},'pri'):null,btn(T('داخستن','إغلاق','Close'),()=>MODAL.close())])}
   async function withBusy(msg,fn){const m=el('div',{class:'prog'},msg);dlg(T('چاوەڕێ بە','انتظر','Please wait'),m,null);MODAL.sticky=true;try{const r=await fn();MODAL.sticky=false;if(MODAL.open&&m.isConnected)MODAL.close();return r}catch(e){MODAL.sticky=false;MODAL.close();failDlg(e)}}
   /* ---------- analysis ---------- */
-  const SYS=()=>'You are a careful assistant for school teachers. Use ONLY the text you are given; never add facts from memory. Write in '+LLM.langName()+'. Reply with one JSON object only.';
+  const SYS=(text)=>'You are a careful assistant for school teachers. Use ONLY the text you are given; never add facts from memory. Write in '+outLang(text)+'. Reply with one JSON object only.';
   async function analyse(src){const prompt='The text of the lesson pages follows. Page markers look like [p 5] (the number is the book page).\n\n'+src.text+
       '\n\nReturn JSON: {"title":"short lesson title","subject":"one word subject","summary":[{"t":"bullet","p":5}] (5 to 8 bullets),"definitions":[{"term":"","def":"","p":5}],"laws":[{"name":"","formula":"","p":5}] (rules, laws or formulas; empty array if none),"keypoints":[{"t":"","p":5}],"homework":[{"q":"exercise or question exactly as asked in the text","p":5}] (empty if none)}. '+
       '"p" is the marker number where the item appears. Copy definitions close to the original wording. Skip any item the text does not support.';
-    const r=await LLM.ask({sys:SYS(),user:prompt,maxTokens:5000,local:false});const a=r.data;const arr=x=>Array.isArray(x)?x:[];
+    const r=await LLM.ask({sys:SYS(src.text),user:prompt,maxTokens:5000,local:false});const a=r.data;const arr=x=>Array.isArray(x)?x:[];
     const out={title:String(a.title||src.name||'').slice(0,120),subject:String(a.subject||'').slice(0,30),summary:arr(a.summary).map(x=>({t:String(x.t||x),p:+x.p||null})).filter(x=>x.t),definitions:arr(a.definitions).map(x=>({term:String(x.term||''),def:String(x.def||''),p:+x.p||null})).filter(x=>x.term&&x.def),
       laws:arr(a.laws).map(x=>({name:String(x.name||''),formula:String(x.formula||''),p:+x.p||null})).filter(x=>x.name||x.formula),keypoints:arr(a.keypoints).map(x=>({t:String(x.t||x),p:+x.p||null})).filter(x=>x.t),homework:arr(a.homework).map(x=>({q:String(x.q||x),p:+x.p||null})).filter(x=>x.q)};
     return{out,via:r.via}}
@@ -3330,6 +3336,10 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
   function done(msg){commit();paint();if(msg)toast(msg)}
   const PWD={en:'p. ',ar:'ص ',ku:'ل '};
   function blang(text){const t=String(text||'').slice(0,4000);const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length,la=(t.match(/[A-Za-z]/g)||[]).length;if(ar>la)return /[ێەۆڤڕڵ]/.test(t)?'ku':'ar';return la?'en':LANG}
+  const LNAME={ku:'Kurdish (Badini dialect, Arabic script)',ar:'Arabic',en:'English'};
+  const getPref=()=>{try{return localStorage.getItem('wb-explang')||'book'}catch(e){return'book'}};
+  const setPref=v=>{try{localStorage.setItem('wb-explang',v)}catch(e){}};
+  function outLang(text){const p=getPref();if(p==='ui')return LLM.langName();if(LNAME[p])return LNAME[p];return LNAME[blang(text)]||LLM.langName()}
   function pw(rec,p){const pg=rec&&rec.src&&rec.src.pages&&rec.src.pages.length?rec.src.pages.map(q=>q.text).join(' '):(rec&&rec.title)||'';return PWD[blang(pg)]+p}
   /* biggest blank rectangle of a fixed page (page units), found on a coarse grid of local contrast */
   async function blankRect(cp){
@@ -3360,6 +3370,26 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
     }else if(cp.items.length){const b=IO.bounds(cp);nx=b[2]+60;ny=b[1]}
     let y=ny;for(const t of chunks){const it=addNote(t,{x:nx,y,bg:col(),w:560*f,size:22*f,extra:outside?{lz:key,out:1}:{lz:key}});y+=txMeasure(it).h+16*f;items.push(it)}
     if(outside)fitOut(cp,items);else if(!(cp.size!=='inf'||cp.src))fitAll(page());S.sel=items.map(i=>i.id);S.tool='select';markTool();updCtx();commit();paint();done(outside?outMsg:old.length?T('ئاڤاھییا کەڤن هاتە گوهۆڕین','استُبدلت الملاحظات السابقة','Replaced the previous notes'):T('هاتە دانان ل ناڤ پەڕێ','وُضع داخل الصفحة','Placed on the page'))}
+  /* ---------- delete / rename old lessons (home shelf: long-press or swipe) ---------- */
+  function undoBar(msg,onUndo){const old=document.getElementById('undobar');old&&old.remove();const b=el('div',{id:'undobar',class:'undobar'},el('span',null,msg),btn(T('پاشڤەگەڕان','تراجع','Undo'),()=>{b.remove();onUndo()},'pri'));document.body.append(b);setTimeout(()=>b.remove(),7000)}
+  async function deleteLesson(r,gone){await DB.del('lib',r.id);if(cur&&cur.id===r.id)cur=null;gone&&gone();undoBar(T('دەرس هاتە ژێبرن','حُذف الدرس','Lesson deleted'),async()=>{await DB.put('lib',JSON.parse(JSON.stringify(r)));toast(T('هاتە زڤڕاندن — دەرسان ڤەکە','تمت الاستعادة — افتح الشاشة الرئيسية من جديد','Restored — reopen Home to see it'))})}
+  function lessonMenu(r,gone,renamed){
+    const ti=el('input',{class:'ti',value:r.title||'',dir:'auto'});
+    dlg(r.title||'—',[el('div',{class:'row wrap'},ti,btn(T('گوهۆڕینا ناڤی','تغيير الاسم','Rename'),async()=>{const v=ti.value.trim();if(!v)return;r.title=v.slice(0,120);await save(r);renamed&&renamed(r);toast(T('ناڤ هاتە گوهۆڕین','تم تغيير الاسم','Renamed'))})),
+      el('div',{class:'lz-bar'},btn(T('ڤەکرن','فتح','Open'),()=>{MODAL.close();openLesson(r.id)},'pri'),btn('🗑 '+T('ژێبرن','حذف','Delete'),()=>{MODAL.close();ask(T('ئەڤ دەرسە بهێتە ژێبرن؟','حذف هذا الدرس؟','Delete this lesson?'),()=>deleteLesson(r,gone))}))],[btn(T('داخستن','إغلاق','Close'),()=>MODAL.close())])}
+  /* wires long-press and sideways swipe on a card; the swipe shows a delete button underneath */
+  function swipeCard(card,r,gone,renamed){
+    const wrap=el('div',{class:'swp'}),del=el('button',{class:'swp-del',onclick:()=>ask(T('ئەڤ دەرسە بهێتە ژێبرن؟','حذف هذا الدرس؟','Delete this lesson?'),()=>deleteLesson(r,()=>{wrap.remove();gone&&gone()}))},'🗑 '+T('ژێبرن','حذف','Delete'));wrap.append(del,card);
+    let sx=0,sy=0,dx=0,tm=0,mode='',moved=false;const reset=()=>{card.style.transition='transform .2s';card.style.transform='';open=false};let open=false;
+    card.style.touchAction='pan-y';
+    card.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;dx=0;mode='';moved=false;clearTimeout(tm);tm=setTimeout(()=>{if(!moved){mode='lp';moved=true;lessonMenu(r,()=>{wrap.remove();gone&&gone()},renamed)}},600)});
+    card.addEventListener('pointermove',e=>{const mx=e.clientX-sx,my=e.clientY-sy;if(mode===''&&(Math.abs(mx)>10||Math.abs(my)>10)){clearTimeout(tm);moved=true;mode=Math.abs(mx)>Math.abs(my)*1.5?'sw':'v'}
+      if(mode==='sw'){dx=mx;card.setPointerCapture&&card.setPointerCapture(e.pointerId);card.style.transition='none';card.style.transform='translateX('+clamp(open?mx-96*Math.sign(mx||1):mx,-110,110)+'px)'}});
+    const end=()=>{clearTimeout(tm);if(mode==='sw'){if(Math.abs(dx)>60){card.style.transition='transform .2s';card.style.transform='translateX('+(dx>0?96:-96)+'px)';open=true;del.style.left=dx>0?'0':'auto';del.style.right=dx>0?'auto':'0'}else reset()}};
+    card.addEventListener('pointerup',end);card.addEventListener('pointercancel',()=>{clearTimeout(tm);reset()});
+    card.addEventListener('click',e=>{if(moved||open){e.stopImmediatePropagation();e.preventDefault();if(open&&mode!=='sw')reset()}},true);
+    card.addEventListener('contextmenu',e=>e.preventDefault());
+    return wrap}
   /* ---------- lesson dialog ---------- */
   const TABS=()=>[['summary',T('کورتی','ملخص','Summary')],['definitions',T('پێناسە','تعاريف','Definitions')],['laws',T('یاسا','قوانين','Laws')],['keypoints',T('خالێن گرنگ','نقاط','Key points')],['homework',T('ئەرک','الواجب','Homework')],['tools',T('چالاکی','أنشطة','Activities')]];
   function jump(label){const i=S.pages.findIndex((p,k)=>label===(p.src&&p.src.k==='pdf'?p.src.n:k+1));if(i<0){toast(T('پەڕ ل ڤێ پرۆژێ نینە','الصفحة غير موجودة في هذا المشروع','That page is not in this project'));return}MODAL.close();gotoPage(i)}
@@ -3443,7 +3473,7 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
         const rec={id:newId(),title:topic?t:T('ئەزموونەکا بلەز','اختبار سريع','Quick quiz'),subject:'',grade:'',unit:'',status:'draft',src:{name:'',pasted:true,topic:topic,pages:topic?[]:[{label:1,text:t.slice(0,9000)}]},analysis:{summary:[],definitions:[],laws:[],keypoints:[],homework:[]},quizzes:[]};
         QZ.make(rec,topic?{name:t,pages:[],text:'',topic:t}:{name:'',pages:[{label:1,text:t}],text:'[p 1]\n'+t},{quick:true})},'pri')])}
   /* offline, deterministic check used by tests and by the assistant */
-  return{open,openLesson,lessonDlg,list,color,title,quickQuiz,libraryDlg,afterOpen,ensureLesson,ensureSource,pickSource,readPage,makeLesson,save,addNote,wrapPx,placeTab,pw,wordWall,exitTicket,dragDrop,ddCheck,nrm,coverage,verdict,withBusy,failDlg,newId,get cur(){return cur},set cur(v){cur=v},NOTE,searchPages}})();
+  return{open,openLesson,lessonDlg,list,color,title,quickQuiz,libraryDlg,afterOpen,ensureLesson,ensureSource,pickSource,readPage,makeLesson,save,addNote,wrapPx,placeTab,swipeCard,lessonMenu,pw,outLang,getPref,wordWall,exitTicket,dragDrop,ddCheck,nrm,coverage,verdict,withBusy,failDlg,newId,get cur(){return cur},set cur(v){cur=v},NOTE,searchPages}})();
 
 /* v24 quiz, flashcards and matching */
 const QZ=(()=>{const T=(k,a,e)=>L(k,a,e);const FA=(f,...k)=>f.append(...k.filter(Boolean));
@@ -3461,7 +3491,7 @@ const QZ=(()=>{const T=(k,a,e)=>L(k,a,e);const FA=(f,...k)=>f.append(...k.filter
     else{let a=String(x.a==null?'':x.a).trim();if(!a)return null;o.a=a;o.alt=(Array.isArray(x.alt)?x.alt:[]).map(String).filter(Boolean);if(!/_{3,}|……|…{2,}/.test(q)){const i=q.indexOf(a);if(i<0)return null;o.q=q.slice(0,i)+'____'+q.slice(i+a.length)}else o.q=q.replace(/_{3,}|……|…{2,}/,'____')}
     if(src&&!src.topic&&src.pages&&src.pages.length){const claim=(type==='mcq'?o.options[o.a]:type==='fill'?o.a:'')+' '+o.q+' '+o.exp;const pg=src.pages.find(z=>z.label===o.p);o.v=LEARN.verdict(LEARN.coverage(claim,pg?pg.text:src.pages.map(z=>z.text).join('\n')))}
     return o}
-  async function gen(src,o){const topic=!!src.topic;const sys='You write school quiz questions for teachers. '+(topic?'Use well-established textbook knowledge only.':'Use ONLY the supplied text; every answer must be stated in it.')+' Write in '+LLM.langName()+'. Reply with one JSON object only.';
+  async function gen(src,o){const topic=!!src.topic;const sys='You write school quiz questions for teachers. '+(topic?'Use well-established textbook knowledge only.':'Use ONLY the supplied text; every answer must be stated in it.')+' Write in '+LEARN.outLang(topic?(src.topic||src.name):src.text)+'. Reply with one JSON object only.';
     const user=(topic?'Topic: '+src.topic:'Lesson text (page markers look like [p 5]):\n'+src.text)+'\n\nCreate '+o.n+' questions. Types to use (mix them): '+o.types.join(', ')+'. Level: '+o.level+'.\nReturn {"questions":[{"type":"mcq|tf|fill","q":"question","options":["","","",""],"a":0,"alt":[],"exp":"one short sentence explaining the answer","p":5}]}.\nRules: mcq has exactly 4 options and a = index of the single correct one; tf has no options and a = true or false; fill has no options, q contains ____ where the key term is missing and a = that term; every question covers a different fact; never use "all of the above"; p = the page marker number where the answer is found'+(topic?' (omit p)':'')+'.';
     const r=await LLM.ask({sys,user,maxTokens:5500,local:false});const raw=Array.isArray(r.data.questions)?r.data.questions:Array.isArray(r.data)?r.data:[];const qs=raw.map(x=>cleanQ(x,src)).filter(Boolean);const seen=new Set();const uniq=qs.filter(q=>{const k=nrm(q.q);if(seen.has(k))return false;seen.add(k);return true});
     if(!uniq.length)throw Object.assign(new Error('no questions'),{status:422});return{questions:uniq,via:r.via}}
