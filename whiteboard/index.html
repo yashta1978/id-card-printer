@@ -375,6 +375,23 @@ textarea[dir=ltr],input[dir=ltr]{font-family:ui-monospace,Menlo,Consolas,"Courie
 #bd-strip{flex-wrap:wrap}#bd-strip .bd-name.off{opacity:.92;font-size:14px;flex-basis:100%}
 #bd-strip .bd-new{flex:0 0 auto;padding:6px 12px;font-weight:700;background:#5b3fb0;white-space:nowrap}
 #home:not([hidden])~#bd-strip{display:none}
+
+#bd-strip .bd-name:not(.off){flex:1 1 0;flex-direction:column;align-items:stretch;justify-content:center;gap:1px;padding:4px 10px}
+#bd-strip .bd-name:not(.off) b{font-size:14px;flex:0 0 auto}
+#bd-strip .bd-name:not(.off) .bd-date{text-align:end}
+#bd-strip .bd-name:not(.off) .bd-date{font-size:11.5px}
+.bd-dt{direction:ltr;text-align:left}
+#bd-strip .bd-nav{flex:0 0 auto;width:36px;padding:0;font-size:15px;background:rgba(15,31,29,.86)}
+#bd-strip .bd-nav.dis{opacity:.3}
+.bd-line{display:flex;gap:6px;align-items:stretch}
+.bd-line .bd-open{flex:1 1 auto;min-width:0}
+.bd-ic{flex:0 0 auto;width:42px;border-radius:12px;border:1px solid var(--line);background:var(--rail2);color:var(--ink);font-size:17px;padding:0}
+.bd-ic.bd-del{border-color:#c0392b66}
+.fd-new{width:100%;margin:0 0 10px;padding:10px;border-radius:12px;font:inherit;font-weight:700}
+.fd-new2{border:1px dashed var(--line);border-radius:12px;padding:8px;background:transparent;color:inherit;font:inherit;font-weight:700}
+.hm-fold{cursor:pointer}
+.hm-fold .fd-plus{align-self:flex-start;margin-top:6px;padding:6px 12px;border-radius:10px;border:0;background:#5b3fb0;color:#fff;font:inherit;font-weight:700;font-size:13.5px}
+
 .bd-l{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:6px}.bd-l .warn{color:var(--warn);font-weight:700}
 .bd-stop{margin:10px 0 4px;font-weight:700}
 .bd-list{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto}
@@ -3533,6 +3550,8 @@ const LEARN=(()=>{const T=(k,a,e)=>L(k,a,e);
 
 
 
+
+
 /* v25 lesson boards: each lesson is a saved board (named topic — date), grouped by book, synced to GitHub (yashta-reports/boards) */
 const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,saving=null,pend=null;const known=new Set();
   const DEF=[{id:'ara',name:'ئارا',grade:'7'},{id:'vina',name:'فينا',grade:'6'}];
@@ -3543,6 +3562,10 @@ const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,savin
   const bkKey=r=>(r.folder||'_')+'/'+(r.book||'other');
   const fmt=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
   const today=()=>fmt(Date.now());
+  /* v27: boards are ordered by their own date (dd/mm/yyyy), never by the last edit */
+  const dnum=r=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(r&&r.date||''));if(m)return +m[3]*10000+ +m[2]*100+ +m[1];const d=new Date(r&&r.at||0);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+  const byDate=(a,b)=>(dnum(a)-dnum(b))||String(a.id).localeCompare(String(b.id));
+  const newestFirst=(a,b)=>byDate(b,a);
   /* ---------- subject / grade / topic detection ---------- */
   const FAM=[['math','Math',/\b(math|mathematics|multiply|multiplication|divide|division|decimals?|fractions?|equation|integers?|computation|estimate|quotient|product|sum|perimeter|area|angle|percent|ratio)\b|ریاضی|رياضيات|بیرکاری/i],
     ['science','Science',/\b(science|cells?|energy|plants?|animals?|matter|experiment|force|organism|atom|light|sound|heat|ecosystem|mixture)\b|علوم|زانست/i],
@@ -3579,7 +3602,7 @@ const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,savin
   async function putRec(r){await DB.put('lib',r);return r}
   let mt=0;function moved(){if(!id||loading)return;clearTimeout(mt);const myId=id,c=S.cur;mt=setTimeout(async()=>{const r=await getRec(myId);if(r&&r.board&&r.board.cur!==c){r.board.cur=c;await putRec(r);if(LEARN.cur&&LEARN.cur.id===myId)LEARN.cur.board=r.board}},1200)}
   function soon(){if(!id||loading||!S.dirty)return;clearTimeout(tm);tm=setTimeout(()=>persist(),1500)}
-  async function persist(){if(!id||loading)return;const myId=id,snapP=snapshot();saving=(async()=>{const b=await snapP;const r=await getRec(myId);if(!r)return;r.board=b;r.edited=Date.now();r.at=Date.now();await putRec(r);if(LEARN.cur&&LEARN.cur.id===myId){LEARN.cur.board=b;LEARN.cur.edited=r.edited}GH.mark(r.id)})();try{await saving}catch(e){toast(T('⚠ دەرس پاشەکەفت نەبوو','⚠ تعذّر حفظ الدرس','⚠ The lesson was not saved'),4000)}saving=null}
+  async function persist(){if(!id||loading)return;const myId=id,snapP=snapshot();saving=(async()=>{const b=await snapP;const r=await getRec(myId);if(!r)return;r.board=b;r.edited=Date.now();await putRec(r);if(LEARN.cur&&LEARN.cur.id===myId){LEARN.cur.board=b;LEARN.cur.edited=r.edited}GH.mark(r.id)})();try{await saving}catch(e){toast(T('⚠ دەرس پاشەکەفت نەبوو','⚠ تعذّر حفظ الدرس','⚠ The lesson was not saved'),4000)}saving=null}
   async function flush(){clearTimeout(tm);if(id&&!loading)await persist();else if(saving)await saving}
   /* ---------- open a lesson board ---------- */
   async function load(r){await flush();loading=true;let miss=0;try{
@@ -3624,30 +3647,35 @@ const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,savin
   async function bookStop(key){const b=await DB.get('book',key);return b&&b.stop||null}
   async function setStop(){if(!id)return;const r=await getRec(id);const lb=labelOf(S.cur);const b=(await DB.get('book',bkKey(r)))||{key:bkKey(r),subject:r.subject};b.stop={label:lb,date:today(),lesson:r.id,topic:r.topic};b.edited=Date.now();await DB.put('book',b);r.stop=b.stop;await putRec(r);GH.mark(r.id);toast(T('هاتە دیارکرن: دەرس ل ','تم: انتهى الدرس عند ','Marked: lesson ended at ')+LEARN.pw(r,lb))}
   async function books(){const all=(await DB.all('lib').catch(()=>[])).filter(r=>r.board);const g=new Map();for(const r of all){const k=bkKey(r);if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
-    const out=[];for(const[k,ls]of g){ls.sort((a,b)=>(b.edited||b.at||0)-(a.edited||a.at||0));const b=await DB.get('book',k);out.push({key:k,folder:ls[0].folder||null,subject:ls[0].subject,lessons:ls,stop:b&&b.stop||null,at:ls[0].edited||ls[0].at})}return out.sort((a,b)=>b.at-a.at)}
+    const out=[];for(const[k,ls]of g){ls.sort(newestFirst);const b=await DB.get('book',k);out.push({key:k,folder:ls[0].folder||null,subject:ls[0].subject,lessons:ls,stop:b&&b.stop||null,at:Math.max(...ls.map(x=>x.edited||x.at||0))})}return out.sort((a,b)=>b.at-a.at)}
   function aheadOf(bk){const st=bk.stop;if(!st)return'';const r=bk.lessons[0],pages=(r.board.pages||[]).filter(p=>p.src&&p.src.k==='pdf').map(p=>p.src.n);const nx=pages.find(n=>n>st.label);return nx?T(' · لپێش: ',' · أمامك: ',' · next: ')+LEARN.pw(r,nx):''}
   /* ---------- panel (tap the board name) ---------- */
   async function panel(){if(!id){dlg(T('ئەڤ تەختە','هذا اللوح','This board'),el('p',null,T('ئەڤ تەختە هێشتا وەک دەرس نەهاتیە پاشەکەفتکرن. پەڕێن پەرتووکێ بار بکە، دێ ب خۆ ب ناڤێ وانە و بابەت و ڕۆژێ پاشەکەفت بیت.','هذا اللوح لم يُحفظ كدرس بعد. ارفع صفحات الكتاب فيُحفظ تلقائياً باسم المادة والموضوع والتاريخ.','This board is not a lesson yet. Upload the book pages and it is saved by subject, topic and date.')),
       [btn(T('داخستن','إغلاق','Close'),()=>MODAL.close()),S.pages.some(p=>p.items.length)?btn(T('پاشەکەفت وەک دەرس','احفظه كدرس','Save as a lesson'),()=>{MODAL.close();saveAsLesson()}):null,btn('📤 '+T('پەڕان بار بکە','ارفع الصفحات','Upload pages'),()=>{MODAL.close();IO.pick()},'pri')]);return}
     await flush();const r=await getRec(id);const bk=(await books()).find(b=>b.key===bkKey(r));
-    const tp=el('input',{class:'ti',value:r.topic||'',dir:'auto'}),sb=el('input',{class:'ti',value:r.subject||'',dir:'auto'});const fl=await folders();
+    const tp=el('input',{class:'ti',value:r.topic||'',dir:'auto'}),sb=el('input',{class:'ti',value:r.subject||'',dir:'auto'});const dt=el('input',{class:'ti bd-dt',value:r.date||'',inputmode:'numeric',placeholder:'dd/mm/yyyy',dir:'ltr'});const fl=await folders();
     const fs=el('select',{class:'ti'},el('option',{value:''},T('بێ فۆلدەر','بلا فولدر','No folder')),...fl.list.map(f=>el('option',{value:f.id},f.name)));fs.value=r.folder||'';
     fs.onchange=async()=>{const x=await getRec(id);x.folder=fs.value||null;x.folderSure=true;await putRec(x);LEARN.cur=x;GH.mark(x.id);toast(T('هاتە ڤەگوهاستن بۆ ','نُقل إلى ','Moved to ')+(await folderName(x.folder)))};
-    const saveNames=async()=>{const t=tp.value.trim(),s=sb.value.trim();if(!t||!s)return;const ch=s!==r.subject;r.topic=r.title=t.slice(0,120);r.topicSure=true;if(ch){const d=await detect('',s);r.subject=s;r.book=d.key!=='other'?(d.key.replace(/\d$/,'')+(/\d/.exec(s)||[''])[0]):s.toLowerCase();r.subjectSure=true}await putRec(r);LEARN.cur=r;afterPageChange();GH.mark(r.id);toast(T('ناڤ هاتە گوهۆڕین','تم تغيير الاسم','Renamed'))};
+    const saveNames=async()=>{const t=tp.value.trim(),s=sb.value.trim();if(!t||!s)return;const dv=/^\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})\s*$/.exec(String(dt.value||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660));if(dv){const D=+dv[1],M=+dv[2],Y=+dv[3],x=new Date(Y,M-1,D);if(x.getDate()!==D||x.getMonth()!==M-1){toast(T('ڕۆژ خەلەتە — dd/mm/yyyy','التاريخ غير صحيح — اكتبه يوم/شهر/سنة','Wrong date — dd/mm/yyyy'),4000);return}r.date=String(D).padStart(2,'0')+'/'+String(M).padStart(2,'0')+'/'+Y}else if(String(dt.value||'').trim()&&dt.value.trim()!==r.date){toast(T('ڕۆژ خەلەتە — dd/mm/yyyy','التاريخ غير صحيح — اكتبه يوم/شهر/سنة','Wrong date — dd/mm/yyyy'),4000);return}const ch=s!==r.subject;r.topic=r.title=t.slice(0,120);r.topicSure=true;if(ch){const d=await detect('',s);r.subject=s;r.book=d.key!=='other'?(d.key.replace(/\d$/,'')+(/\d/.exec(s)||[''])[0]):s.toLowerCase();r.subjectSure=true}await putRec(r);LEARN.cur=r;afterPageChange();GH.mark(r.id);toast(T('هاتە پاشەکەفتکرن','تم الحفظ','Saved'))};
     const st=bk&&bk.stop?el('p',{class:'bd-stop'},T('دوماهیک جار گەهشتییە: ','وصلت آخر مرة: ','Last stopped at: ')+LEARN.pw(r,bk.stop.label)+' ('+bk.stop.date+')'+aheadOf(bk)):el('p',{class:'bd-stop'},T('هێشتا «دەرس ل ڤێرێ ب دوماهی هات» نەهاتیە دیارکرن.','لم تحدّد بعد «انتهى الدرس هنا».','“Lesson ended here” is not marked yet.'));
-    const list=el('div',{class:'bd-list'});for(const x of(bk?bk.lessons:[r])){list.append(el('button',{class:'bd-row'+(x.id===id?' on':''),onclick:()=>{MODAL.close();if(x.id!==id)load(x)}},el('b',{dir:'auto'},x.topic||x.title||'—'),el('small',null,x.date||fmt(x.at))))}
+    const list=el('div',{class:'bd-list'});for(const x of(bk?bk.lessons.slice().sort(newestFirst):[r])){list.append(el('button',{class:'bd-row'+(x.id===id?' on':''),onclick:()=>{MODAL.close();if(x.id!==id)load(x)}},el('b',{dir:'auto'},x.topic||x.title||'—'),el('small',null,x.date||fmt(x.at))))}
     const flag=(ok,t)=>ok?null:el('small',{class:'warn'},'⚠ '+t);
-    dlg(full(r),[el('label',{class:'bd-l'},T('فۆلدەر','الفولدر','Folder'),r.folderSure===false?el('small',{class:'warn'},'⚠ '+T('ب خۆکاری','تلقائي — تأكد منه','automatic — check it')):null),fs,el('label',{class:'bd-l'},T('بابەت','الموضوع','Topic'),flag(r.topicSure,T('ب خۆکاری','تلقائي — تأكد منه','automatic — check it'))),tp,el('label',{class:'bd-l'},T('وانە','المادة','Subject'),flag(r.subjectSure,T('ب خۆکاری','تلقائي — تأكد منها','automatic — check it'))),sb,
-      el('div',{class:'row wrap'},btn(T('پاشەکەفتکرنا ناڤی','حفظ الاسم','Save name'),saveNames)),st,
+    dlg(full(r),[el('label',{class:'bd-l'},T('فۆلدەر','الفولدر','Folder'),r.folderSure===false?el('small',{class:'warn'},'⚠ '+T('ب خۆکاری','تلقائي — تأكد منه','automatic — check it')):null),fs,el('label',{class:'bd-l'},T('بابەت','الموضوع','Topic'),flag(r.topicSure,T('ب خۆکاری','تلقائي — تأكد منه','automatic — check it'))),tp,el('label',{class:'bd-l'},T('ڕۆژ','التاريخ','Date'),el('small',null,T('(تنێ تو دگوهۆڕی)','(لا يتغيّر إلا إذا غيّرته أنت)','(changes only when you change it)'))),dt,el('label',{class:'bd-l'},T('وانە','المادة','Subject'),flag(r.subjectSure,T('ب خۆکاری','تلقائي — تأكد منها','automatic — check it'))),sb,
+      el('div',{class:'row wrap'},btn(T('پاشەکەفتکرن','حفظ','Save'),saveNames,'pri')),st,
       el('div',{class:'row wrap'},btn('🏁 '+T('دەرس ل ڤێرێ ب دوماهی هات','انتهى الدرس هنا','Lesson ended here')+' ('+LEARN.pw(r,labelOf(S.cur))+')',()=>{MODAL.close();setStop()}),btn('🧠 '+T('شلوڤەکرن و کورتی','التحليل والملخص','Analysis & summary'),()=>{MODAL.close();if(r.analysis)LEARN.lessonDlg(r,'summary');else LEARN.ensureLesson(x=>LEARN.lessonDlg(x,'summary'),{fresh:true})})),
       el('div',{class:'hm-sec'},T('دەرسێن ڤێ پەرتووکێ','دروس هذا الكتاب','Lessons of this book')),list,GH.statusEl()],
-      [btn(T('داخستن','إغلاق','Close'),()=>MODAL.close()),btn('＋ '+T('بۆردێ نوی','بورد جديد','New board'),()=>{MODAL.close();newBoard()},'pri')],true)}
-  async function remove(r){await DB.del('lib',r.id);if(id===r.id){id=null;LEARN.cur=null;newProject()}const f=await folders();f.del=(f.del||[]).concat(r.id).slice(-500);await saveFolders(f);GH.removeRec(r)}
+      [btn('🗑 '+T('ژێبرن','حذف','Delete'),()=>delAsk(r)),btn(T('داخستن','إغلاق','Close'),()=>MODAL.close()),btn('＋ '+T('بۆردێ نوی','بورد جديد','New board'),()=>{MODAL.close();newBoard()},'pri')],true)}
+  async function siblings(r){const all=(await DB.all('lib').catch(()=>[])).filter(x=>x.board&&bkKey(x)===bkKey(r)).sort(byDate);const i=all.findIndex(x=>x.id===r.id);return{all,i,prev:i>0?all[i-1]:null,next:i>=0&&i<all.length-1?all[i+1]:null}}
+  async function go(dir){if(!id)return;const r=await getRec(id);if(!r)return;const sb=await siblings(r);const t=dir<0?sb.prev:sb.next;if(t)await load(t)}
+  /* "＋ New board" from a folder or a subject: blank board waiting for pages, in that folder (and subject) */
+  async function newIn(fid,last){await detach();pend=last?{folder:last.folder||fid||null,subject:last.subject,subjectSure:last.subjectSure,book:last.book,prev:last.id}:(fid?{folder:fid}:null);try{afterPageChange()}catch(e){}}
+  function delAsk(r,after){ask(T('ئەڤ بۆردە بهێتە ژێبرن؟ ','حذف هذا البورد؟ ','Delete this board? ')+full(r),async()=>{await remove(r);toast(T('هاتە ژێبرن','حُذف','Deleted'));after&&after()})}
+  async function remove(r){await DB.del('lib',r.id);if(id===r.id){clearTimeout(tm);id=null;pend=null;LEARN.cur=null;newProject();try{afterPageChange()}catch(e){}}const f=await folders();f.del=(f.del||[]).concat(r.id).slice(-500);await saveFolders(f);GH.removeRec(r)}
   async function move(r,fid){const x=await getRec(r.id);x.folder=fid||null;x.folderSure=true;await putRec(x);if(LEARN.cur&&LEARN.cur.id===x.id)LEARN.cur=x;GH.mark(x.id)}
   /* legacy lesson (made before v25): attach the book page so it becomes a board */
   function adopt(rec){IO.chooser('application/pdf,image/*,.pdf',true,async fs=>{await flush();unlink();newProject();await IO.addFiles(fs);const r=await getRec(rec.id)||rec;const text=(r.src&&r.src.pages||[]).map(q=>q.text).join('\n');const d=await detect(text,r.subject);
     r.topic=r.topic||r.title;r.topicSure=true;r.subject=d.subject;r.subjectSure=d.sure;r.book=d.key;r.folder=await folderByGrade(d.key);r.folderSure=false;r.date=r.date||fmt(r.at||Date.now());r.board=await snapshot();r.edited=Date.now();await putRec(r);id=r.id;LEARN.cur=r;afterPageChange();GH.mark(r.id);toast(T('هاتە گرێدان: ','رُبط: ','Linked: ')+full(r),4500)})}
-  return{moved,soon,flush,open,load,newBoard,blank,afterUpload,saveAsLesson,continueBook,nextInfo,folders,saveFolders,folderName,remove,move,bkKey,get pending(){return pend},panel,adopt,detach,unlink,books,aheadOf,linkAnalysis,name,full,fmt,get id(){return id},get loading(){return loading},detect,topicOf}})();
+  return{siblings,go,newIn,delAsk,byDate,newestFirst,moved,soon,flush,open,load,newBoard,blank,afterUpload,saveAsLesson,continueBook,nextInfo,folders,saveFolders,folderName,remove,move,bkKey,get pending(){return pend},panel,adopt,detach,unlink,books,aheadOf,linkAnalysis,name,full,fmt,get id(){return id},get loading(){return loading},detect,topicOf}})();
 
 /* GitHub sync for lesson boards — uses the sign-in this device already has from the girls' books or the monitor */
 const GH=(()=>{const T=(k,a,e)=>L(k,a,e),ROOT='boards',CK='wb-gh',MK='wb-gh-map';let st='',pend=new Set(),tm=0,run=false,ro=false;
@@ -3710,10 +3738,14 @@ const GH=(()=>{const T=(k,a,e)=>L(k,a,e),ROOT='boards',CK='wb-gh',MK='wb-gh-map'
   return{markFolders,removeRec,mark,go,pull,fetchBlob,register,statusEl,creds,pathOf,get readOnly(){return ro}}})();
 /* title strip under the top bar: lesson topic and date, "＋ New board", upload */
 const STRIP=(()=>{const T=(k,a,e)=>L(k,a,e);let box=null,seq=0;
-  function ensure(){if(box)return box;box=el('div',{id:'bd-strip'});document.body.append(box);addEventListener('resize',place);return box}
+  function ensure(){if(box)return box;box=el('div',{id:'bd-strip'});document.body.append(box);addEventListener('resize',place);
+    let x0=null,y0=0;box.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
+    box.addEventListener('touchend',e=>{if(x0==null||!BOARD.id)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)BOARD.go(dx>0?1:-1)},{passive:true});return box}
   function place(){if(!box)return;const t=document.getElementById('top');if(!t)return;const b=t.getBoundingClientRect();box.style.top=Math.round(b.bottom+6)+'px'}
   async function render(){ensure();const my=++seq;const r=BOARD.id&&LEARN.cur&&LEARN.cur.id===BOARD.id?LEARN.cur:null;const up=()=>btn('📤 '+T('پەڕان بار بکە','ارفع الصفحات','Upload pages'),()=>IO.pick(),'bd-new');
-    if(r){box.replaceChildren(el('button',{class:'bd-name',onclick:()=>BOARD.panel()},el('b',{dir:'auto'},r.topic||r.title||'—'),el('span',{class:'bd-date'},r.date||'')),btn('＋ '+T('بۆردێ نوی','بورد جديد','New board'),()=>BOARD.newBoard(),'bd-new'));place();return}
+    if(r){const sb=await BOARD.siblings(r).catch(()=>null);if(my!==seq)return;const nav=(d,ok,ic,tt)=>{const b=btn(ic,()=>BOARD.go(d),'bd-nav',tt);if(!ok){b.disabled=true;b.classList.add('dis')}return b};
+      const pos=sb&&sb.all.length>1&&sb.i>=0?' · '+(sb.i+1)+'/'+sb.all.length:'';
+      box.replaceChildren(nav(-1,sb&&sb.prev,'▶',T('بۆردێ بەری','البورد السابق','Previous board')),el('button',{class:'bd-name',onclick:()=>BOARD.panel()},el('b',{dir:'auto'},r.topic||r.title||'—'),el('span',{class:'bd-date'},(r.date||'')+pos)),nav(1,sb&&sb.next,'◀',T('بۆردێ دویڤدا','البورد التالي','Next board')),btn('＋ '+T('بۆردێ نوی','بورد جديد','New board'),()=>BOARD.newBoard(),'bd-new'));place();return}
     const pd=BOARD.pending;let lab=T('تەختەیێ ڤالا','لوح فارغ','Blank board');if(pd&&(pd.folder||pd.subject))lab=T('بۆردێ نوی','بورد جديد','New board')+' · '+[pd.folder?await BOARD.folderName(pd.folder):'',pd.subject||''].filter(Boolean).join(' › ');
     const nx=pd&&pd.prev?await BOARD.nextInfo().catch(()=>null):null;if(my!==seq)return;
     box.replaceChildren(el('button',{class:'bd-name off',onclick:()=>BOARD.panel()},el('span',{dir:'auto'},lab)),nx?btn(T('بەردەوامی ل پەرتووکێ','تابع من الكتاب','Continue the book')+' ('+LEARN.pw(nx.r,nx.label)+')',()=>BOARD.continueBook(),'bd-cont'):null,up());place()}
@@ -3723,19 +3755,18 @@ const STRIP=(()=>{const T=(k,a,e)=>L(k,a,e);let box=null,seq=0;
 const FOLD=(()=>{const T=(k,a,e)=>L(k,a,e);
   const NOF=()=>T('بێ فۆلدەر','بلا فولدر','No folder');
   async function data(){const f=await BOARD.folders();const all=(await DB.all('lib').catch(()=>[])).filter(r=>r.board);return{f,all}}
-  function lessonRow(r,after){const row=el('button',{class:'bd-row'},el('b',{dir:'auto'},r.topic||r.title||'—'),el('small',null,r.date||BOARD.fmt(r.at)));
-    let tm=0,lp=false;row.addEventListener('pointerdown',()=>{lp=false;tm=setTimeout(()=>{lp=true;menu(r,after)},600)});['pointerup','pointercancel','pointerleave'].forEach(n=>row.addEventListener(n,()=>clearTimeout(tm)));
-    row.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(tm);lp=true;menu(r,after)});row.addEventListener('click',async()=>{if(lp)return;MODAL.close();HOME.close();await BOARD.load(r)});return row}
+  function lessonRow(r,after){const op=el('button',{class:'bd-row bd-open',onclick:async()=>{MODAL.close();HOME.close();await BOARD.load(r)}},el('b',{dir:'auto'},r.topic||r.title||'—'),el('small',null,r.date||BOARD.fmt(r.at)));
+    return el('div',{class:'bd-line'},op,btn('📁',()=>menu(r,after),'bd-ic',T('ڤەگوهاستن','نقل','Move')),btn('🗑',()=>BOARD.delAsk(r,after),'bd-ic bd-del',T('ژێبرن','حذف','Delete')))}
   async function menu(r,after){const {f}=await data();const sel=el('select',{class:'ti'},el('option',{value:''},NOF()),...f.list.map(x=>el('option',{value:x.id},x.name)));sel.value=r.folder||'';
-    dlg(BOARD.full(r),[el('label',{class:'bd-l'},T('ڤەگوهاستن بۆ','نقل إلى','Move to')),sel],[btn('🗑 '+T('ژێبرن','حذف','Delete'),()=>ask(T('ئەڤ دەرسە بهێتە ژێبرن؟','حذف هذا الدرس؟','Delete this lesson?'),async()=>{await BOARD.remove(r);after&&after()})),
-      btn(T('داخستن','إغلاق','Close'),()=>MODAL.close()),btn(T('ڤەگوهاستن','نقل','Move'),async()=>{MODAL.close();await BOARD.move(r,sel.value);toast(T('هاتە ڤەگوهاستن','نُقل','Moved'));after&&after()},'pri')])}
+    dlg(BOARD.full(r),[el('label',{class:'bd-l'},T('ڤەگوهاستن بۆ','نقل إلى','Move to')),sel],[btn(T('داخستن','إغلاق','Close'),()=>after?after():MODAL.close()),btn(T('ڤەگوهاستن','نقل','Move'),async()=>{MODAL.close();await BOARD.move(r,sel.value);toast(T('هاتە ڤەگوهاستن','نُقل','Moved'));after&&after()},'pri')])}
   async function folderView(fid){const {f,all}=await data();const fo=f.list.find(x=>x.id===fid);const ls=all.filter(r=>(r.folder||'')===(fid||''));
     const subs=new Map();for(const r of ls){const k=r.subject||'—';if(!subs.has(k))subs.set(k,[]);subs.get(k).push(r)}
     const body=el('div',{class:'fd'});const again=()=>folderView(fid);
-    if(!ls.length)body.append(el('p',{class:'hm-empty'},T('هێشتا چ دەرس نینن. «لوحێ ڤالا ل ڤێرێ» بکە و پەڕان بار بکە.','لا توجد دروس بعد. اضغط «لوح فارغ هنا» ثم ارفع الصفحات.','No lessons yet. Tap “Blank board here”, then upload pages.')));
-    for(const[sub,arr]of[...subs].sort((a,b)=>a[0].localeCompare(b[0]))){arr.sort((a,b)=>(b.edited||b.at||0)-(a.edited||a.at||0));const list=el('div',{class:'bd-list'},...arr.map(r=>lessonRow(r,again)));
+    const NB=()=>'＋ '+T('بۆردێ نوی','بورد جديد','New board');body.append(btn(NB()+' '+T('ل ڤی فۆلدەری','في هذا الفولدر','in this folder'),async()=>{MODAL.close();HOME.close();await BOARD.newIn(fid||null,null)},'pri fd-new'));
+    if(!ls.length)body.append(el('p',{class:'hm-empty'},T('هێشتا چ دەرس نینن. «بۆردێ نوی» بکە و پەڕان بار بکە.','لا توجد دروس بعد. اضغط «＋ بورد جديد» ثم ارفع الصفحات.','No lessons yet. Tap “＋ New board”, then upload pages.')));
+    for(const[sub,arr]of[...subs].sort((a,b)=>a[0].localeCompare(b[0]))){arr.sort(BOARD.newestFirst);const last=arr[0];const list=el('div',{class:'bd-list'},...arr.map(r=>lessonRow(r,again)),btn(NB()+' — '+sub,async()=>{MODAL.close();HOME.close();await BOARD.newIn(fid||null,last)},'fd-new2'));
       const d=el('details',{class:'fd-sub'},el('summary',null,el('span',{class:'fd-ic'},'📁'),el('b',{dir:'auto'},sub),el('small',null,String(arr.length))),list);if(subs.size<=2)d.open=true;body.append(d)}
-    const acts=[btn(T('گەڕیانەڤە','رجوع','Back'),()=>open()),btn('＋ '+T('لوحێ ڤالا ل ڤێرێ','لوح فارغ هنا','Blank board here'),async()=>{MODAL.close();HOME.close();await BOARD.detach();BOARD.blank(fid||null)},'pri')];
+    const acts=[btn(T('گەڕیانەڤە','رجوع','Back'),()=>open())];
     if(fo)acts.unshift(btn('✏',()=>rename(fo),'',T('گوهۆڕینا ناڤی','تغيير الاسم','Rename')),btn('🗑',()=>delFolder(fo,ls.length),'',T('ژێبرن','حذف','Delete')));
     dlg('📁 '+(fo?fo.name:NOF()),body,acts,true)}
   function rename(fo){const ti=el('input',{class:'ti',value:fo.name,dir:'auto'}),gr=el('input',{class:'ti n',value:fo.grade||'',inputmode:'numeric',placeholder:T('پۆل','الصف','Grade')});
@@ -3745,13 +3776,12 @@ const FOLD=(()=>{const T=(k,a,e)=>L(k,a,e);
   function addFolder(){const ti=el('input',{class:'ti',dir:'auto',placeholder:T('بۆ نموونە: مامۆستا ئەحمەد','مثلاً: الأستاذ أحمد','e.g. Mr Ahmed')}),gr=el('input',{class:'ti n',inputmode:'numeric',placeholder:T('پۆل','الصف','Grade')});
     dlg(T('فۆلدەرێ نوی','فولدر جديد','New folder'),[ti,el('label',{class:'bd-l'},T('پۆل (ئارەزوویی)','الصف (اختياري)','Grade (optional)')),gr],[btn(T('داخستن','إغلاق','Close'),()=>open()),btn(T('چێکرن','إنشاء','Create'),async()=>{const v=ti.value.trim();if(!v)return;const f=await BOARD.folders();const x={id:'F'+Date.now().toString(36),name:v.slice(0,60),grade:gr.value.trim().replace(/\D/g,'').slice(0,2)};f.list.push(x);await BOARD.saveFolders(f);folderView(x.id)},'pri')])}
   async function cards(onOpen){const {f,all}=await data();const out=[];const cnt=id=>all.filter(r=>(r.folder||'')===(id||'')).length;
-    for(const x of f.list){const subs=[...new Set(all.filter(r=>r.folder===x.id).map(r=>r.subject).filter(Boolean))];out.push(el('button',{class:'hm-lesson hm-fold',onclick:()=>onOpen(x.id)},el('b',null,'📁 '+x.name),el('small',{dir:'auto'},subs.length?subs.join(' · '):T('ڤالا','فارغ','Empty'))))}
-    const nf=cnt(null);if(nf)out.push(el('button',{class:'hm-lesson hm-fold',onclick:()=>onOpen(null)},el('b',null,'📁 '+NOF()),el('small',null,String(nf))));return out}
+    for(const x of f.list){const subs=[...new Set(all.filter(r=>r.folder===x.id).map(r=>r.subject).filter(Boolean))];out.push(el('div',{class:'hm-lesson hm-fold',role:'button',onclick:()=>onOpen(x.id)},el('b',null,'📁 '+x.name),el('small',{dir:'auto'},subs.length?subs.join(' · '):T('ڤالا','فارغ','Empty')),el('button',{class:'fd-plus',onclick:async e=>{e.stopPropagation();MODAL.close();HOME.close();await BOARD.newIn(x.id,null)}},'＋ '+T('بۆردێ نوی','بورد جديد','New board'))))}
+    const nf=cnt(null);if(nf)out.push(el('div',{class:'hm-lesson hm-fold',role:'button',onclick:()=>onOpen(null)},el('b',null,'📁 '+NOF()),el('small',null,String(nf))));return out}
   async function open(){const box=el('div',{class:'fd-grid'},...await cards(id=>folderView(id)));
     dlg(T('پەرتووکخانا من','مكتبتي','My library'),[box,el('div',{class:'row wrap',style:'margin-top:10px'},btn(T('دەرس و ئەزموونێن کەڤن','الدروس والاختبارات القديمة','Older lessons and quizzes'),()=>{MODAL.close();LEARN.libraryDlg()}))],
       [btn(T('داخستن','إغلاق','Close'),()=>MODAL.close()),btn('＋ '+T('فۆلدەر','فولدر','Folder'),addFolder,'pri')],true)}
   return{open,folderView,cards}})();
-
 /* v24 quiz, flashcards and matching */
 const QZ=(()=>{const T=(k,a,e)=>L(k,a,e);const FA=(f,...k)=>f.append(...k.filter(Boolean));
   const LET=()=>LANG==='en'?['A','B','C','D','E']:['أ','ب','ج','د','هـ'];
