@@ -608,7 +608,7 @@ function draw(){const p=page();if(!p)return;if(!p.view.set)fitView(p);const v=p.
   if(p.size!=='inf'){ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=14/v.z;ctx.fillStyle='#fff';ctx.fillRect(0,0,p.w,p.h);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(0,0,p.w,p.h);ctx.clip()}
   drawBg(ctx,p,v,VW,VH);
   const shown=REPLAY.active?REPLAY.visible(p):p.items;
-  const fx=p.size!=='inf';for(const it of shown)if(!(fx&&it.out))drawItem(ctx,it,v.z);
+  const fx=p.size!=='inf';const lvh=typeof LIVE!=='undefined'?LIVE.hidden:null;for(const it of shown)if(!(fx&&it.out)&&!(lvh&&lvh(it)))drawItem(ctx,it,v.z);
   if(DRAWING.live)drawLive(ctx,v.z);else if(typeof LIVE!=='undefined')LIVE.drawRemote(ctx,v.z);
   if(fx)ctx.restore();
   if(fx)for(const it of shown)if(it.out)drawItem(ctx,it,v.z);
@@ -777,11 +777,12 @@ function splitStroke(it,x1,y1,x2,y2,r){const P=it.pts,n=P.length/2,pr=it.pr&&it.
   for(let i=0;i+1<n;i++){if(!bad[i]&&!bad[i+1]&&distSeg((P[i*2]+P[i*2+2])/2,(P[i*2+1]+P[i*2+3])/2,x1,y1,x2,y2)<=rr){bad[i]=bad[i+1]=true;hitAny=true}}
   if(!hitAny)return null;const out=[];let run=[];const flush=()=>{if(run.length>=2){const pts=[],q=[];for(const i of run){pts.push(P[i*2],P[i*2+1]);if(pr)q.push(pr[i])}const o={...it,...newItemBase(),pts};if(pr)o.pr=q;else delete o.pr;out.push(o)}run=[]};
   for(let i=0;i<n;i++){if(bad[i])flush();else run.push(i)}flush();return out}
+function lvP(it){return typeof LIVE!=='undefined'&&LIVE.role==='guest'&&LIVE.prot(it)}
 function eraseAt(x1,y1,x2,y2){const p=page(),r=(S.eraseR||S.eraseBase||14)/p.view.z;let any=false;
-  if(S.eraseMode==='part'){const res=[];for(const it of p.items){if(it.t==='s'&&it.pts.length>=4){const sp=splitStroke(it,x1,y1,x2,y2,r);if(sp){any=true;res.push(...sp);continue}res.push(it);continue}
-      if(it.t==='tool'||it.t==='im'||it.t==='gr'){res.push(it);continue}let h=false;const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)/(r/2)));for(let i=0;i<=n&&!h;i++){if(hit(it,x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,r))h=true}if(h)any=true;else res.push(it)}
+  if(S.eraseMode==='part'){const res=[];for(const it of p.items){if(it.t==='s'&&it.pts.length>=4&&!lvP(it)){const sp=splitStroke(it,x1,y1,x2,y2,r);if(sp){any=true;res.push(...sp);continue}res.push(it);continue}
+      if(it.t==='tool'||it.t==='im'||it.t==='gr'||lvP(it)){res.push(it);continue}let h=false;const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)/(r/2)));for(let i=0;i<=n&&!h;i++){if(hit(it,x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,r))h=true}if(h)any=true;else res.push(it)}
     p.items=res;if(any&&OP)OP.hit=true;if(any)S.sel=S.sel.filter(id=>p.items.some(i=>i.id===id));paint();return}
-  p.items=p.items.filter(it=>{if(it.t==='tool'||it.t==='im'||it.t==='gr')return true;const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)/(r/2)));
+  p.items=p.items.filter(it=>{if(it.t==='tool'||it.t==='im'||it.t==='gr'||lvP(it))return true;const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)/(r/2)));
     for(let i=0;i<=n;i++){const qx=x1+(x2-x1)*i/n,qy=y1+(y2-y1)*i/n;if(hit(it,qx,qy,r)){any=true;return false}}return true});
   if(any&&OP)OP.hit=true;if(any)S.sel=S.sel.filter(id=>p.items.some(i=>i.id===id));paint()}
 /* ---------- shape recognition ---------- */
@@ -3710,6 +3711,9 @@ const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
 /* v32 live lesson: one board shared live with the girls' devices.
    GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
    then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
 const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const DIR='boards/_live',WK='wb-who',DK='wb-dev';
   const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -3742,6 +3746,14 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const sdir=()=>DIR+'/'+sess.sid;const annPath=()=>DIR+'/'+sess.sid+'~'+sess.folders.join('.')+'.json';
   /* ---------- board state as keyed pieces, so only what changed is sent ---------- */
   function cur(){const m=new Map();for(const p of S.pages){const{items,view,...meta}=p;m.set('p:'+p.id,JSON.stringify(meta));for(const it of items)m.set('i:'+p.id+':'+it.id,JSON.stringify(it))}m.set('o',JSON.stringify(S.pages.map(p=>p.id)));return m}
+  function prot(it){return role==='guest'&&!!it&&!!it.by&&it.by!==who()}
+  function guard(){let fix=false;const ids=new Map();for(const p of S.pages)for(const it of p.items)ids.set('i:'+p.id+':'+it.id,[p,it]);
+    for(const[k,v]of base){if(!k.startsWith('i:'))continue;const o=JSON.parse(v);if(!prot(o))continue;const cu=ids.get(k);if(cu&&JSON.stringify(cu[1])===v)continue;const pid=k.split(':')[1],p=S.pages.find(q=>q.id===pid);if(!p)continue;
+      if(cu){const i=p.items.indexOf(cu[1]);p.items[i]=o}else p.items.push(o);fix=true}
+    for(const[k,[p,it]]of ids)if(!base.has(k)&&prot(it)){p.items=p.items.filter(x=>x!==it);fix=true}
+    if(fix){S.sel=[];toast(T('ناشێی نڤیسینا مامۆستای بگوهۆڕی — تنێ یا خۆ','لا يمكنك مسح أو تغيير كتابة المعلم — فقط كتابتك','You can only change your own writing'),2500)}return fix}
+  let hideG=false;function setHide(v){hideG=v;render();paint();toast(v?T('نڤیسینا کچان هاتە ڤەشارتن','أُخفيت كتابة البنات عندك فقط','Girls’ writing hidden (only for you)'):T('نڤیسینا کچان دیار دبیت','تظهر كتابة البنات','Girls’ writing shown'),2500)}
+  const hidden=it=>hideG&&role==='host'&&!!it.by&&it.by!=='me';
   function tagNew(){const me=role==='host'?'me':who(),nm=role==='host'?'':myLabel;for(const p of S.pages)for(const it of p.items)if(!it.by&&!base.has('i:'+p.id+':'+it.id)){it.by=me;if(nm)it.bn=nm}}
   const girlsItems=()=>{let n=0;for(const p of S.pages)for(const it of p.items)if(it.by&&it.by!=='me')n++;return n};
   function askGirls(){return new Promise(res=>{const n=girlsItems();if(!n)return res();const names=[...new Set(S.pages.flatMap(p=>p.items.filter(it=>it.by&&it.by!=='me').map(it=>it.bn||it.by)))];
@@ -3758,7 +3770,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   function refs(set){const a=new Set(),f=new Set();for(const[k,v]of Object.entries(set)){if(k==='o')continue;const o=JSON.parse(v);if(o.a)a.add(o.a);if(o.src&&o.src.f)f.add(o.src.f);if(o.pdf&&o.pdf.f&&S.files.has(o.pdf.f)&&false)f.add(o.pdf.f)}return{a,f}}
   async function assetMsg(id){const a=S.assets.get(id);if(!a)return null;return{t:'a',id,ty:a.blob.type||'image/jpeg',w:a.w,h:a.h,b:b64b(await a.blob.arrayBuffer())}}
   function fileMsg(id){const f=S.files.get(id);if(!f)return null;return{t:'f',id,name:f.name,b:b64b(f.bytes)}}
-  function changed(){if(!role||muted)return;tagNew();const c=cur(),set={},dl=[];for(const[k,v]of c)if(base.get(k)!==v)set[k]=v;for(const k of base.keys())if(!c.has(k))dl.push(k);base=c;if(!Object.keys(set).length&&!dl.length)return;
+  function changed(){if(!role||muted)return;tagNew();if(role==='guest'&&guard())paint();const c=cur(),set={},dl=[];for(const[k,v]of c)if(base.get(k)!==v)set[k]=v;for(const k of base.keys())if(!c.has(k))dl.push(k);base=c;if(!Object.keys(set).length&&!dl.length)return;
     const{a,f}=refs(set);const m={t:'d',by:dev(),set,del:dl};
     chain=chain.then(async()=>{for(const id of f)if(!sentF.has(id)){sentF.add(id);const x=fileMsg(id);if(x)bcast(x)}for(const id of a)if(!sentA.has(id)){sentA.add(id);const x=await assetMsg(id);if(x)bcast(x)}bcast(m)}).catch(e=>console.warn(e))}
   function applyDiff(m){muted=true;try{const curId=S.pages[S.cur]&&S.pages[S.cur].id;let pagesChanged=false;const pg=id=>S.pages.find(p=>p.id===id);
@@ -3814,7 +3826,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   function tick(){if(!role)return;const p=page();if(!p)return;
     if(role==='host'){const v=p.view,k=p.id+'|'+Math.round(v.x)+'|'+Math.round(v.y)+'|'+v.z.toFixed(3)+'|'+VW+'|'+VH;if(k!==lastView){lastView=k;bcast({t:'v',pg:p.id,cx:(VW/2-v.x)/v.z,cy:(VH/2-v.y)/v.z,w:VW/v.z})}}
     const l=DRAWING.live;if(l&&l.item){const it=l.item,k2=it.id+'|'+(it.pts?it.pts.length:JSON.stringify(it).length);if(k2!==lvKey){lvKey=k2;lvSent=true;bcast({t:'lv',by:dev(),pg:p.id,it,nm:meName(),w:role==='host'?'me':who()})}}else if(lvSent){lvSent=false;lvKey='';bcast({t:'lx',by:dev()})}}
-  function drawRemote(c,z){if(!remoteLive.size)return;const p=page();for(const x of remoteLive.values())if(x.pg===p.id)try{drawItem(c,x.it,z);tag(c,x,z)}catch(e){}}
+  function drawRemote(c,z){if(!remoteLive.size)return;const p=page();for(const x of remoteLive.values())if(x.pg===p.id&&!(hideG&&role==='host'))try{drawItem(c,x.it,z);tag(c,x,z)}catch(e){}}
   function tag(c,x,z){const it=x.it;let px,py;if(it.pts&&it.pts.length>1){px=it.pts[it.pts.length-2];py=it.pts[it.pts.length-1]}else{const b=bbox(it);px=b[2];py=b[1]}const t='✏ '+(x.nm||'');c.save();c.direction='ltr';c.textAlign='left';c.font='bold '+(13/z)+'px system-ui,sans-serif';const w=c.measureText(t).width+12/z,h=20/z,x0=px+10/z,y0=py-h-6/z;
     c.fillStyle=col(x.w,x.nm)||'#1b2433';c.beginPath();if(c.roundRect)c.roundRect(x0,y0,w,h,8/z);else c.rect(x0,y0,w,h);c.fill();c.fillStyle='#fff';c.textBaseline='middle';c.fillText(t,x0+6/z,y0+h/2);c.restore()}
   let myLabel='';const meName=()=>role==='host'?(myNm()||T('مامۆستا','المعلم','Teacher')):myLabel;
@@ -3888,7 +3900,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   async function hostPoll(){if(role!=='host'||polling)return;polling=true;try{const fl=await ls(sdir());for(const f of fl){const mm=/^(.+)\.(o|p)\.json$/.exec(f.name);if(!mm||fsha.get(f.name)===f.sha)continue;fsha.set(f.name,f.sha);const pid=mm[1];
         if(mm[2]==='o'){const o=await getJ(f.path);if(o&&o.sdp)await onOffer(pid,o)}
         else{let p=peers.get(pid);if(!p){p={pid,inN:0};peers.set(pid,p)}if(!p.open){p.relay=true;render()}relayRead(p,await getJ(f.path))}}}catch(e){}finally{polling=false}}
-  async function end(){if(role!=='host')return;bcast({t:'end'});const s=sess;await sleep(400);for(const p of peers.values())closePeer(p);peers.clear();role=null;stopMedia();clear();render();toast(T('پەخش ب دوماهی هات','انتهى البث — الدرس محفوظ','Live lesson ended'),3000);
+  async function end(){if(role!=='host')return;hideG=false;bcast({t:'end'});const s=sess;await sleep(400);for(const p of peers.values())closePeer(p);peers.clear();role=null;stopMedia();clear();render();toast(T('پەخش ب دوماهی هات','انتهى البث — الدرس محفوظ','Live lesson ended'),3000);
     sess=s;const unsaved=!s.board&&!BOARD.id;setTimeout(async()=>{await askGirls();if(unsaved)askSave()},500);try{await del(annPath());for(const f of await ls(sdir()))await del(f.path)}catch(e){}sess=null}
   /* an unsaved live board: ask once whether to keep it as a board */
   async function askSave(){if(BOARD.id)return;const fs=(await BOARD.folders()).list;
@@ -3926,7 +3938,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   /* ---------- bar ---------- */
   function render(){try{STRIP.render()}catch(e){}try{fillHome()}catch(e){}if(!role){if(bar)bar.hidden=true;return}if(banner)banner.hidden=true;if(!bar){bar=el('div',{id:'lv-bar'});document.body.append(bar)}bar.hidden=false;const ch=[];
     const st=p=>p.open?'🟢':p.relay?'🟡':'⏳';
-    if(role==='host'){ch.push(el('span',{class:'lv-on'},'🔴 '+T('پەخش','بث حي','Live')));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(btn('✏',()=>askName(true),'lv-md',T('ناڤێ من','اسمي','My name')),...mediaBtns(),btn(allSee?'👥':'👤',()=>setAll(!allSee),'lv-md'+(allSee?' on':''),T('هەمی ئێک و دوو دبینن','الكل يرى الكل','Everyone sees everyone')),btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
+    if(role==='host'){ch.push(el('span',{class:'lv-on'},'🔴 '+T('پەخش','بث حي','Live')));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(btn('✏',()=>askName(true),'lv-md',T('ناڤێ من','اسمي','My name')),...mediaBtns(),btn(hideG?'🙈':'👁',()=>setHide(!hideG),'lv-md'+(hideG?' on':''),T('نڤیسینا کچان ڤەشێرە','أخفِ كتابة البنات','Hide girls’ writing')),btn(allSee?'👥':'👤',()=>setAll(!allSee),'lv-md'+(allSee?' on':''),T('هەمی ئێک و دوو دبینن','الكل يرى الكل','Everyone sees everyone')),btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
     else{const p=peers.get('host');ch.push(el('span',{class:'lv-on'},'🔴 '+T('ڕاستەوخۆ','مباشر','Live')));if(p)ch.push(el('span',{class:'lv-peer',title:p.open?'':T('عبر GitHub (تأخير)','عبر GitHub (تأخير)','Through GitHub')},st(p)+' '+p.name));
       ch.push(btn('✏',()=>askName(true),'lv-md',T('ناڤێ من','اسمي','My name')),...mediaBtns(p&&p.relay&&!p.open),btn(follow?'📌 '+T('دویڤچوون','أتابع','Following'):'✋ '+T('ب خۆ','حرّة','Free'),()=>{follow=!follow;render()},'lv-fol'+(follow?' on':'')),btn('⏹ '+T('دەرکەفتن','خروج','Leave'),()=>stop(false),'lv-end'))}
     bar.replaceChildren(...ch)}
@@ -3948,7 +3960,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     try{if(window.WB){WB.commit=commit;WB.undo=undo;WB.redo=redo}}catch(e){}
     setTimeout(()=>{askWho(false);checkBanner()},2500);setInterval(checkBanner,20000);addEventListener('online',checkBanner);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBanner()});
     addEventListener('pagehide',()=>{if(role==='host')bcast({t:'end'});else if(role==='guest'){const p=peers.get('host');if(p&&p.open)dcSend(p,{t:'bye'})}})}
-  return{askName,drawRemote,toggle,get LM(){return LM},fillHome,init,start,end,join,stop,checkBanner,askWho,changed,get role(){return role},get peers(){return peers},get sess(){return sess},get follow(){return follow},set follow(v){follow=v;render()},dev,who,setWho,_poll:()=>role==='host'?hostPoll():guestPoll()}})();
+  return{prot,hidden,askName,drawRemote,toggle,get LM(){return LM},fillHome,init,start,end,join,stop,checkBanner,askWho,changed,get role(){return role},get peers(){return peers},get sess(){return sess},get follow(){return follow},set follow(v){follow=v;render()},dev,who,setWho,_poll:()=>role==='host'?hostPoll():guestPoll()}})();
 LIVE.init();
 
 
