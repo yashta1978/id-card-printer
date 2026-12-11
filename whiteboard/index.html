@@ -378,6 +378,9 @@ textarea[dir=ltr],input[dir=ltr]{font-family:ui-monospace,Menlo,Consolas,"Courie
 #lv-banner em{font-style:normal;background:#fff;color:#e03131;border-radius:14px;padding:2px 10px;font-weight:800}#lv-banner .lv-dot{width:10px;height:10px;border-radius:50%;background:#fff}
 @keyframes lvp{50%{box-shadow:0 6px 28px rgba(224,49,49,.75)}}
 .lv-list{display:flex;flex-direction:column;gap:8px;margin:8px 0}.lv-chk{display:flex;gap:8px;align-items:center;font-size:17px;padding:8px;border:1px solid #dee2e6;border-radius:10px}.lv-chk input{width:22px;height:22px}.lv-pick{min-height:46px;font-size:17px}.lv-who{font-size:13px}
+#hm-live{margin:0 0 14px}.hm-live-card{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:2px solid #ff6b6b;background:rgba(224,49,49,.14);color:#fff;border-radius:18px;padding:14px 16px;font-size:16px}
+.hm-live-card span:not(.lv-dot){display:flex;flex-direction:column;flex:1;min-width:0}.hm-live-card small{opacity:.85;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm-live-card em{font-style:normal;font-weight:800;background:#e03131;color:#fff;border-radius:14px;padding:6px 14px}
+.hm-live-card.on{background:#e03131;border-color:#e03131;animation:lvp 1.6s ease-in-out infinite}.hm-live-card.on em{background:#fff;color:#e03131}.hm-live-card .lv-dot{width:12px;height:12px;border-radius:50%;background:#ff6b6b;flex:none}.hm-live-card.on .lv-dot{background:#fff}.hm-live-go{margin-inline-start:auto}
 #bd-strip .bd-live{color:#e03131;font-weight:800}
 #bd-strip{flex-wrap:wrap}#bd-strip .bd-name.off{opacity:.92;font-size:14px;flex-basis:100%}
 #bd-strip .bd-new{flex:0 0 auto;padding:6px 12px;font-weight:700;background:#5b3fb0;white-space:nowrap}
@@ -3240,9 +3243,9 @@ const HOME=(()=>{const T=(k,a,e)=>L(k,a,e);let root=null,shown=false,pending=nul
     const links=[location.protocol!=='file:'?el('a',{class:'hm-link',href:'../',html:ic('home')+'<span>'+T('ئامرازێن من','أدواتي','My tools')+'</span>'}):null,el('button',{class:'hm-link',onclick:()=>CC.open(),html:ic('gear')+'<span>'+T('ڕێکخستن','الإعدادات','Settings')+'</span>'}),el('button',{class:'hm-link',onclick:()=>LLM.settings(),html:ic('ai')+'<span>'+T('زیرەکی','الذكاء','AI')+'</span>'})];
     root.replaceChildren(el('div',{class:'hm'},el('div',{class:'hm-top'},el('span',{class:'hm-brand'},T('وایت بورد','وايت بورد','Whiteboard')),...links),
       el('h1',null,T('ئەڤرو ژ چ دەست پێ بکەین؟','بماذا نبدأ اليوم؟','What shall we start with today?')),el('p',{class:'hm-sub'},dayName()+' · '+fmtDate(Date.now())+' — '+T('ل سەر تەختێ بنڤیسە، لاپەڕەکا پەرتووکێ بکە دەرس، و ئەزموونەکێ ئامادە بکە.','اكتب على اللوح، حوّل صفحة الكتاب إلى درس، وجهّز اختباراً.','Write on the board, turn a book page into a lesson, prepare a quiz.')),
-      el('div',{class:'hm-grid'},...tiles),el('div',{class:'hm-sec'},T('پەرتووکخانا من','مكتبتي','My library')),shelf,
+      el('div',{id:'hm-live'}),el('div',{class:'hm-grid'},...tiles),el('div',{class:'hm-sec'},T('پەرتووکخانا من','مكتبتي','My library')),shelf,
       el('div',{class:'hm-foot'},lang,el('span',{dir:'ltr'},'© 2026 · Designed & Developed by Mahir Mohammed Hassan · ماهر محمد حسن'))))}
-  async function open(rec){ensure();pending=rec||null;try{await BOARD.flush()}catch(e){}await build(pending);root.hidden=false;shown=true;try{root.scrollTop=0}catch(e){}GH.pull().then(n=>{if(n&&shown)build(pending)}).catch(()=>{})}
+  async function open(rec){ensure();pending=rec||null;try{await BOARD.flush()}catch(e){}await build(pending);try{LIVE.fillHome();LIVE.checkBanner()}catch(e){}root.hidden=false;shown=true;try{root.scrollTop=0}catch(e){}GH.pull().then(n=>{if(n&&shown)build(pending)}).catch(()=>{})}
   function close(){if(root)root.hidden=true;shown=false;try{resize()}catch(e){}paint()}
   return{open,close,get shown(){return shown}}})();
 
@@ -3662,6 +3665,9 @@ const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
 /* v32 live lesson: one board shared live with the girls' devices.
    GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
    then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
 const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const DIR='boards/_live',WK='wb-who',DK='wb-dev';
   const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -3756,12 +3762,12 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
       await putJ(sdir()+'/'+pid+'.a.json',{sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}},'live lesson answer')}catch(e){console.warn('answer',e)}}
   /* ---------- host ---------- */
   async function start(){if(role)return;if(!cr()){toast(T('ئەڤ ئامیرە نەهاتیە تۆمارکرن','هذا الجهاز غير مسجّل — سجّله أولاً','Register this device first'),4000);GH.register();return}
-    const r=BOARD.id&&LEARN.cur&&LEARN.cur.id===BOARD.id?LEARN.cur:null;if(!r){toast(T('پێشی بۆردەکێ ڤەکە','افتح بورداً أولاً','Open a board first'),3000);return}
-    const fs=(await BOARD.folders()).list;const chosen=new Set(r.folder?[r.folder]:[]);
+    const r=BOARD.id&&LEARN.cur&&LEARN.cur.id===BOARD.id?LEARN.cur:null;
+    const fs=(await BOARD.folders()).list;const chosen=new Set(r&&r.folder?[r.folder]:[]);
     const boxes=fs.map(f=>{const c=el('input',{type:'checkbox'});c.checked=chosen.has(f.id);c.onchange=()=>{c.checked?chosen.add(f.id):chosen.delete(f.id)};return el('label',{class:'lv-chk'},c,' ',f.name)});
     dlg(T('پەخشا ڕاستەوخۆ','بث حي','Live lesson'),[el('p',{class:'note'},T('کێ دێ ڤی بۆردی ڕاستەوخۆ بینیت؟','من يشاهد هذا البورد مباشرة؟ يظهر له إعلان «بث حي» عندما يفتح البورد.','Who will watch this board live?')),el('div',{class:'lv-list'},...boxes),whoLine()],
       [btn(T('دەستپێبکە','ابدأ البث','Start'),async()=>{if(!chosen.size){toast(T('کەسەکی هەلبژێرە','اختر شخصاً','Choose someone'),2500);return}MODAL.close();await begin(r,[...chosen])},'pri'),btn(T('هەلوەشاندن','إلغاء','Cancel'),()=>MODAL.close())])}
-  async function begin(r,folders){sess={sid:uid().slice(0,10),folders,title:BOARD.full(r),board:r.id};role='host';peers.clear();resetBase();render();
+  async function begin(r,folders){sess={sid:uid().slice(0,10),folders,title:r?BOARD.full(r):T('لوحا ڕاستەوخۆ','لوح حي','Live board')+' — '+(d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear())(new Date()),board:r?r.id:null};role='host';peers.clear();resetBase();render();
     try{await putJ(annPath(),{v:1,sid:sess.sid,title:sess.title,folders,host:dev(),at:Date.now()},'live lesson start')}catch(e){toast(T('نەشیام پەخشێ ڕابگەهینم','تعذر إعلان البث على GitHub — تأكد من الإنترنت','Could not announce on GitHub'),5000);role=null;sess=null;render();return}
     toast(T('پەخش دەستپێکر','بدأ البث — ينتظر دخول البنات','Live lesson started'),3500);
     timers.push(setInterval(hostPoll,3000),setInterval(()=>{if(role==='host')putJ(annPath(),{v:1,sid:sess.sid,title:sess.title,folders:sess.folders,host:dev(),at:Date.now()},'live lesson').catch(()=>{})},60000),setInterval(tick,80));hostPoll()}
@@ -3770,7 +3776,13 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
         if(mm[2]==='o'){const o=await getJ(f.path);if(o&&o.sdp)await onOffer(pid,o)}
         else{let p=peers.get(pid);if(!p){p={pid,inN:0};peers.set(pid,p)}if(!p.open){p.relay=true;render()}relayRead(p,await getJ(f.path))}}}catch(e){}finally{polling=false}}
   async function end(){if(role!=='host')return;bcast({t:'end'});const s=sess;await sleep(400);for(const p of peers.values())closePeer(p);peers.clear();role=null;clear();render();toast(T('پەخش ب دوماهی هات','انتهى البث — الدرس محفوظ','Live lesson ended'),3000);
-    sess=s;try{await del(annPath());for(const f of await ls(sdir()))await del(f.path)}catch(e){}sess=null}
+    sess=s;const unsaved=!s.board&&!BOARD.id;if(unsaved)setTimeout(askSave,500);try{await del(annPath());for(const f of await ls(sdir()))await del(f.path)}catch(e){}sess=null}
+  /* an unsaved live board: ask once whether to keep it as a board */
+  async function askSave(){if(BOARD.id)return;const fs=(await BOARD.folders()).list;
+    dlg(T('ڤی تەختەیی پاشەکەفت بکەی؟','تحفظ هذا اللوح؟','Save this board?'),[el('p',{class:'note'},T('فۆلدەرەکێ هەلبژێرە','اختر الفولدر، أو «لا» ليبقى غير محفوظ.','Choose a folder, or No to leave it unsaved.')),el('div',{class:'lv-list'},...fs.map(f=>btn(f.name,()=>askSub(f),'lv-pick')))],[btn(T('نەخێر','لا','No'),()=>MODAL.close())])}
+  function askSub(f){const subs=f.subs||[];const tp=el('input',{class:'ti',dir:'auto',placeholder:T('بابەتێ دەرسێ','موضوع الدرس (اختياري)','Lesson topic (optional)')});const nw=el('input',{class:'ti',dir:'auto',placeholder:T('مادەیەکا نوی','أو اكتب اسم مادة','Or type a subject')});
+    const save=async sub=>{MODAL.close();await BOARD.pendFor(f.id,sub||nw.value.trim()||null,tp.value.trim()||T('لوحا ڕاستەوخۆ','لوح حي','Live board'));const r=await BOARD.saveAsLesson();if(r)toast(T('هاتە پاشەکەفتکرن','حُفظ في ','Saved in ')+f.name,3000)};
+    dlg(f.name,[tp,el('p',{class:'note'},T('مادە','المادة:','Subject:')),el('div',{class:'lv-list'},...subs.map(s=>btn(s,()=>save(s),'lv-pick')),nw)],[btn(T('پاشەکەفت','حفظ','Save'),()=>save(null),'pri'),btn(T('پاشڤە','رجوع','Back'),()=>{MODAL.close();askSave()})])}
   /* ---------- guest ---------- */
   async function join(s){if(role)return;sess={sid:s.sid,folders:s.folders,title:s.title};role='guest';follow=true;hideBanner();const myName=await BOARD.folderName(who()).catch(()=>'');const p={pid:'host',name:T('مامۆستا','المعلم','Teacher'),myName,inN:0};peers.clear();peers.set('host',p);render();
     toast(T('یێ دچیتە د پەخشێ دا…','جارٍ الدخول إلى البث…','Joining…'),3000);
@@ -3791,10 +3803,15 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   async function checkBanner(){if(role||checking||!cr()||!navigator.onLine)return;const w=who();if(!w){askWho(false);return}if(!w||w==='me')return hideBanner();checking=true;
     try{const fl=await ls(DIR);const mine=fl.filter(f=>f.type==='file'&&/~/.test(f.name)&&f.name.replace(/\.json$/,'').split('~')[1].split('.').includes(w)).slice(-3);let best=null;
       for(const f of mine){const s=await getJ(f.path).catch(()=>null);if(s&&s.at&&Date.now()-s.at<150000&&(!best||s.at>best.at))best=s}best?showBanner(best):hideBanner()}catch(e){}finally{checking=false}}
-  function showBanner(s){if(!banner){banner=el('button',{id:'lv-banner'});document.body.append(banner)}banner.replaceChildren(el('span',{class:'lv-dot'}),el('b',null,T('پەخشا ڕاستەوخۆ نوکە','بث حي الآن','Live now')+': '),el('span',{dir:'auto'},s.title||'—'),el('em',null,T('بکەڤە','ادخلي','Join')));banner.onclick=()=>join(s);banner.hidden=false}
-  function hideBanner(){if(banner)banner.hidden=true}
+  let lastLive=null;
+  function fillHome(){const box=document.getElementById('hm-live');if(!box)return;const w=who();
+    if(role){box.replaceChildren(el('div',{class:'hm-live-card on'},el('span',{class:'lv-dot'}),el('b',null,role==='host'?T('پەخش یێ کار دکەت','البث يعمل الآن','Live lesson running'):T('تو د پەخشێ دا یی','أنتِ في البث','You are in the live lesson')),btn(T('بچە','اذهب','Go'),()=>HOME.close(),'hm-live-go')));return}
+    if(w&&w!=='me'){box.replaceChildren(...(lastLive?[el('button',{class:'hm-live-card on',onclick:()=>{HOME.close();join(lastLive)}},el('span',{class:'lv-dot'}),el('span',null,el('b',null,T('پەخشا ڕاستەوخۆ نوکە','بث حي الآن','Live now')),el('small',{dir:'auto'},lastLive.title||'')),el('em',null,T('بکەڤە','ادخلي','Join')))]:[]));return}
+    box.replaceChildren(el('button',{class:'hm-live-card',onclick:async()=>{HOME.close();try{await BOARD.detach()}catch(e){}start()}},el('span',{class:'lv-dot'}),el('span',null,el('b',null,T('دەستپێکرنا پەخشا ڕاستەوخۆ','ابدأ بثاً حياً','Start a live lesson')),el('small',null,T('تەختەیەکا سپی، کچ دێ ب ڕاستەوخۆ بینن','لوح أبيض تشاهده البنات مباشرة وتكتبن عليه','A white board the girls watch and write on live'))),el('em',null,'🔴')))}
+  function showBanner(s){lastLive=s;fillHome();if(!banner){banner=el('button',{id:'lv-banner'});document.body.append(banner)}banner.replaceChildren(el('span',{class:'lv-dot'}),el('b',null,T('پەخشا ڕاستەوخۆ نوکە','بث حي الآن','Live now')+': '),el('span',{dir:'auto'},s.title||'—'),el('em',null,T('بکەڤە','ادخلي','Join')));banner.onclick=()=>join(s);banner.hidden=false}
+  function hideBanner(){if(banner)banner.hidden=true;if(lastLive){lastLive=null;fillHome()}}
   /* ---------- bar ---------- */
-  function render(){try{STRIP.render()}catch(e){}if(!role){if(bar)bar.hidden=true;return}if(!bar){bar=el('div',{id:'lv-bar'});document.body.append(bar)}bar.hidden=false;const ch=[];
+  function render(){try{STRIP.render()}catch(e){}try{fillHome()}catch(e){}if(!role){if(bar)bar.hidden=true;return}if(!bar){bar=el('div',{id:'lv-bar'});document.body.append(bar)}bar.hidden=false;const ch=[];
     const st=p=>p.open?'🟢':p.relay?'🟡':'⏳';
     if(role==='host'){ch.push(el('span',{class:'lv-on'},'🔴 '+T('پەخش','بث حي','Live')));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
     else{const p=peers.get('host');ch.push(el('span',{class:'lv-on'},'🔴 '+T('ڕاستەوخۆ','مباشر','Live')));if(p)ch.push(el('span',{class:'lv-peer',title:p.open?'':T('عبر GitHub (تأخير)','عبر GitHub (تأخير)','Through GitHub')},st(p)+' '+p.name));
@@ -3811,8 +3828,9 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     try{if(window.WB){WB.commit=commit;WB.undo=undo;WB.redo=redo}}catch(e){}
     setTimeout(()=>{askWho(false);checkBanner()},2500);setInterval(checkBanner,20000);addEventListener('online',checkBanner);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBanner()});
     addEventListener('pagehide',()=>{if(role==='host')bcast({t:'end'});else if(role==='guest'){const p=peers.get('host');if(p&&p.open)dcSend(p,{t:'bye'})}})}
-  return{init,start,end,join,stop,checkBanner,askWho,changed,get role(){return role},get peers(){return peers},get sess(){return sess},get follow(){return follow},set follow(v){follow=v;render()},dev,who,setWho,_poll:()=>role==='host'?hostPoll():guestPoll()}})();
+  return{fillHome,init,start,end,join,stop,checkBanner,askWho,changed,get role(){return role},get peers(){return peers},get sess(){return sess},get follow(){return follow},set follow(v){follow=v;render()},dev,who,setWho,_poll:()=>role==='host'?hostPoll():guestPoll()}})();
 LIVE.init();
+
 
 
 /* v25 lesson boards: each lesson is a saved board (named topic — date), grouped by book, synced to GitHub (yashta-reports/boards) */
@@ -3880,7 +3898,7 @@ const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,savin
   function unlink(){pend=null;if(id&&!loading){clearTimeout(tm);if(S.dirty)persist()}id=null;try{LEARN.cur=null}catch(e){}}
   async function detach(){await flush();unlink();newProject();try{afterPageChange()}catch(e){}}
   /* ---------- new lesson (only when Mahir taps it) ---------- */
-  async function create(o){const pi=S.cur;const text=await readText(pi);const d=await detect(text,o.hint);const tp=o.topic||topicOf(text);
+  async function create(o){const pi=S.cur;const given=o.pend&&o.pend.topic;const text=given?'':await readText(pi);const d=await detect(text,o.hint);const tp=given||o.topic||topicOf(text);
     const r={id:LEARN.newId(),title:tp||T('دەرس','درس','Lesson'),topic:tp||T('دەرس','درس','Lesson'),topicSure:!!(o.topic||tp),subject:d.subject,subjectSure:d.sure,book:d.key,date:today(),status:'draft',src:{name:'',pages:[]},analysis:null,quizzes:[],at:Date.now()};
     if(o.from&&o.from.analysis){Object.assign(r,{analysis:o.from.analysis,src:o.from.src,via:o.from.via})}
     const pd=o.pend||null;if(pd&&pd.subject){r.subject=pd.subject;r.subjectSure=pd.subjectSure;r.book=pd.book}
@@ -3937,6 +3955,7 @@ const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,savin
   /* "＋ New board" from a folder or a subject: blank board waiting for pages, in that folder (and subject) */
   async function newIn(fid,last){await detach();pend=last?{folder:last.folder||fid||null,subject:last.subject,subjectSure:last.subjectSure,book:last.book,prev:last.id}:(fid?{folder:fid}:null);try{afterPageChange()}catch(e){}}
   async function bookOf(name){const d=await detect('',name);return d.key!=='other'?(d.key.replace(/\d$/,'')+(/\d/.exec(name)||[''])[0]):String(name).toLowerCase().trim()}
+  async function pendFor(fid,name,topic){if(name)await detect('',name);const book=name?await bookOf(name):null;pend={folder:fid||null,subject:name||null,subjectSure:!!name,book,topic:topic||null}}
   async function newInSubject(fid,name){await detect('',name);const book=await bookOf(name);await detach();pend={folder:fid||null,subject:name,subjectSure:true,book};try{afterPageChange()}catch(e){}}
   function delAsk(r,after){ask(T('ئەڤ بۆردە بهێتە ژێبرن؟ ','حذف هذا البورد؟ ','Delete this board? ')+full(r),async()=>{await remove(r);toast(T('هاتە ژێبرن','حُذف','Deleted'));after&&after()})}
   async function remove(r){await DB.del('lib',r.id);if(id===r.id){clearTimeout(tm);id=null;pend=null;LEARN.cur=null;newProject();try{afterPageChange()}catch(e){}}const f=await folders();f.del=(f.del||[]).concat(r.id).slice(-500);await saveFolders(f);GH.removeRec(r)}
@@ -3944,7 +3963,7 @@ const BOARD=(()=>{const T=(k,a,e)=>L(k,a,e);let id=null,loading=false,tm=0,savin
   /* legacy lesson (made before v25): attach the book page so it becomes a board */
   function adopt(rec){IO.chooser('application/pdf,image/*,.pdf',true,async fs=>{await flush();unlink();newProject();await IO.addFiles(fs);const r=await getRec(rec.id)||rec;const text=(r.src&&r.src.pages||[]).map(q=>q.text).join('\n');const d=await detect(text,r.subject);
     r.topic=r.topic||r.title;r.topicSure=true;r.subject=d.subject;r.subjectSure=d.sure;r.book=d.key;r.folder=await folderByGrade(d.key);r.folderSure=false;r.date=r.date||fmt(r.at||Date.now());r.board=await snapshot();r.edited=Date.now();await putRec(r);id=r.id;LEARN.cur=r;afterPageChange();GH.mark(r.id);toast(T('هاتە گرێدان: ','رُبط: ','Linked: ')+full(r),4500)})}
-  return{bookOf,newInSubject,siblings,go,newIn,delAsk,byDate,newestFirst,moved,soon,flush,open,load,newBoard,blank,afterUpload,saveAsLesson,continueBook,nextInfo,folders,saveFolders,folderName,remove,move,bkKey,get pending(){return pend},panel,adopt,detach,unlink,books,aheadOf,linkAnalysis,name,full,fmt,get id(){return id},get loading(){return loading},detect,topicOf}})();
+  return{pendFor,bookOf,newInSubject,siblings,go,newIn,delAsk,byDate,newestFirst,moved,soon,flush,open,load,newBoard,blank,afterUpload,saveAsLesson,continueBook,nextInfo,folders,saveFolders,folderName,remove,move,bkKey,get pending(){return pend},panel,adopt,detach,unlink,books,aheadOf,linkAnalysis,name,full,fmt,get id(){return id},get loading(){return loading},detect,topicOf}})();
 
 /* GitHub sync for lesson boards — uses the sign-in this device already has from the girls' books or the monitor */
 const GH=(()=>{const T=(k,a,e)=>L(k,a,e),ROOT='boards',CK='wb-gh',MK='wb-gh-map';let st='',pend=new Set(),tm=0,run=false,ro=false;
@@ -4012,6 +4031,7 @@ const STRIP=(()=>{const T=(k,a,e)=>L(k,a,e);let box=null,seq=0;
     box.addEventListener('touchend',e=>{if(x0==null||!BOARD.id)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)BOARD.go(dx>0?1:-1)},{passive:true});return box}
   function place(){if(!box)return;const t=document.getElementById('top');if(!t)return;const b=t.getBoundingClientRect();box.style.top=Math.round(b.bottom+6)+'px'}
   async function render(){ensure();const my=++seq;const r=BOARD.id&&LEARN.cur&&LEARN.cur.id===BOARD.id?LEARN.cur:null;const up=()=>btn('📤 '+T('پەڕان بار بکە','ارفع الصفحات','Upload pages'),()=>IO.pick(),'bd-new');
+    if(!r&&LIVE.role!=='guest'){setTimeout(()=>{if(my!==seq||!box)return;if(box.querySelector('.bd-live'))return;box.append(btn(LIVE.role==='host'?'⏹':'🔴',()=>LIVE.role==='host'?LIVE.end():LIVE.start(),'bd-nav bd-live',T('پەخشا ڕاستەوخۆ','بث حي','Live')))},0)}
     if(LIVE.role==='guest'){box.replaceChildren(el('div',{class:'bd-name off'},el('b',{dir:'auto'},'🔴 '+((LIVE.sess&&LIVE.sess.title)||''))));place();return}
     if(r){const sb=await BOARD.siblings(r).catch(()=>null);if(my!==seq)return;const nav=(d,ok,ic,tt)=>{const b=btn(ic,()=>BOARD.go(d),'bd-nav',tt);if(!ok){b.disabled=true;b.classList.add('dis')}return b};
       const pos=sb&&sb.all.length>1&&sb.i>=0?' · '+(sb.i+1)+'/'+sb.all.length:'';
