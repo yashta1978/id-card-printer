@@ -3698,6 +3698,12 @@ const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
 /* v32 live lesson: one board shared live with the girls' devices.
    GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
    then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
 const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const DIR='boards/_live',WK='wb-who',DK='wb-dev';
   const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -3708,6 +3714,10 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const dev=()=>{let d=null;try{d=localStorage.getItem(DK)}catch(e){}if(!d){d=uid();try{localStorage.setItem(DK,d)}catch(e){}}return d};
   const who=()=>{try{return localStorage.getItem(WK)}catch(e){return null}};
   const setWho=v=>{try{localStorage.setItem(WK,v)}catch(e){}};
+  const NK='wb-name',myNm=()=>{try{return(localStorage.getItem(NK)||'').trim()}catch(e){return''}},setNm=v=>{try{v?localStorage.setItem(NK,v):localStorage.removeItem(NK)}catch(e){}};
+  const PAL=['#e8590c','#2b8a3e','#1971c2','#c2255c','#5f3dc4','#0c8599','#a61e4d','#e67700'];
+  const col=(w,nm)=>COL[w]||(w==='me'||!w?'':PAL[[...String(nm||'')].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%PAL.length]);
+  async function nameFor(w){const n=myNm();if(n)return n;if(!w||w==='g')return T('میوان','ضيف','Guest');return BOARD.folderName(w).catch(()=>'')}
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   /* ---------- GitHub files ---------- */
   const cr=()=>GH.creds();const encp=p=>p.split('/').map(encodeURIComponent).join('/');
@@ -3748,7 +3758,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     const files=[...S.files].map(([id,f])=>({id,name:f.name,b:b64b(f.bytes)}));return{t:'snap',title:sess.title,pages,cur:S.cur,assets,files}}
   async function applySnap(m){muted=true;try{try{await BOARD.flush()}catch(e){}try{BOARD.unlink()}catch(e){}
       AUTOSAVE.apply({pages:m.pages,cur:m.cur,files:m.files.map(f=>({id:f.id,name:f.name,bytes:unb(f.b).buffer})),assets:m.assets.map(a=>({id:a.id,blob:new Blob([unb(a.b)],{type:a.ty}),w:a.w,h:a.h}))});
-      const w=who();if(COL[w])S.color=COL[w];try{updTools&&updTools()}catch(e){}}finally{muted=false}resetBase();sess.title=m.title||sess.title;render();paint()}
+      const w=who(),cc=col(w,myLabel);if(cc)S.color=cc;try{updTools&&updTools()}catch(e){}}finally{muted=false}resetBase();sess.title=m.title||sess.title;render();paint()}
   /* ---------- sending ---------- */
   function bcast(m,except){for(const p of peers.values())if(p!==except)send(p,m)}
   function send(p,m){if(p.open)return dcSend(p,m);if(p.relay&&m.t!=='lv'&&m.t!=='lx'&&m.t!=='v')relayPush(p,m)}
@@ -3764,6 +3774,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     for(const x of ms){p.inN=x.n;handle(p,x.m)}}
   /* ---------- messages ---------- */
   function handle(p,m){p.seen=Date.now();switch(m.t){
+    case 'nm':p.name=m.name;render();vids();if(role==='host'){fwd();toast(T('ناڤ: ','الاسم الآن: ','Name: ')+m.name,2500)}break;
     case 'hi':p.who=m.who;p.name=m.name;render();if(role==='host'&&!p.welcomed){p.welcomed=true;welcome(p)}break;
     case 'need':if(role==='host')welcome(p);break;
     case 'snap':if(role==='guest')applySnap(m);break;
@@ -3779,7 +3790,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     case 'ms':p.rs={a:m.a,v:m.v,nm:m.nm,sid:m.sid};vids();render();if(role==='host')fwd();break;
     case 'fw':p.fw=p.fw||new Map();p.fw.set(m.from,m);vids();break;
     case 'bye':if(role==='host'){gone(p);closePeer(p);peers.delete(p.pid);render();vids();toast((p.name||'—')+' '+T('دەرکەفت','خرجت من البث','left'),3000)}break}}
-  async function welcome(p){const m=await snapMsg();send(p,m);lastView='';if(p.name)toast(p.name+' '+T('هاتە د پەخشێ دا','دخلت البث','joined'),3000);render()}
+  async function welcome(p){const m=await snapMsg();send(p,m);send(p,{t:'nm',name:meName()});lastView='';if(p.name)toast(p.name+' '+T('هاتە د پەخشێ دا','دخلت البث','joined'),3000);render()}
   function followView(m){const i=S.pages.findIndex(q=>q.id===m.pg);if(i<0)return;if(S.cur!==i){S.cur=i;afterPageChange()}const p=page(),z=clamp(VW/m.w,.05,8);p.view.z=z;p.view.x=VW/2-m.cx*z;p.view.y=VH/2-m.cy*z;p.view.set=true;paint()}
   /* ---------- tick: view and live stroke ---------- */
   function tick(){if(!role)return;const p=page();if(!p)return;
@@ -3787,8 +3798,8 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     const l=DRAWING.live;if(l&&l.item){const it=l.item,k2=it.id+'|'+(it.pts?it.pts.length:JSON.stringify(it).length);if(k2!==lvKey){lvKey=k2;lvSent=true;bcast({t:'lv',by:dev(),pg:p.id,it,nm:meName(),w:role==='host'?'me':who()})}}else if(lvSent){lvSent=false;lvKey='';bcast({t:'lx',by:dev()})}}
   function drawRemote(c,z){if(!remoteLive.size)return;const p=page();for(const x of remoteLive.values())if(x.pg===p.id)try{drawItem(c,x.it,z);tag(c,x,z)}catch(e){}}
   function tag(c,x,z){const it=x.it;let px,py;if(it.pts&&it.pts.length>1){px=it.pts[it.pts.length-2];py=it.pts[it.pts.length-1]}else{const b=bbox(it);px=b[2];py=b[1]}const t='✏ '+(x.nm||'');c.save();c.direction='ltr';c.textAlign='left';c.font='bold '+(13/z)+'px system-ui,sans-serif';const w=c.measureText(t).width+12/z,h=20/z,x0=px+10/z,y0=py-h-6/z;
-    c.fillStyle=COL[x.w]||'#1b2433';c.beginPath();if(c.roundRect)c.roundRect(x0,y0,w,h,8/z);else c.rect(x0,y0,w,h);c.fill();c.fillStyle='#fff';c.textBaseline='middle';c.fillText(t,x0+6/z,y0+h/2);c.restore()}
-  let myLabel='';const meName=()=>role==='host'?T('مامۆستا','المعلم','Teacher'):myLabel;
+    c.fillStyle=col(x.w,x.nm)||'#1b2433';c.beginPath();if(c.roundRect)c.roundRect(x0,y0,w,h,8/z);else c.rect(x0,y0,w,h);c.fill();c.fillStyle='#fff';c.textBaseline='middle';c.fillText(t,x0+6/z,y0+h/2);c.restore()}
+  let myLabel='';const meName=()=>role==='host'?(myNm()||T('مامۆستا','المعلم','Teacher')):myLabel;
   /* ---------- WebRTC ---------- */
   async function sld(pc){try{await pc.setLocalDescription()}catch(e){const d=pc.signalingState==='have-remote-offer'?await pc.createAnswer():await pc.createOffer();await pc.setLocalDescription(d)}}
   function bindNeg(p){const pc=p.pc;p.polite=role==='guest';p.making=false;p.ignore=false;
@@ -3826,7 +3837,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
       b={root:el('div',{class:'lv-v'}),v,av:el('div',{class:'lv-av'}),nm:el('span',{class:'lv-vn'}),snd:btn('🔊 '+T('گوهداری','اضغط للسماع','Tap to hear'),()=>{v.play().then(()=>b.snd.hidden=true).catch(()=>{})},'lv-snd')};b.snd.hidden=true;
       b.root.append(b.v,b.av,b.nm,b.snd);b.root.onclick=e=>{if(e.target===b.snd)return;b.root.classList.toggle('big')};vel.set(key,b)}
     if(b.v.srcObject!==stream){b.v.srcObject=stream;const pr=b.v.play();if(pr&&pr.catch)pr.catch(()=>{if(!self)b.snd.hidden=false})}
-    b.v.style.display=on?'':'none';b.av.style.display=on?'none':'';b.av.textContent=(name||'?').trim().charAt(0);b.av.style.background=COL[w]||'#1b2433';b.nm.textContent=(mic?'🎤 ':'🔇 ')+(name||'');return b.root}
+    b.v.style.display=on?'':'none';b.av.style.display=on?'none':'';b.av.textContent=(name||'?').trim().charAt(0);b.av.style.background=col(w,name)||'#1b2433';b.nm.textContent=(mic?'🎤 ':'🔇 ')+(name||'');return b.root}
   function vids(){const list=[];if(role){if(LM.v||LM.a)list.push(['me',T('ئەز','أنا','Me'),lstream(),!!LM.v,!!LM.a,true,role==='host'?'me':who()]);
       for(const p of peers.values()){const rs=p.rs||{};const ms=role==='host'?p.ms:(p.strm&&p.strm.get(rs.sid));if(ms&&(rs.a||rs.v))list.push([p.pid,p.name||rs.nm,ms,!!rs.v,!!rs.a,false,role==='host'?p.who:'me']);
         if(role==='guest'&&p.fw)for(const f of p.fw.values()){const ms2=p.strm&&p.strm.get(f.id);if(ms2&&(f.a||f.v))list.push(['fw:'+f.from,f.nm,ms2,!!f.v,!!f.a,false,f.w])}}}
@@ -3847,8 +3858,9 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   async function start(){if(role)return;if(!cr()){toast(T('ئەڤ ئامیرە نەهاتیە تۆمارکرن','هذا الجهاز غير مسجّل — سجّله أولاً','Register this device first'),4000);GH.register();return}
     const r=BOARD.id&&LEARN.cur&&LEARN.cur.id===BOARD.id?LEARN.cur:null;
     const fs=(await BOARD.folders()).list;const chosen=new Set(r&&r.folder?[r.folder]:[]);
+    const gst=el('input',{type:'checkbox'});gst.onchange=()=>{gst.checked?chosen.add('g'):chosen.delete('g')};
     const boxes=fs.map(f=>{const c=el('input',{type:'checkbox'});c.checked=chosen.has(f.id);c.onchange=()=>{c.checked?chosen.add(f.id):chosen.delete(f.id)};return el('label',{class:'lv-chk'},c,' ',f.name)});
-    dlg(T('پەخشا ڕاستەوخۆ','بث حي','Live lesson'),[el('p',{class:'note'},T('کێ دێ ڤی بۆردی ڕاستەوخۆ بینیت؟','من يشاهد هذا البورد مباشرة؟ يظهر له إعلان «بث حي» عندما يفتح البورد.','Who will watch this board live?')),el('div',{class:'lv-list'},...boxes),whoLine()],
+    dlg(T('پەخشا ڕاستەوخۆ','بث حي','Live lesson'),[el('p',{class:'note'},T('کێ دێ ڤی بۆردی ڕاستەوخۆ بینیت؟','من يشاهد هذا البورد مباشرة؟ يظهر له إعلان «بث حي» عندما يفتح البورد.','Who will watch this board live?')),el('div',{class:'lv-list'},...boxes,el('label',{class:'lv-chk'},gst,' 👤 ',T('میوان (هەر کەسەکێ ناڤێ خۆ نڤیسی)','ضيوف (أي شخص كتب اسمه)','Guests (anyone who wrote a name)'))),whoLine()],
       [btn(T('دەستپێبکە','ابدأ البث','Start'),async()=>{if(!chosen.size){toast(T('کەسەکی هەلبژێرە','اختر شخصاً','Choose someone'),2500);return}MODAL.close();await begin(r,[...chosen])},'pri'),btn(T('هەلوەشاندن','إلغاء','Cancel'),()=>MODAL.close())])}
   async function begin(r,folders){sess={sid:uid().slice(0,10),folders,title:r?BOARD.full(r):T('لوحا ڕاستەوخۆ','لوح حي','Live board')+' — '+(d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear())(new Date()),board:r?r.id:null};role='host';peers.clear();resetBase();render();
     try{await putJ(annPath(),{v:1,sid:sess.sid,title:sess.title,folders,host:dev(),at:Date.now()},'live lesson start')}catch(e){toast(T('نەشیام پەخشێ ڕابگەهینم','تعذر إعلان البث على GitHub — تأكد من الإنترنت','Could not announce on GitHub'),5000);role=null;sess=null;render();return}
@@ -3867,7 +3879,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     const save=async sub=>{MODAL.close();await BOARD.pendFor(f.id,sub||nw.value.trim()||null,tp.value.trim()||T('لوحا ڕاستەوخۆ','لوح حي','Live board'));const r=await BOARD.saveAsLesson();if(r)toast(T('هاتە پاشەکەفتکرن','حُفظ في ','Saved in ')+f.name,3000)};
     dlg(f.name,[tp,el('p',{class:'note'},T('مادە','المادة:','Subject:')),el('div',{class:'lv-list'},...subs.map(s=>btn(s,()=>save(s),'lv-pick')),nw)],[btn(T('پاشەکەفت','حفظ','Save'),()=>save(null),'pri'),btn(T('پاشڤە','رجوع','Back'),()=>{MODAL.close();askSave()})])}
   /* ---------- guest ---------- */
-  async function join(s){if(role)return;sess={sid:s.sid,folders:s.folders,title:s.title};role='guest';follow=true;hideBanner();const myName=await BOARD.folderName(who()).catch(()=>'');myLabel=myName;const p={pid:'host',name:T('مامۆستا','المعلم','Teacher'),myName,inN:0};peers.clear();peers.set('host',p);render();
+  async function join(s){if(role)return;sess={sid:s.sid,folders:s.folders,title:s.title};role='guest';follow=true;hideBanner();const myName=await nameFor(who());myLabel=myName;const p={pid:'host',name:T('مامۆستا','المعلم','Teacher'),myName,inN:0};peers.clear();peers.set('host',p);render();
     toast(T('یێ دچیتە د پەخشێ دا…','جارٍ الدخول إلى البث…','Joining…'),3000);
     try{const pc=new RTCPeerConnection({iceServers:ICE});p.pc=pc;bindNeg(p);bindDC(p,pc.createDataChannel('wb',{ordered:true}));await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);
       await putJ(sdir()+'/'+dev()+'.o.json',{who:who(),name:myName,sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},at:Date.now()},'live lesson join');
@@ -3896,24 +3908,29 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   /* ---------- bar ---------- */
   function render(){try{STRIP.render()}catch(e){}try{fillHome()}catch(e){}if(!role){if(bar)bar.hidden=true;return}if(banner)banner.hidden=true;if(!bar){bar=el('div',{id:'lv-bar'});document.body.append(bar)}bar.hidden=false;const ch=[];
     const st=p=>p.open?'🟢':p.relay?'🟡':'⏳';
-    if(role==='host'){ch.push(el('span',{class:'lv-on'},'🔴 '+T('پەخش','بث حي','Live')));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(...mediaBtns(),btn(allSee?'👥':'👤',()=>setAll(!allSee),'lv-md'+(allSee?' on':''),T('هەمی ئێک و دوو دبینن','الكل يرى الكل','Everyone sees everyone')),btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
+    if(role==='host'){ch.push(el('span',{class:'lv-on'},'🔴 '+T('پەخش','بث حي','Live')));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(btn('✏',()=>askName(true),'lv-md',T('ناڤێ من','اسمي','My name')),...mediaBtns(),btn(allSee?'👥':'👤',()=>setAll(!allSee),'lv-md'+(allSee?' on':''),T('هەمی ئێک و دوو دبینن','الكل يرى الكل','Everyone sees everyone')),btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
     else{const p=peers.get('host');ch.push(el('span',{class:'lv-on'},'🔴 '+T('ڕاستەوخۆ','مباشر','Live')));if(p)ch.push(el('span',{class:'lv-peer',title:p.open?'':T('عبر GitHub (تأخير)','عبر GitHub (تأخير)','Through GitHub')},st(p)+' '+p.name));
-      ch.push(...mediaBtns(p&&p.relay&&!p.open),btn(follow?'📌 '+T('دویڤچوون','أتابع','Following'):'✋ '+T('ب خۆ','حرّة','Free'),()=>{follow=!follow;render()},'lv-fol'+(follow?' on':'')),btn('⏹ '+T('دەرکەفتن','خروج','Leave'),()=>stop(false),'lv-end'))}
+      ch.push(btn('✏',()=>askName(true),'lv-md',T('ناڤێ من','اسمي','My name')),...mediaBtns(p&&p.relay&&!p.open),btn(follow?'📌 '+T('دویڤچوون','أتابع','Following'):'✋ '+T('ب خۆ','حرّة','Free'),()=>{follow=!follow;render()},'lv-fol'+(follow?' on':'')),btn('⏹ '+T('دەرکەفتن','خروج','Leave'),()=>stop(false),'lv-end'))}
     bar.replaceChildren(...ch)}
   function mediaBtns(off){const a=btn(LM.a?'🎤':'🔇',()=>toggle('audio'),'lv-md'+(LM.a?' on':''),T('دەنگ','الصوت','Sound')),v=btn(LM.v?'📷':'🚫',()=>toggle('video'),'lv-md'+(LM.v?' on':''),T('وێنە','الكاميرا','Camera'));
     if(off){a.disabled=v.disabled=true;a.title=v.title=T('دەنگ و وێنە تنێ د پەیوەندیا ڕاستەوخۆ دا','الصوت والصورة يعملان مع الاتصال المباشر فقط','Sound and picture need a direct link')}return[a,v]}
   /* ---------- who is this device ---------- */
-  function whoLine(){const w=who();const s=el('span',null,'…');(async()=>{s.textContent=w==='me'?T('ئەز (مامۆستا)','أنا (المعلم)','Me (teacher)'):w?await BOARD.folderName(w):T('نەدیارە','غير محدد','not set')})();return el('p',{class:'note lv-who'},T('ئەڤ ئامیرە: ','هذا الجهاز: ','This device: '),s,' · ',el('a',{href:'#',onclick:e=>{e.preventDefault();MODAL.close();askWho(true)}},T('گوهۆڕین','تغيير','Change')))}
-  async function askWho(force){if(!force&&(who()||!cr()||MODAL.open||(typeof HOME!=='undefined'&&HOME.shown)))return;const fs=(await BOARD.folders()).list;const pick=v=>{setWho(v);MODAL.close();toast(T('هاتە پاشەکەفتکرن','حُفظ','Saved'),2000);checkBanner()};
+  function whoLine(){const w=who();const s=el('span',null,'…');(async()=>{s.textContent=w==='me'?T('ئەز (مامۆستا)','أنا (المعلم)','Me (teacher)'):w?await nameFor(w):T('نەدیارە','غير محدد','not set')})();return el('p',{class:'note lv-who'},T('ئەڤ ئامیرە: ','هذا الجهاز: ','This device: '),s,' · ',el('a',{href:'#',onclick:e=>{e.preventDefault();MODAL.close();askWho(true)}},T('گوهۆڕین','تغيير','Change')))}
+  async function askWho(force){if(!force&&(who()||!cr()||MODAL.open||(typeof HOME!=='undefined'&&HOME.shown)))return;const fs=(await BOARD.folders()).list;const pick=v=>{setWho(v);setNm('');MODAL.close();toast(T('هاتە پاشەکەفتکرن','حُفظ','Saved'),2000);checkBanner()};
     dlg(T('ئەڤ ئامیرە یێ کێیە؟','هذا الجهاز لمن؟','Whose device is this?'),[el('p',{class:'note'},T('بۆ پەخشا ڕاستەوخۆ: دەرسێن فۆلدەرێ وی تنێ دێ ل ڤێرێ دیار بن.','للبث الحي: تظهر هنا دروس فولدره فقط. يُسأل مرة واحدة.','For live lessons: only that folder’s lessons appear here. Asked once.')),
-      el('div',{class:'lv-list'},...fs.map(f=>btn(f.name,()=>pick(f.id),'lv-pick')),btn(T('ئەز (مامۆستا)','أنا (المعلم)','Me (teacher)'),()=>pick('me'),'lv-pick'))],[btn(T('پاشی','لاحقاً','Later'),()=>{setWho('me');MODAL.close()})])}
+      el('div',{class:'lv-list'},...fs.map(f=>btn(f.name,()=>pick(f.id),'lv-pick')),btn(T('ئەز (مامۆستا)','أنا (المعلم)','Me (teacher)'),()=>pick('me'),'lv-pick'),btn('👤 '+T('کەسەکێ دی — ناڤێ خۆ بنڤیسە','شخص آخر — اكتب اسمك','Someone else — write your name'),()=>{MODAL.close();askName(false)},'lv-pick'))],[btn(T('پاشی','لاحقاً','Later'),()=>{setWho('me');MODAL.close()})])}
+  function askName(rename){const inp=el('input',{class:'ti',dir:'auto',maxlength:'24',placeholder:T('ناڤێ تە','اسمك','Your name')});inp.value=myNm()||(rename?myLabel:'');
+    const ok=async()=>{const v=inp.value.trim().slice(0,24);if(!v){toast(T('ناڤێ خۆ بنڤیسە','اكتب اسمك','Write your name'),2500);return}setNm(v);if(!rename||!who())setWho(who()&&who()!=='me'?who():'g');MODAL.close();toast(T('هاتە پاشەکەفتکرن','حُفظ','Saved'),2000);
+      if(role==='guest'){myLabel=v;const p=peers.get('host');if(p){p.myName=v;send(p,{t:'nm',name:v})}const cc=col(who(),v);if(cc&&!COL[who()])S.color=cc;try{updTools&&updTools()}catch(e){}render();vids()}else if(role==='host'){bcast({t:'nm',name:v});render()}else checkBanner()};
+    dlg(rename?T('ناڤێ من','اسمي','My name'):T('ناڤێ تە چییە؟','ما اسمك؟','What is your name?'),[el('p',{class:'note'},T('ناڤێ تە ل نک مامۆستای و ل دەڤ قەلەمێ تە دیار دبیت. جارەکێ تنێ.','يظهر اسمك عند المعلم وبجانب قلمك وتحت الفيديو. يُكتب مرة واحدة.','Your name shows to the teacher, next to your pen and under your video. Asked once.')),inp],
+      [btn(T('پاشەکەفت','حفظ','Save'),ok,'pri'),btn(T('پاشڤە','رجوع','Back'),()=>{MODAL.close();if(!rename&&!who())askWho(true)})]);setTimeout(()=>inp.focus(),50);inp.onkeydown=e=>{if(e.key==='Enter')ok()}}
   /* ---------- hooks ---------- */
   function init(){const c0=commit;commit=function(){c0.apply(this,arguments);try{changed()}catch(e){}};const u0=undo;undo=function(){u0.apply(this,arguments);try{changed()}catch(e){}};const r0=redo;redo=function(){r0.apply(this,arguments);try{changed()}catch(e){}};
     const d0=drawLive;drawLive=function(c,z){d0(c,z);drawRemote(c,z)};
     try{if(window.WB){WB.commit=commit;WB.undo=undo;WB.redo=redo}}catch(e){}
     setTimeout(()=>{askWho(false);checkBanner()},2500);setInterval(checkBanner,20000);addEventListener('online',checkBanner);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBanner()});
     addEventListener('pagehide',()=>{if(role==='host')bcast({t:'end'});else if(role==='guest'){const p=peers.get('host');if(p&&p.open)dcSend(p,{t:'bye'})}})}
-  return{drawRemote,toggle,get LM(){return LM},fillHome,init,start,end,join,stop,checkBanner,askWho,changed,get role(){return role},get peers(){return peers},get sess(){return sess},get follow(){return follow},set follow(v){follow=v;render()},dev,who,setWho,_poll:()=>role==='host'?hostPoll():guestPoll()}})();
+  return{askName,drawRemote,toggle,get LM(){return LM},fillHome,init,start,end,join,stop,checkBanner,askWho,changed,get role(){return role},get peers(){return peers},get sess(){return sess},get follow(){return follow},set follow(v){follow=v;render()},dev,who,setWho,_poll:()=>role==='host'?hostPoll():guestPoll()}})();
 LIVE.init();
 
 
