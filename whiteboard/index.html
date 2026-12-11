@@ -399,6 +399,8 @@ textarea[dir=ltr],input[dir=ltr]{font-family:ui-monospace,Menlo,Consolas,"Courie
 #md-pan .md-prog{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
 #md-pan .md-hint{position:absolute;left:6px;right:6px;bottom:6px;font-size:11px;color:#555;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 6px;pointer-events:none}
 #md-pan .md-tap{position:absolute;inset:auto 20% 40% 20%;min-height:44px;border-radius:22px;border:0;background:#e03131;color:#fff;font-size:15px;z-index:2}
+#lv-vids .lv-mini{align-self:flex-end;min-width:34px;min-height:26px;border-radius:13px;border:0;background:rgba(27,36,51,.85);color:#fff;font-size:15px;padding:0 8px}
+#lv-vids.mini .lv-v{width:52px!important;height:52px!important;border-radius:50%}#lv-vids.mini .lv-vn,#lv-vids.mini .lv-snd{display:none}#lv-vids.mini .lv-av{font-size:22px!important}
 #hm-live{margin:0 0 14px}.hm-live-card{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:2px solid #ff6b6b;background:rgba(224,49,49,.14);color:#fff;border-radius:18px;padding:14px 16px;font-size:16px}
 .hm-live-card span:not(.lv-dot){display:flex;flex-direction:column;flex:1;min-width:0}.hm-live-card small{opacity:.85;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm-live-card em{font-style:normal;font-weight:800;background:#e03131;color:#fff;border-radius:14px;padding:6px 14px}
 .hm-live-card.on{background:#e03131;border-color:#e03131;animation:lvp 1.6s ease-in-out infinite}.hm-live-card.on em{background:#fff;color:#e03131}.hm-live-card .lv-dot{width:12px;height:12px;border-radius:50%;background:#ff6b6b;flex:none}.hm-live-card.on .lv-dot{background:#fff}.hm-live-go{margin-inline-start:auto}
@@ -848,7 +850,7 @@ const REPLAY={active:false,t:0,tl:null,raf:0,
 const el=(tag,props,...kids)=>{const e=document.createElement(tag);if(props)for(const k in props){if(k==='class')e.className=props[k];else if(k==='style')e.style.cssText=props[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]);else if(k==='html')e.innerHTML=props[k];else e.setAttribute(k,props[k])}
   for(const c of kids.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
 const btn=(label,fn,cls,title)=>el('button',{class:cls||'',onclick:fn,title:title||''},label);
-function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms||2600)}
+function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.hidden=false;try{let top=null;for(const id of['ctxbar','lv-bar']){const e=document.getElementById(id);if(e&&!e.hidden&&getComputedStyle(e).display!=='none'){const r=e.getBoundingClientRect();if(r.height>0)top=top==null?r.top:Math.min(top,r.top)}}t.style.bottom=top==null?'':Math.round(innerHeight-top+8)+'px'}catch(e){}clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms||2600)}
 const MODAL={open:false,close(){$('#modal').hidden=true;$('#modal').replaceChildren();this.open=false;if(this.onclose){const f=this.onclose;this.onclose=null;f()}}};
 function dlg(title,body,buttons,wide){const m=$('#modal');m.replaceChildren(el('div',{class:'dlg'+(wide?' wide':'')},el('div',{class:'dh'},el('b',null,title),btn('✕',()=>MODAL.close(),'x')),el('div',{class:'db'},body),buttons&&buttons.length?el('div',{class:'df'},buttons):null));m.hidden=false;MODAL.open=true;return m}
 function sheet(title,body){const s=$('#sheet');s.replaceChildren(el('div',{class:'sh'},el('div',{class:'dh'},el('b',null,title),btn('✕',()=>closeSheet(),'x')),el('div',{class:'sb'},body)));s.hidden=false}
@@ -3738,6 +3740,9 @@ const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
 /* v32 live lesson: one board shared live with the girls' devices.
    GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
    then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
 const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const DIR='boards/_live',WK='wb-who',DK='wb-dev';
   const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -3903,7 +3908,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     if(!vbox){vbox=el('div',{id:'lv-vids'});document.body.append(vbox);let d=null;vbox.addEventListener('pointerdown',e=>{if(vbox.querySelector('.big'))return;d={x:e.clientX,y:e.clientY,l:vbox.offsetLeft,t:vbox.offsetTop,m:false}});
       addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.m&&Math.hypot(dx,dy)<8)return;d.m=true;vbox.style.left=clamp(d.l+dx,0,innerWidth-60)+'px';vbox.style.top=clamp(d.t+dy,0,innerHeight-60)+'px';vbox.style.right='auto'});
       addEventListener('pointerup',e=>{if(d&&d.m){e.stopPropagation();vbox.dataset.moved=Date.now()}d=null},true)}
-    vbox.hidden=false;vbox.classList.toggle('many',list.length>2);const keep=new Set(list.map(x=>x[0]));for(const[k,b]of vel)if(!keep.has(k)){b.v.srcObject=null;b.root.remove();vel.delete(k)}vbox.replaceChildren(...list.map(x=>bubble(...x)))}
+    vbox.hidden=false;vbox.classList.toggle('many',list.length>2);if(!vbox.querySelector('.lv-mini')){}const keep=new Set(list.map(x=>x[0]));for(const[k,b]of vel)if(!keep.has(k)){b.v.srcObject=null;b.root.remove();vel.delete(k)}const mini=btn(vbox.classList.contains('mini')?'⌃':'⌄',e=>{e.stopPropagation();vbox.classList.toggle('mini');mini.textContent=vbox.classList.contains('mini')?'⌃':'⌄'},'lv-mini',T('بچووک','تصغير الفيديو','Shrink videos'));vbox.replaceChildren(mini,...list.map(x=>bubble(...x)))}
   function iceDone(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);res()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(res,3500)})}
   function bindDC(p,dc){p.dc=dc;dc.binaryType='arraybuffer';dc.onopen=()=>{p.open=true;p.relay=false;render();if(role==='guest')dcSend(p,{t:'hi',who:who(),name:p.myName});pushMedia(p)};dc.onclose=()=>{p.open=false;render()};dc.onmessage=e=>onRaw(p,e.data)}
   function closePeer(p){try{p.dc&&p.dc.close()}catch(e){}try{p.pc&&p.pc.close()}catch(e){}p.open=false}
@@ -3965,10 +3970,20 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   /* ---------- bar ---------- */
   function render(){try{STRIP.render()}catch(e){}try{fillHome()}catch(e){}if(!role){if(bar)bar.hidden=true;return}if(banner)banner.hidden=true;if(!bar){bar=el('div',{id:'lv-bar'});document.body.append(bar)}bar.hidden=false;const ch=[];
     const st=p=>p.open?'🟢':p.relay?'🟡':'⏳';
-    if(role==='host'){ch.push(el('span',{class:'lv-on',title:T('پەخش','بث حي','Live')},'🔴'));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(btn('🎬',()=>MD?mdClose(true):mdOpen(),'lv-md'+(MD?' on':''),T('نیشاندان','عرض فيديو أو رابط','Show video or link')),btn('✏',()=>askName(true),'lv-md',T('ناڤێ من','اسمي','My name')),...mediaBtns(),btn(hideG?'🙈':'👁',()=>setHide(!hideG),'lv-md'+(hideG?' on':''),T('نڤیسینا کچان ڤەشێرە','أخفِ كتابة البنات','Hide girls’ writing')),btn(allSee?'👥':'👤',()=>setAll(!allSee),'lv-md'+(allSee?' on':''),T('هەمی ئێک و دوو دبینن','الكل يرى الكل','Everyone sees everyone')),btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
+    if(role==='host'){ch.push(el('span',{class:'lv-on',title:T('پەخش','بث حي','Live')},'🔴'));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(btn('🎬',()=>MD?mdClose(true):mdOpen(),'lv-md'+(MD?' on':''),T('نیشاندان','عرض فيديو أو رابط','Show video or link')),...mediaBtns(),btn('⋯',more,'lv-md'+(hideG?' on':''),T('زێدەتر','المزيد','More')),btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
     else{const p=peers.get('host');ch.push(el('span',{class:'lv-on',title:T('ڕاستەوخۆ','مباشر','Live')},'🔴'));if(p)ch.push(el('span',{class:'lv-peer',title:p.open?'':T('عبر GitHub (تأخير)','عبر GitHub (تأخير)','Through GitHub')},st(p)+' '+p.name));
       ch.push(btn('✏',()=>askName(true),'lv-md',T('ناڤێ من','اسمي','My name')),...mediaBtns(p&&p.relay&&!p.open),btn(follow?'📌':'✋',()=>{follow=!follow;render();toast(follow?T('دویڤچوون','تتابعين شاشة المعلم','Following the teacher'):T('ب خۆ','تتحركين بحرية','Moving freely'),2000)},'lv-md lv-fol'+(follow?' on':''),T('دویڤچوون','متابعة المعلم','Follow')),btn('⏹ '+T('دەرکەفتن','خروج','Leave'),()=>stop(false),'lv-end'))}
-    bar.replaceChildren(...ch)}
+    bar.replaceChildren(...ch);lay()}
+  function more(){const row=(ic,tx,on,fn)=>btn(ic+'  '+tx+(on==null?'':on?'  ✓':''),()=>{MODAL.close();fn()},'lv-pick');
+    dlg(T('زێدەتر','المزيد','More'),[el('div',{class:'lv-list'},
+      row('👁',T('نڤیسینا کچان ل نک من ڤەشێرە','أخفِ كتابة البنات عندي','Hide girls’ writing for me'),hideG,()=>setHide(!hideG)),
+      row('👥',T('هەمی ئێک و دوو دبینن','الكل يرى الكل (فيديو)','Everyone sees everyone'),allSee,()=>setAll(!allSee)),
+      row('✏',T('ناڤێ من','اسمي','My name'),null,()=>askName(true)))],[btn(T('گرتن','إغلاق','Close'),()=>MODAL.close())])}
+  /* keep the live bar above the selection bar and the bottom toolbar, never on top of them */
+  let layObs=null;
+  function lay(){const cb=document.getElementById('ctxbar');if(cb&&!layObs&&typeof MutationObserver!=='undefined'){layObs=new MutationObserver(()=>requestAnimationFrame(lay));layObs.observe(cb,{attributes:true,childList:true,subtree:true});addEventListener('resize',()=>requestAnimationFrame(lay))}
+    let off=null;if(cb&&!cb.hidden&&getComputedStyle(cb).display!=='none'){const r=cb.getBoundingClientRect();if(r.height>0&&r.top<innerHeight)off=Math.round(innerHeight-r.top+8)}
+    for(const x of[bar,banner])if(x)x.style.bottom=off?off+'px':''}
   function mediaBtns(off){const a=btn(LM.a?'🎤':'🔇',()=>toggle('audio'),'lv-md'+(LM.a?' on':''),T('دەنگ','الصوت','Sound')),v=btn(LM.v?'📷':'🚫',()=>toggle('video'),'lv-md'+(LM.v?' on':''),T('وێنە','الكاميرا','Camera'));
     if(off){a.disabled=v.disabled=true;a.title=v.title=T('دەنگ و وێنە تنێ د پەیوەندیا ڕاستەوخۆ دا','الصوت والصورة يعملان مع الاتصال المباشر فقط','Sound and picture need a direct link')}return[a,v]}
   /* ---------- 🎬 video / YouTube / website shown to everyone ---------- */
