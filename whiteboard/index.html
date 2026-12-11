@@ -385,6 +385,7 @@ textarea[dir=ltr],input[dir=ltr]{font-family:ui-monospace,Menlo,Consolas,"Courie
 .lv-v .lv-vn{position:absolute;left:4px;right:4px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);border-radius:8px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .lv-v .lv-snd{position:absolute;inset:auto 4px 26px 4px;font-size:11px;min-height:26px;padding:0 4px}
 .lv-v.big{position:fixed;inset:auto 0 0 0;top:calc(env(safe-area-inset-top,0px) + 70px);width:100vw;height:auto;bottom:140px;border-radius:0;z-index:60;border:0}.lv-v.big video{object-fit:contain;background:#000}
+#lv-vids.many .lv-v{width:78px;height:104px}#lv-vids.many .lv-av{font-size:30px}
 #lv-bar .lv-md{min-width:38px;font-size:17px;padding:0 6px}#lv-bar .lv-md.on{background:#d3f9d8;border-color:#69db7c}
 #hm-live{margin:0 0 14px}.hm-live-card{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:2px solid #ff6b6b;background:rgba(224,49,49,.14);color:#fff;border-radius:18px;padding:14px 16px;font-size:16px}
 .hm-live-card span:not(.lv-dot){display:flex;flex-direction:column;flex:1;min-width:0}.hm-live-card small{opacity:.85;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm-live-card em{font-style:normal;font-weight:800;background:#e03131;color:#fff;border-radius:14px;padding:6px 14px}
@@ -3688,6 +3689,12 @@ const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
 /* v32 live lesson: one board shared live with the girls' devices.
    GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
    then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
 const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const DIR='boards/_live',WK='wb-who',DK='wb-dev';
   const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -3766,8 +3773,9 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     case 'end':if(role==='guest'){toast(T('مامۆستای پەخش ب دوماهی ئینا — کۆپییا دەرسێ ل سەر ئامیرێ تە مایە','أنهى المعلم البث — نسخة الدرس باقية على جهازك','The teacher ended the live lesson — a copy stays on your device'),6000);stop(true)}break;
     case 'sdp':onSdp(p,m.d);break;
     case 'ice':onIce(p,m.c);break;
-    case 'ms':p.rs={a:m.a,v:m.v,nm:m.nm};vids();render();break;
-    case 'bye':if(role==='host'){closePeer(p);peers.delete(p.pid);render();vids();toast((p.name||'—')+' '+T('دەرکەفت','خرجت من البث','left'),3000)}break}}
+    case 'ms':p.rs={a:m.a,v:m.v,nm:m.nm,sid:m.sid};vids();render();if(role==='host')fwd();break;
+    case 'fw':p.fw=p.fw||new Map();p.fw.set(m.from,m);vids();break;
+    case 'bye':if(role==='host'){gone(p);closePeer(p);peers.delete(p.pid);render();vids();toast((p.name||'—')+' '+T('دەرکەفت','خرجت من البث','left'),3000)}break}}
   async function welcome(p){const m=await snapMsg();send(p,m);lastView='';if(p.name)toast(p.name+' '+T('هاتە د پەخشێ دا','دخلت البث','joined'),3000);render()}
   function followView(m){const i=S.pages.findIndex(q=>q.id===m.pg);if(i<0)return;if(S.cur!==i){S.cur=i;afterPageChange()}const p=page(),z=clamp(VW/m.w,.05,8);p.view.z=z;p.view.x=VW/2-m.cx*z;p.view.y=VH/2-m.cy*z;p.view.set=true;paint()}
   /* ---------- tick: view and live stroke ---------- */
@@ -3791,29 +3799,40 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const lstream=()=>LM.s||(LM.s=new MediaStream());
   function attachTrack(p,kind,track){if(!p.pc)return;p.snd=p.snd||{};const s=p.snd[kind];if(s){s.replaceTrack(track).catch(()=>{});return}if(!track)return;
     const snd=p.snd[kind]=p.pc.addTrack(track,lstream());if(kind==='video')setTimeout(()=>{try{const prm=snd.getParameters();if(!prm.encodings||!prm.encodings.length)prm.encodings=[{}];prm.encodings[0].maxBitrate=450000;snd.setParameters(prm).catch(()=>{})}catch(e){}},2500)}
-  function mediaState(){return{t:'ms',a:!!LM.a,v:!!LM.v,nm:meName()}}
-  function pushMedia(p){if(!p.open)return;if(LM.a)attachTrack(p,'audio',LM.a);if(LM.v)attachTrack(p,'video',LM.v);dcSend(p,mediaState())}
+  function mediaState(){return{t:'ms',a:!!LM.a,v:!!LM.v,nm:meName(),sid:LM.s?LM.s.id:''}}
+  /* host passes each girl's picture and sound to the others */
+  let allSee=(()=>{try{return localStorage.getItem('wb-allsee')!=='0'}catch(e){return true}})();
+  function fwd(){if(role!=='host')return;const list=[...peers.values()];
+    for(const x of list){const rs=x.rs||{},src=x.ms;x.fs=x.fs||new MediaStream();
+      for(const y of list){if(y===x||!y.open||!y.pc)continue;y.fsnd=y.fsnd||{};const on=allSee&&peers.has(x.pid);
+        for(const kind of['audio','video']){const t=on&&src&&(kind==='audio'?rs.a:rs.v)?src.getTracks().find(q=>q.kind===kind&&q.readyState==='live'):null;const k=x.pid+':'+kind,s=y.fsnd[k];
+          if(s){if(s.track!==t)s.replaceTrack(t).catch(()=>{})}else if(t){const snd=y.fsnd[k]=y.pc.addTrack(t,x.fs);if(kind==='video')setTimeout(()=>{try{const pr=snd.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings[0].maxBitrate=300000;snd.setParameters(pr).catch(()=>{})}catch(e){}},2500)}}
+        const st={t:'fw',from:x.pid,id:x.fs.id,nm:x.name||rs.nm||'',w:x.who,a:!!(allSee&&rs.a),v:!!(allSee&&rs.v)},key=JSON.stringify(st);y.fwk=y.fwk||{};if(y.fwk[x.pid]!==key){y.fwk[x.pid]=key;dcSend(y,st)}}}}
+  function gone(x){for(const y of peers.values())if(y!==x&&y.open){if(y.fsnd)for(const k of Object.keys(y.fsnd))if(k.startsWith(x.pid+':')){y.fsnd[k].replaceTrack(null).catch(()=>{})}dcSend(y,{t:'fw',from:x.pid,id:'',a:false,v:false})}}
+  function setAll(v){allSee=v;try{localStorage.setItem('wb-allsee',v?'1':'0')}catch(e){}fwd();render();toast(v?T('هەمی ئێک و دوو دبینن','الكل يرى الكل الآن','Everyone sees everyone'):T('کچ تنێ تە دبینن','البنات يرين المعلم فقط','Girls see only the teacher'),2500)}
+  function pushMedia(p){if(!p.open)return;setTimeout(fwd,300);if(LM.a)attachTrack(p,'audio',LM.a);if(LM.v)attachTrack(p,'video',LM.v);dcSend(p,mediaState())}
   function setTrack(kind,track){for(const p of peers.values())if(p.open){attachTrack(p,kind,track);dcSend(p,mediaState())}}
   async function toggle(kind){if(LM[kind[0]]){LM[kind[0]].stop();LM[kind[0]]=null;setTrack(kind,null)}
     else{try{const s=await navigator.mediaDevices.getUserMedia(kind==='audio'?{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{video:{facingMode:'user',width:{ideal:480},height:{ideal:640},frameRate:{ideal:20}}});
       const t=kind==='audio'?s.getAudioTracks()[0]:s.getVideoTracks()[0];LM[kind[0]]=t;setTrack(kind,t)}catch(e){toast(kind==='audio'?T('دەستووری میکرۆفۆنی نەهاتە دان','لم يُسمح بالميكروفون — اسمح به من إعدادات المتصفح','Microphone not allowed'):T('دەستووری کامێرایێ نەهاتە دان','لم يُسمح بالكاميرا — اسمح بها من إعدادات المتصفح','Camera not allowed'),5000)}}
     render();vids()}
   function stopMedia(){for(const k of['a','v'])if(LM[k]){LM[k].stop();LM[k]=null}LM.s=null;vids()}
-  function onTrack(p,e){p.ms=p.ms||new MediaStream();if(!p.ms.getTracks().includes(e.track))p.ms.addTrack(e.track);e.track.onunmute=()=>vids();e.track.onmute=()=>vids();e.track.onended=()=>vids();vids()}
+  function onTrack(p,e){p.strm=p.strm||new Map();const sid=(e.streams&&e.streams[0]&&e.streams[0].id)||'x';let ms=p.strm.get(sid);if(!ms){ms=new MediaStream();p.strm.set(sid,ms)}if(!ms.getTracks().includes(e.track))ms.addTrack(e.track);if(role==='host')p.ms=ms;e.track.onunmute=()=>vids();e.track.onmute=()=>vids();e.track.onended=()=>vids();vids();if(role==='host')fwd()}
   let vbox=null;const vel=new Map();
-  function bubble(key,name,stream,on,mic,self){let b=vel.get(key);if(!b){const v=el('video',{playsinline:'',autoplay:''});v.playsInline=true;v.autoplay=true;if(self){v.muted=true;v.classList.add('self')}
+  function bubble(key,name,stream,on,mic,self,w){let b=vel.get(key);if(!b){const v=el('video',{playsinline:'',autoplay:''});v.playsInline=true;v.autoplay=true;if(self){v.muted=true;v.classList.add('self')}
       b={root:el('div',{class:'lv-v'}),v,av:el('div',{class:'lv-av'}),nm:el('span',{class:'lv-vn'}),snd:btn('🔊 '+T('گوهداری','اضغط للسماع','Tap to hear'),()=>{v.play().then(()=>b.snd.hidden=true).catch(()=>{})},'lv-snd')};b.snd.hidden=true;
       b.root.append(b.v,b.av,b.nm,b.snd);b.root.onclick=e=>{if(e.target===b.snd)return;b.root.classList.toggle('big')};vel.set(key,b)}
     if(b.v.srcObject!==stream){b.v.srcObject=stream;const pr=b.v.play();if(pr&&pr.catch)pr.catch(()=>{if(!self)b.snd.hidden=false})}
-    b.v.style.display=on?'':'none';b.av.style.display=on?'none':'';b.av.textContent=(name||'?').trim().charAt(0);b.av.style.background=COL[key==='me'?who():(peers.get(key)||{}).who]||'#1b2433';b.nm.textContent=(mic?'🎤 ':'🔇 ')+(name||'');return b.root}
-  function vids(){const list=[];if(role){if(LM.v||LM.a)list.push(['me',T('ئەز','أنا','Me'),lstream(),!!LM.v,!!LM.a,true]);
-      for(const p of peers.values()){const rs=p.rs||{};if(p.ms&&(rs.a||rs.v))list.push([p.pid,p.name||rs.nm,p.ms,!!rs.v,!!rs.a,false])}}
+    b.v.style.display=on?'':'none';b.av.style.display=on?'none':'';b.av.textContent=(name||'?').trim().charAt(0);b.av.style.background=COL[w]||'#1b2433';b.nm.textContent=(mic?'🎤 ':'🔇 ')+(name||'');return b.root}
+  function vids(){const list=[];if(role){if(LM.v||LM.a)list.push(['me',T('ئەز','أنا','Me'),lstream(),!!LM.v,!!LM.a,true,role==='host'?'me':who()]);
+      for(const p of peers.values()){const rs=p.rs||{};const ms=role==='host'?p.ms:(p.strm&&p.strm.get(rs.sid));if(ms&&(rs.a||rs.v))list.push([p.pid,p.name||rs.nm,ms,!!rs.v,!!rs.a,false,role==='host'?p.who:'me']);
+        if(role==='guest'&&p.fw)for(const f of p.fw.values()){const ms2=p.strm&&p.strm.get(f.id);if(ms2&&(f.a||f.v))list.push(['fw:'+f.from,f.nm,ms2,!!f.v,!!f.a,false,f.w])}}}
     if(LM.v||LM.a){const s=lstream();for(const t of s.getTracks())if(t!==LM.a&&t!==LM.v)s.removeTrack(t);for(const t of[LM.a,LM.v])if(t&&!s.getTracks().includes(t))s.addTrack(t)}
     if(!list.length){if(vbox)vbox.hidden=true;for(const[k,b]of vel)if(!role){b.v.srcObject=null;vel.delete(k)}return}
     if(!vbox){vbox=el('div',{id:'lv-vids'});document.body.append(vbox);let d=null;vbox.addEventListener('pointerdown',e=>{if(vbox.querySelector('.big'))return;d={x:e.clientX,y:e.clientY,l:vbox.offsetLeft,t:vbox.offsetTop,m:false}});
       addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.m&&Math.hypot(dx,dy)<8)return;d.m=true;vbox.style.left=clamp(d.l+dx,0,innerWidth-60)+'px';vbox.style.top=clamp(d.t+dy,0,innerHeight-60)+'px';vbox.style.right='auto'});
       addEventListener('pointerup',e=>{if(d&&d.m){e.stopPropagation();vbox.dataset.moved=Date.now()}d=null},true)}
-    vbox.hidden=false;const keep=new Set(list.map(x=>x[0]));for(const[k,b]of vel)if(!keep.has(k)){b.v.srcObject=null;b.root.remove();vel.delete(k)}vbox.replaceChildren(...list.map(x=>bubble(...x)))}
+    vbox.hidden=false;vbox.classList.toggle('many',list.length>2);const keep=new Set(list.map(x=>x[0]));for(const[k,b]of vel)if(!keep.has(k)){b.v.srcObject=null;b.root.remove();vel.delete(k)}vbox.replaceChildren(...list.map(x=>bubble(...x)))}
   function iceDone(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);res()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(res,3500)})}
   function bindDC(p,dc){p.dc=dc;dc.onopen=()=>{p.open=true;p.relay=false;render();if(role==='guest')dcSend(p,{t:'hi',who:who(),name:p.myName});pushMedia(p)};dc.onclose=()=>{p.open=false;render()};dc.onmessage=e=>onRaw(p,e.data)}
   function closePeer(p){try{p.dc&&p.dc.close()}catch(e){}try{p.pc&&p.pc.close()}catch(e){}p.open=false}
@@ -3874,7 +3893,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   /* ---------- bar ---------- */
   function render(){try{STRIP.render()}catch(e){}try{fillHome()}catch(e){}if(!role){if(bar)bar.hidden=true;return}if(!bar){bar=el('div',{id:'lv-bar'});document.body.append(bar)}bar.hidden=false;const ch=[];
     const st=p=>p.open?'🟢':p.relay?'🟡':'⏳';
-    if(role==='host'){ch.push(el('span',{class:'lv-on'},'🔴 '+T('پەخش','بث حي','Live')));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(...mediaBtns(),btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
+    if(role==='host'){ch.push(el('span',{class:'lv-on'},'🔴 '+T('پەخش','بث حي','Live')));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(...mediaBtns(),btn(allSee?'👥':'👤',()=>setAll(!allSee),'lv-md'+(allSee?' on':''),T('هەمی ئێک و دوو دبینن','الكل يرى الكل','Everyone sees everyone')),btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
     else{const p=peers.get('host');ch.push(el('span',{class:'lv-on'},'🔴 '+T('ڕاستەوخۆ','مباشر','Live')));if(p)ch.push(el('span',{class:'lv-peer',title:p.open?'':T('عبر GitHub (تأخير)','عبر GitHub (تأخير)','Through GitHub')},st(p)+' '+p.name));
       ch.push(...mediaBtns(p&&p.relay&&!p.open),btn(follow?'📌 '+T('دویڤچوون','أتابع','Following'):'✋ '+T('ب خۆ','حرّة','Free'),()=>{follow=!follow;render()},'lv-fol'+(follow?' on':'')),btn('⏹ '+T('دەرکەفتن','خروج','Leave'),()=>stop(false),'lv-end'))}
     bar.replaceChildren(...ch)}
