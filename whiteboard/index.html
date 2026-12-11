@@ -3695,6 +3695,9 @@ const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
 /* v32 live lesson: one board shared live with the girls' devices.
    GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
    then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
 const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const DIR='boards/_live',WK='wb-who',DK='wb-dev';
   const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -3888,10 +3891,10 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     if(role){box.replaceChildren(el('div',{class:'hm-live-card on'},el('span',{class:'lv-dot'}),el('b',null,role==='host'?T('پەخش یێ کار دکەت','البث يعمل الآن','Live lesson running'):T('تو د پەخشێ دا یی','أنتِ في البث','You are in the live lesson')),btn(T('بچە','اذهب','Go'),()=>HOME.close(),'hm-live-go')));return}
     if(w&&w!=='me'){box.replaceChildren(...(lastLive?[el('button',{class:'hm-live-card on',onclick:()=>{HOME.close();join(lastLive)}},el('span',{class:'lv-dot'}),el('span',null,el('b',null,T('پەخشا ڕاستەوخۆ نوکە','بث حي الآن','Live now')),el('small',{dir:'auto'},lastLive.title||'')),el('em',null,T('بکەڤە','ادخلي','Join')))]:[]));return}
     box.replaceChildren(el('button',{class:'hm-live-card',onclick:async()=>{HOME.close();try{await BOARD.detach()}catch(e){}start()}},el('span',{class:'lv-dot'}),el('span',null,el('b',null,T('دەستپێکرنا پەخشا ڕاستەوخۆ','ابدأ بثاً حياً','Start a live lesson')),el('small',null,T('تەختەیەکا سپی، کچ دێ ب ڕاستەوخۆ بینن','لوح أبيض تشاهده البنات مباشرة وتكتبن عليه','A white board the girls watch and write on live'))),el('em',null,'🔴')))}
-  function showBanner(s){lastLive=s;fillHome();if(!banner){banner=el('button',{id:'lv-banner'});document.body.append(banner)}banner.replaceChildren(el('span',{class:'lv-dot'}),el('b',null,T('پەخشا ڕاستەوخۆ نوکە','بث حي الآن','Live now')+': '),el('span',{dir:'auto'},s.title||'—'),el('em',null,T('بکەڤە','ادخلي','Join')));banner.onclick=()=>join(s);banner.hidden=false}
+  function showBanner(s){lastLive=s;fillHome();if(role){hideBanner();return}if(!banner){banner=el('button',{id:'lv-banner'});document.body.append(banner)}banner.replaceChildren(el('span',{class:'lv-dot'}),el('b',null,T('پەخشا ڕاستەوخۆ نوکە','بث حي الآن','Live now')+': '),el('span',{dir:'auto'},s.title||'—'),el('em',null,T('بکەڤە','ادخلي','Join')));banner.onclick=()=>join(s);banner.hidden=false}
   function hideBanner(){if(banner)banner.hidden=true;if(lastLive){lastLive=null;fillHome()}}
   /* ---------- bar ---------- */
-  function render(){try{STRIP.render()}catch(e){}try{fillHome()}catch(e){}if(!role){if(bar)bar.hidden=true;return}if(!bar){bar=el('div',{id:'lv-bar'});document.body.append(bar)}bar.hidden=false;const ch=[];
+  function render(){try{STRIP.render()}catch(e){}try{fillHome()}catch(e){}if(!role){if(bar)bar.hidden=true;return}if(banner)banner.hidden=true;if(!bar){bar=el('div',{id:'lv-bar'});document.body.append(bar)}bar.hidden=false;const ch=[];
     const st=p=>p.open?'🟢':p.relay?'🟡':'⏳';
     if(role==='host'){ch.push(el('span',{class:'lv-on'},'🔴 '+T('پەخش','بث حي','Live')));if(!peers.size)ch.push(el('span',{class:'lv-wait'},T('چاڤەڕێ…','بانتظار الدخول…','Waiting…')));for(const p of peers.values())ch.push(el('span',{class:'lv-peer',title:p.open?T('ڕاستەوخۆ','مباشر','Direct'):p.relay?T('ب ڕێکا GitHub','عبر GitHub (تأخير)','Through GitHub (delay)'):T('یێ دهێت','يتصل…','Connecting…')},st(p)+' '+(p.name||'…')));ch.push(...mediaBtns(),btn(allSee?'👥':'👤',()=>setAll(!allSee),'lv-md'+(allSee?' on':''),T('هەمی ئێک و دوو دبینن','الكل يرى الكل','Everyone sees everyone')),btn('⏹ '+T('ب دوماهی بینە','إنهاء','End'),end,'lv-end'))}
     else{const p=peers.get('host');ch.push(el('span',{class:'lv-on'},'🔴 '+T('ڕاستەوخۆ','مباشر','Live')));if(p)ch.push(el('span',{class:'lv-peer',title:p.open?'':T('عبر GitHub (تأخير)','عبر GitHub (تأخير)','Through GitHub')},st(p)+' '+p.name));
