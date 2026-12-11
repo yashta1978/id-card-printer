@@ -393,6 +393,9 @@ textarea[dir=ltr],input[dir=ltr]{font-family:ui-monospace,Menlo,Consolas,"Courie
 #md-pan .md-t{flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #md-pan .md-b{min-width:32px;min-height:30px;padding:0 6px;border-radius:9px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:15px}#md-pan .md-x{background:#e03131}
 #md-pan .md-f{font-size:14px;padding:0 6px}
+#md-pan.tt.sz-t{width:min(240px,46vw)}#md-pan.tt .md-body{aspect-ratio:9/16}#md-pan.tt.sz-f .md-body{aspect-ratio:auto}#md-pan.tt.sz-f{width:100vw}
+#md-pan .md-rs{position:absolute;right:0;bottom:0;width:34px;height:34px;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 4px 2px 0;font-size:18px;color:#fff;background:linear-gradient(135deg,transparent 45%,rgba(27,36,51,.9) 46%);border-radius:0 0 12px 0;cursor:nwse-resize;touch-action:none;z-index:3;user-select:none}
+#md-pan.sz-f .md-rs,#md-pan.min .md-rs{display:none}
 #md-pan .md-body{position:relative;background:#000;aspect-ratio:16/9;flex:1}#md-pan.sz-f .md-body{aspect-ratio:auto}
 #md-pan video,#md-pan iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}#md-pan iframe{background:#fff}
 #md-pan.min .md-body{display:none}
@@ -3743,6 +3746,15 @@ const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
 /* v32 live lesson: one board shared live with the girls' devices.
    GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
    then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
 const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const DIR='boards/_live',WK='wb-who',DK='wb-dev';
   const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -3992,12 +4004,24 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const lead=()=>role!=='guest';const follows=()=>role==='guest'&&!(MD&&MD.free);
   function mdBcast(m){if(role==='host')for(const p of peers.values())if(p.open)dcSend(p,m)}
   function mdMeta(){const{blob,url,...m}=MD;return Object.assign({t:'mset'},m)}
-  function mdOpen(){const fi=el('input',{type:'file',accept:'video/*,audio/*'});const li=el('input',{class:'ti',dir:'ltr',placeholder:'https://youtube.com/… / https://…'});
+  const ttId=u=>{const m=String(u).match(/tiktok\.com\/(?:@[^\/\s]+\/(?:video|photo)|embed(?:\/v2)?|player\/v1|v|share\/video)\/(\d{8,25})/i);return m?m[1]:null};
+  const ttShort=u=>/(?:^|\/\/)(?:vm|vt)\.tiktok\.com\/|tiktok\.com\/t\//i.test(u);
+  async function ttResolve(u){for(const api of['https://www.tiktok.com/oembed?url=','https://noembed.com/embed?url=']){try{const r=await fetch(api+encodeURIComponent(u));if(!r.ok)continue;const j=await r.json();const id=j.embed_product_id||ttId(j.html||'')||ttId(j.url||'')||ttId(j.author_url&&j.html||'');if(id)return id}catch(e){}}return null}
+  function mdLink(raw){let u=(String(raw).match(/https?:\/\/\S+/i)||[String(raw).trim()])[0].replace(/[)\]}>,.،]+$/,'');if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;
+    const mk=(kind,src,name)=>mdSet({id:uid().slice(0,8).padEnd(8,'x'),kind,src,name,free:false,sz:kind==='tt'?'t':'s'},true);
+    const y=ytId(u);if(y){if(/\/shorts\//i.test(u))return mdSet({id:uid().slice(0,8).padEnd(8,'x'),kind:'yt',src:y,name:'YouTube',free:false,sz:'t',port:true},true);return mk('yt',y,'YouTube')}const t=ttId(u);if(t)return mk('tt',t,'TikTok');
+    if(/tiktok\.com/i.test(u)){toast(T('لینکێ تیک تۆکێ ڤەدبیت…','جارٍ فتح رابط تيك توك…','Opening TikTok link…'),4000);
+      ttResolve(u).then(id=>{if(id)return mk('tt',id,'TikTok');
+        dlg('TikTok',[el('p',null,T('نەشیام ڤی لینکێ کورت بخوینم. ب دوگمێ ڤەکە، پشتی ڤیدیۆ دیار دبیت لینکێ ژ سەری بکۆپی بکە (/video/ و ژمارەکا درێژ تێدا هەیە) و ل ڤێرە دانە.','لم أستطع قراءة هذا الرابط المختصر. افتحه بالزر، وبعد أن يظهر الفيديو انسخ الرابط من شريط العنوان (يكون فيه /video/ ورقم طويل) والصقه هنا.','Could not read this short link. Open it, copy the long link from the address bar and paste it here.')),
+          (()=>{const i=el('input',{class:'ti',dir:'ltr',placeholder:'https://www.tiktok.com/@…/video/…'});setTimeout(()=>i.focus(),50);return i})()],
+          [btn('↗ '+T('لینکێ ڤەکە','افتح الرابط','Open link'),()=>window.open(u,'_blank')),btn(T('نیشان بدە','اعرض','Show'),()=>{const v=(document.querySelector('#modal input.ti')||{}).value||'';const id=ttId(v);if(!id){toast(T('ژمارا ڤیدیۆیێ د لینکی دا نینە','الرابط لا يحتوي رقم الفيديو','No video number in this link'),3000);return}MODAL.close();mk('tt',id,'TikTok')},'pri'),btn(T('هەلوەشاندن','إلغاء','Cancel'),()=>MODAL.close())])});return}
+    mk('web',u,u.replace(/^https?:\/\//,'').split('/')[0])}
+  function mdOpen(){const fi=el('input',{type:'file',accept:'video/*,audio/*'});const li=el('input',{class:'ti',dir:'ltr',placeholder:'YouTube / TikTok / https://…'});
     fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;MODAL.close();mdSet({id:uid().slice(0,8).padEnd(8,'x'),kind:'file',name:f.name,size:f.size,type:f.type||'video/mp4',free:false,sz:'s',blob:f},true)};
-    const go=()=>{let u=li.value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;const y=ytId(u);MODAL.close();mdSet({id:uid().slice(0,8).padEnd(8,'x'),kind:y?'yt':'web',src:y||u,name:y?'YouTube':u.replace(/^https?:\/\//,'').split('/')[0],free:false,sz:'s'},true)};
+    const go=()=>{const u=li.value.trim();if(!u)return;MODAL.close();mdLink(u)};
     li.onkeydown=e=>{if(e.key==='Enter')go()};
     dlg('🎬 '+T('نیشاندان','عرض للجميع','Show to everyone'),[el('p',{class:'note'},T('ڤیدیۆ یان لینک ل سەر تەختەیێ ل نک هەمیان دیار دبیت. دشێن ل دەمێ گوهدارییێ بنڤیسن.','يظهر في نافذة عائمة فوق اللوح عند الجميع، وتبقون تكتبون على اللوح أثناء العرض.','Shows in a floating window for everyone; you can keep writing.')),
-      btn('📁 '+T('ڤیدیۆ ژ مۆبایلێ من','فيديو من هاتفي','Video from my phone'),()=>fi.click(),'lv-pick'),el('p',{class:'note'},T('یان لینکێ یوتیوب یان ماڵپەڕێ:','أو رابط يوتيوب أو منصة تعليمية:','Or a YouTube / website link:')),li],
+      btn('📁 '+T('ڤیدیۆ ژ مۆبایلێ من','فيديو من هاتفي','Video from my phone'),()=>fi.click(),'lv-pick'),el('p',{class:'note'},T('یان لینکێ یوتیوب، تیک تۆک یان ماڵپەڕێ:','أو رابط يوتيوب أو تيك توك أو منصة تعليمية:','Or a YouTube / TikTok / website link:')),li],
       [btn(T('ڤەکە','افتح','Open'),go,'pri'),btn(T('هەلوەشاندن','إلغاء','Cancel'),()=>MODAL.close())]);setTimeout(()=>li.focus(),60)}
   function mdSet(m,mine){if(MD&&MD.id===m.id&&!mine){MD.free=m.free;MD.name=m.name;const v=mdVid();if(v){v.controls=!!MD.free;const f=mdEl.querySelector('.md-f');if(f)f.textContent=MD.free?'🔓':'📌';if(!MD.free&&mdLast)mdApply(mdLast);return}mdBuild();return}if(MD&&MD.url)try{URL.revokeObjectURL(MD.url)}catch(e){}MD=Object.assign({},m);delete MD.t;mdLast=null;
     if(MD.kind==='file'&&MD.blob)MD.url=URL.createObjectURL(MD.blob);
@@ -4012,36 +4036,51 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   function mdDone(id){const rx=RX.get(id);if(!rx||!MD||MD.id!==id||MD.url)return;MD.url=URL.createObjectURL(new Blob(rx.a,{type:MD.type}));RX.delete(id);mdBuild();if(mdLast)setTimeout(()=>mdApply(mdLast),300)}
   function mdClose(mine){if(mine&&role==='host')mdBcast({t:'mclose'});if(MD&&MD.url)try{URL.revokeObjectURL(MD.url)}catch(e){}MD=null;mdLast=null;RX.clear();clearInterval(mdTimer);mdTimer=0;if(mdEl){mdEl.remove();mdEl=null}render()}
   /* the player */
-  function mdBuild(){if(!MD){if(mdEl){mdEl.remove();mdEl=null}return}const old=mdEl;const box=el('div',{id:'md-pan',class:'sz-'+(MD.sz||'s')});
-    if(old){box.style.left=old.style.left;box.style.top=old.style.top;old.remove()}mdEl=box;
-    const head=el('div',{class:'md-head'},el('span',{class:'md-t',dir:'auto'},(MD.kind==='yt'?'▶ ':MD.kind==='web'?'🌐 ':'🎬 ')+(MD.name||'')));
-    const sz=btn('⤢',()=>{MD.sz=MD.sz==='s'?'l':MD.sz==='l'?'f':'s';box.className='sz-'+MD.sz},'md-b',T('مەزنی','الحجم','Size'));
+  function mdBuild(){if(!MD){if(mdEl){mdEl.remove();mdEl=null}return}const old=mdEl;const box=el('div',{id:'md-pan',class:'sz-'+(MD.sz||'s')+(MD.kind==='tt'||MD.port?' tt':'')});
+    if(old){box.style.left=old.style.left;box.style.top=old.style.top;box.style.width=old.style.width;old.remove()}mdEl=box;
+    const head=el('div',{class:'md-head'},el('span',{class:'md-t',dir:'auto'},(MD.kind==='yt'?'▶ ':MD.kind==='tt'?'♪ ':MD.kind==='web'?'🌐 ':'🎬 ')+(MD.name||'')));
+    const sz=btn('⤢',()=>{const tt=MD.kind==='tt'||!!MD.port;MD.sz=tt?(MD.sz==='t'?'f':'t'):(MD.sz==='s'?'l':MD.sz==='l'?'f':'s');box.style.width='';box.className='sz-'+MD.sz+(tt?' tt':'');mdFit(box)},'md-b',T('مەزنی','الحجم','Size'));
     const hide=btn('▁',()=>box.classList.toggle('min'),'md-b',T('بچووک','تصغير','Minimise'));
     head.append(sz,hide);
     if(MD.kind==='web')head.append(btn('↗',()=>window.open(MD.src,'_blank'),'md-b',T('د پەنجەرەکا نوو دا','افتح في نافذة','Open in a window')));
     if(lead()){if(role==='host')head.append(btn(MD.free?'🔓':'🔒',()=>{MD.free=!MD.free;mdBcast(mdMeta());if(mdLast)mdBcast(mdLast);const fb=mdEl.querySelector('.md-fb');if(fb)fb.textContent=MD.free?'🔓':'🔒';toast(MD.free?T('هەر ئێک ب خۆ','كلٌّ يتحكم بنسخته','Everyone controls their own'):T('هەمی ل دویڤ تە','الجميع يتبعك','Everyone follows you'),2500)},'md-b md-fb',T('ئازاد','بحرية','Free')));head.append(btn('✕',()=>mdClose(true),'md-b md-x',T('گرتن','إغلاق للجميع','Close')))}
     else head.append(el('span',{class:'md-f'},MD.free?'🔓':'📌'));
     const body=el('div',{class:'md-body'});let media=null;
-    if(MD.kind==='file'){if(MD.url){media=el('video',{playsinline:'',preload:'auto'});media.playsInline=true;media.src=MD.url;media.controls=lead()||!!MD.free;body.append(media)}
+    if(MD.kind==='file'){if(MD.url){media=el('video',{playsinline:'',preload:'auto'});media.addEventListener('loadedmetadata',()=>mdFit(box,media.videoWidth,media.videoHeight));media.playsInline=true;media.src=MD.url;media.controls=lead()||!!MD.free;body.append(media)}
       else body.append(el('div',{class:'md-prog'},T('یێ دهێت','جارٍ استلام الفيديو','Receiving')+' '+Math.floor(((RX.get(MD.id)||{got:0}).got/(MD.size||1))*100)+'%'))}
     else if(MD.kind==='yt'){media=el('iframe',{src:'https://www.youtube.com/embed/'+MD.src+'?enablejsapi=1&playsinline=1&rel=0&modestbranding=1&controls='+(lead()||MD.free?1:0)+'&origin='+encodeURIComponent(location.origin),allow:'autoplay; encrypted-media; picture-in-picture; fullscreen',allowfullscreen:''});body.append(media);media.onload=()=>{ytSend('listening');if(mdLast&&role==='guest')setTimeout(()=>{if(follows())mdApply(mdLast);else ytSend('seekTo',[mdLast.at,true])},600)}}
+    else if(MD.kind==='tt'){media=el('iframe',{src:'https://www.tiktok.com/player/v1/'+MD.src+'?controls=1&progress_bar=1&play_button=1&timestamp=1&fullscreen_button=1&rel=0&description=1&music_info=0&native_context_menu=0',allow:'autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write',allowfullscreen:''});body.append(media)}
     else{media=el('iframe',{src:MD.src,allow:'autoplay; fullscreen; clipboard-write; microphone; camera',allowfullscreen:''});body.append(media,el('div',{class:'md-hint'},T('ئەگەر ڤالا بوو ↗ بکە','إن ظهرت فارغة فالمنصة تمنع العرض داخل البورد — اضغط ↗','If empty, press ↗')))}
     const tap=el('button',{class:'md-tap',hidden:''},'▶ '+T('بۆ دەستپێکرنێ لێبدە','اضغطي للتشغيل','Tap to play'));tap.onclick=()=>{tap.hidden=true;const v=mdVid();if(v)v.play().catch(()=>{})};body.append(tap);
-    box.append(head,body);document.body.append(box);mdDrag(box,head);
+    const rs=el('div',{class:'md-rs',title:T('بکێشە بۆ مەزنکرنێ','اسحب لتكبير أو تصغير','Drag to resize')},'⇲');
+    box.append(head,body,rs);document.body.append(box);mdDrag(box,head);mdResize(box,rs);
+    let lastTap=0;head.addEventListener('pointerup',e=>{if(e.target.closest('button'))return;const n=Date.now();if(n-lastTap<350){sz.click();lastTap=0}else lastTap=n});
     const v=mdVid();if(v&&lead()){const st=()=>mdState({playing:!v.paused,t:v.currentTime});v.onplay=st;v.onpause=st;v.onseeked=st}
     if(v&&follows()){v.onpause=()=>{if(mdLast&&mdLast.playing&&follows()&&!v.ended)v.play().catch(()=>{tap.hidden=false})}}
     if(v&&mdLast&&follows())setTimeout(()=>mdApply(mdLast),200);
-    clearInterval(mdTimer);mdTimer=lead()&&MD.kind!=='web'?setInterval(()=>{if(MD.kind==='yt')ytSend('listening');if(mdLast&&mdLast.playing){const t=mdNow();if(t!=null)mdState({playing:true,t},true)}},4000):0;render()}
+    clearInterval(mdTimer);mdTimer=lead()&&MD.kind!=='web'?setInterval(()=>{if(MD.kind==='yt')ytSend('listening');if(MD.kind==='tt'&&ttReady<2)ttSend('pause',undefined,true);if(mdLast&&mdLast.playing){const t=mdNow();if(t!=null)mdState({playing:true,t},true)}},4000):0;render()}
   const mdVid=()=>mdEl&&mdEl.querySelector('video');
-  function mdNow(){const v=mdVid();if(v)return v.currentTime;if(MD&&MD.kind==='yt')return ytT;return null}
+  function mdNow(){const v=mdVid();if(v)return v.currentTime;if(MD&&MD.kind==='yt')return ytT;if(MD&&MD.kind==='tt')return ttT;return null}
   function mdState(s,tick){const m={t:'mst',playing:!!s.playing,at:+(+s.t||0).toFixed(2)};const ch=!mdLast||mdLast.playing!==m.playing||Math.abs(mdLast.at-m.at)>1.5;mdLast=m;if(ch||tick)mdBcast(m)}
   function mdApply(m){mdLast=m;if(!MD||!follows())return;const v=mdVid();
     if(v){if(Math.abs(v.currentTime-m.at)>1.2)try{v.currentTime=m.at}catch(e){}if(m.playing&&v.paused){const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{const t=mdEl&&mdEl.querySelector('.md-tap');if(t)t.hidden=false})}if(!m.playing&&!v.paused)v.pause();return}
-    if(MD.kind==='yt'){if(Math.abs(ytT-m.at)>1.5)ytSend('seekTo',[m.at,true]);ytSend(m.playing?'playVideo':'pauseVideo')}}
+    if(MD.kind==='yt'){if(Math.abs(ytT-m.at)>1.5)ytSend('seekTo',[m.at,true]);ytSend(m.playing?'playVideo':'pauseVideo')}
+    if(MD.kind==='tt'){if(Math.abs(ttT-m.at)>1.5)ttSend('seekTo',m.at);if(m.playing!==(ttP===1))ttSend(m.playing?'play':'pause')}}
   let ytT=0,ytP=-1;function ytSend(func,args){const f=mdEl&&mdEl.querySelector('iframe');if(!f||!f.contentWindow)return;const msg=func==='listening'?{event:'listening',id:'md',channel:'widget'}:{event:'command',func,args:args||[],id:'md',channel:'widget'};try{f.contentWindow.postMessage(JSON.stringify(msg),'*')}catch(e){}}
   addEventListener('message',e=>{if(!MD||MD.kind!=='yt'||!/youtube(-nocookie)?\.com$/.test((e.origin||'').replace(/^https?:\/\/(www\.)?/,'')))return;let d=e.data;try{if(typeof d==='string')d=JSON.parse(d)}catch(x){return}if(!d||!d.event)return;
     const info=d.info;if(d.event==='onStateChange'&&typeof info==='number')ytP=info;if(d.event==='infoDelivery'&&info){if(typeof info.currentTime==='number')ytT=info.currentTime;if(typeof info.playerState==='number')ytP=info.playerState}
     if(lead()&&(ytP===1||ytP===2))mdState({playing:ytP===1,t:ytT})});
+  /* TikTok player postMessage API */
+  let ttT=0,ttP=-1,ttReady=0;function ttSend(type,value,probe){if(probe)return;const f=mdEl&&mdEl.querySelector('iframe');if(!f||!f.contentWindow)return;try{f.contentWindow.postMessage({type,value,'x-tiktok-player':true},'*')}catch(e){}}
+  addEventListener('message',e=>{if(!MD||MD.kind!=='tt'||!/(^|\.)tiktok\.com$/.test((e.origin||'').replace(/^https?:\/\//,'')))return;let d=e.data;try{if(typeof d==='string')d=JSON.parse(d)}catch(x){return}if(!d||!d['x-tiktok-player']&&!d.type)return;
+    const v=d.value;if(d.type==='onPlayerReady'){ttReady=2;if(mdLast&&role==='guest'){if(follows())mdApply(mdLast);else ttSend('seekTo',mdLast.at)}}
+    else if(d.type==='onStateChange'&&typeof v==='number'){ttP=v;if(lead()&&(v===1||v===2))mdState({playing:v===1,t:ttT})}
+    else if(d.type==='onCurrentTime'&&v){const t=typeof v==='number'?v:v.currentTime;if(typeof t==='number'){const jump=Math.abs(t-ttT)>2.5;ttT=t;if(lead()&&jump&&ttP!==3)mdState({playing:ttP===1,t})}}});
+  function mdFit(box,w,h){const b=box.querySelector('.md-body');if(!b)return;if(w&&h){box._ar=w/h;const port=h>w*1.05;if(port&&!MD.port){MD.port=true;if(MD.sz==='s'||MD.sz==='l'){MD.sz='t';box.classList.remove('sz-s','sz-l');box.classList.add('sz-t','tt')}}}
+    b.style.aspectRatio=box._ar&&!box.classList.contains('sz-f')?String(box._ar):''}
+  function mdResize(box,h){let d=null;h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const r=box.getBoundingClientRect();if(box.classList.contains('sz-f')){MD.sz=MD.kind==='tt'||MD.port?'t':'l';box.className='sz-'+MD.sz+(MD.kind==='tt'||MD.port?' tt':'');mdFit(box);box.style.left=Math.max(0,r.left)+'px';box.style.top=Math.max(0,r.top)+'px'}const r2=box.getBoundingClientRect();d={x:e.clientX,w:r2.width,rtl:false};h.setPointerCapture(e.pointerId)});
+    h.addEventListener('pointermove',e=>{if(!d)return;const r=box.getBoundingClientRect();const w=clamp(d.w+(e.clientX-d.x),150,innerWidth-Math.max(0,r.left)-4);box.style.width=Math.round(w)+'px';box.style.right='auto'});
+    const up=()=>{d=null};h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}
   function mdDrag(box,h){let d=null;h.addEventListener('pointerdown',e=>{if(e.target.closest('button')||box.classList.contains('sz-f'))return;const r=box.getBoundingClientRect();d={x:e.clientX,y:e.clientY,l:r.left,t:r.top};h.setPointerCapture(e.pointerId)});
     h.addEventListener('pointermove',e=>{if(!d)return;box.style.left=clamp(d.l+e.clientX-d.x,-box.offsetWidth+80,innerWidth-80)+'px';box.style.top=clamp(d.t+e.clientY-d.y,0,innerHeight-40)+'px';box.style.right='auto'});h.addEventListener('pointerup',()=>{d=null});h.addEventListener('pointercancel',()=>{d=null})}
   /* ---------- who is this device ---------- */
