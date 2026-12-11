@@ -3704,6 +3704,12 @@ const CROP=(()=>{const T=(k,a,e)=>L(k,a,e);
 /* v32 live lesson: one board shared live with the girls' devices.
    GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
    then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
+/* v32 live lesson: one board shared live with the girls' devices.
+   GitHub (the same registration) is used only so the devices find each other (a small file in boards/_live/);
+   then they talk directly (WebRTC data channel). If a direct link cannot be made, messages go through GitHub files (slower). */
 const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const DIR='boards/_live',WK='wb-who',DK='wb-dev';
   const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -3736,11 +3742,23 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
   const sdir=()=>DIR+'/'+sess.sid;const annPath=()=>DIR+'/'+sess.sid+'~'+sess.folders.join('.')+'.json';
   /* ---------- board state as keyed pieces, so only what changed is sent ---------- */
   function cur(){const m=new Map();for(const p of S.pages){const{items,view,...meta}=p;m.set('p:'+p.id,JSON.stringify(meta));for(const it of items)m.set('i:'+p.id+':'+it.id,JSON.stringify(it))}m.set('o',JSON.stringify(S.pages.map(p=>p.id)));return m}
+  function tagNew(){const me=role==='host'?'me':who(),nm=role==='host'?'':myLabel;for(const p of S.pages)for(const it of p.items)if(!it.by&&!base.has('i:'+p.id+':'+it.id)){it.by=me;if(nm)it.bn=nm}}
+  const girlsItems=()=>{let n=0;for(const p of S.pages)for(const it of p.items)if(it.by&&it.by!=='me')n++;return n};
+  function askGirls(){return new Promise(res=>{const n=girlsItems();if(!n)return res();const names=[...new Set(S.pages.flatMap(p=>p.items.filter(it=>it.by&&it.by!=='me').map(it=>it.bn||it.by)))];
+    const done=v=>{MODAL.close();if(v==='clear'){for(const p of S.pages)p.items=p.items.filter(it=>!it.by||it.by==='me');S.sel=[];commit();paint();toast(T('نڤیسینا کچان هاتە ژێبرن — دشێی ب ↶ بزڤڕینی','مُسحت كتابة البنات — يمكنك إرجاعها بـ ↶','Girls’ writing removed — undo brings it back'),4000)}res()};
+    dlg(T('نڤیسینا کچان','كتابة البنات','Girls’ writing'),[el('p',{class:'note'},T('','ما كتبته ','')+names.join('، ')+T('',' على اللوح ('+n+' عنصر). كتابتك أنت تبقى كما هي.',' ('+n+')'))],
+      [btn(T('بهێلە','أبقِها','Keep'),()=>done('keep'),'pri'),btn('🧹 '+T('ژێببە','امسح كتابة البنات','Remove'),()=>done('clear'),'lv-end')])})}
+  function askHomework(title){const out=el('p',{class:'note'});const base=String(title||T('واجب','واجب','Homework')).replace(/[\\/:*?"<>|]/g,'_');
+    const run=async fmt=>{try{out.textContent='…';await IO.run({fmt,scope:fmt==='pdf'?'all':'cur',q:'n',name:base},out)}catch(e){out.textContent='⚠ '+(e&&e.message||e)}};
+    const share=btn(T('پارڤەکرن','مشاركة / حفظ في الملفات','Share'),async()=>{if(!IO.lastBlob)return;try{await navigator.share({files:[new File([IO.lastBlob.b],IO.lastBlob.n,{type:IO.lastBlob.b.type})]})}catch(e){}});
+    dlg(T('پەخش ب دوماهی هات','انتهى البث','Live lesson ended'),[el('p',{class:'note'},T('واجبێ خۆ پاشەکەفت بکە دا بخوینی.','احفظي الواجب لتقرئيه لاحقاً. فيه كتابة المعلم وكتابتك.','Save the homework to read later.')),
+      el('div',{class:'lv-list'},btn('📄 PDF — '+T('هەمی پەڕ','كل الصفحات','all pages'),()=>run('pdf'),'lv-pick'),btn('🖼 '+T('وێنە — ئەڤ پەڕە','صورة — هذه الصفحة','Image — this page'),()=>run('jpg'),'lv-pick')),out],
+      [navigator.canShare?share:null,btn(T('گرتن','إغلاق','Close'),()=>MODAL.close())])}
   function resetBase(){base=cur();sentA=new Set(S.assets.keys());sentF=new Set(S.files.keys())}
   function refs(set){const a=new Set(),f=new Set();for(const[k,v]of Object.entries(set)){if(k==='o')continue;const o=JSON.parse(v);if(o.a)a.add(o.a);if(o.src&&o.src.f)f.add(o.src.f);if(o.pdf&&o.pdf.f&&S.files.has(o.pdf.f)&&false)f.add(o.pdf.f)}return{a,f}}
   async function assetMsg(id){const a=S.assets.get(id);if(!a)return null;return{t:'a',id,ty:a.blob.type||'image/jpeg',w:a.w,h:a.h,b:b64b(await a.blob.arrayBuffer())}}
   function fileMsg(id){const f=S.files.get(id);if(!f)return null;return{t:'f',id,name:f.name,b:b64b(f.bytes)}}
-  function changed(){if(!role||muted)return;const c=cur(),set={},dl=[];for(const[k,v]of c)if(base.get(k)!==v)set[k]=v;for(const k of base.keys())if(!c.has(k))dl.push(k);base=c;if(!Object.keys(set).length&&!dl.length)return;
+  function changed(){if(!role||muted)return;tagNew();const c=cur(),set={},dl=[];for(const[k,v]of c)if(base.get(k)!==v)set[k]=v;for(const k of base.keys())if(!c.has(k))dl.push(k);base=c;if(!Object.keys(set).length&&!dl.length)return;
     const{a,f}=refs(set);const m={t:'d',by:dev(),set,del:dl};
     chain=chain.then(async()=>{for(const id of f)if(!sentF.has(id)){sentF.add(id);const x=fileMsg(id);if(x)bcast(x)}for(const id of a)if(!sentA.has(id)){sentA.add(id);const x=await assetMsg(id);if(x)bcast(x)}bcast(m)}).catch(e=>console.warn(e))}
   function applyDiff(m){muted=true;try{const curId=S.pages[S.cur]&&S.pages[S.cur].id;let pagesChanged=false;const pg=id=>S.pages.find(p=>p.id===id);
@@ -3862,7 +3880,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
     const boxes=fs.map(f=>{const c=el('input',{type:'checkbox'});c.checked=chosen.has(f.id);c.onchange=()=>{c.checked?chosen.add(f.id):chosen.delete(f.id)};return el('label',{class:'lv-chk'},c,' ',f.name)});
     dlg(T('پەخشا ڕاستەوخۆ','بث حي','Live lesson'),[el('p',{class:'note'},T('کێ دێ ڤی بۆردی ڕاستەوخۆ بینیت؟','من يشاهد هذا البورد مباشرة؟ يظهر له إعلان «بث حي» عندما يفتح البورد.','Who will watch this board live?')),el('div',{class:'lv-list'},...boxes,el('label',{class:'lv-chk'},gst,' 👤 ',T('میوان (هەر کەسەکێ ناڤێ خۆ نڤیسی)','ضيوف (أي شخص كتب اسمه)','Guests (anyone who wrote a name)'))),whoLine()],
       [btn(T('دەستپێبکە','ابدأ البث','Start'),async()=>{if(!chosen.size){toast(T('کەسەکی هەلبژێرە','اختر شخصاً','Choose someone'),2500);return}MODAL.close();await begin(r,[...chosen])},'pri'),btn(T('هەلوەشاندن','إلغاء','Cancel'),()=>MODAL.close())])}
-  async function begin(r,folders){sess={sid:uid().slice(0,10),folders,title:r?BOARD.full(r):T('لوحا ڕاستەوخۆ','لوح حي','Live board')+' — '+(d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear())(new Date()),board:r?r.id:null};role='host';peers.clear();resetBase();render();
+  async function begin(r,folders){sess={sid:uid().slice(0,10),folders,title:r?BOARD.full(r):T('لوحا ڕاستەوخۆ','لوح حي','Live board')+' — '+(d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear())(new Date()),board:r?r.id:null};role='host';peers.clear();for(const q of S.pages)for(const it of q.items)if(!it.by)it.by='me';resetBase();render();
     try{await putJ(annPath(),{v:1,sid:sess.sid,title:sess.title,folders,host:dev(),at:Date.now()},'live lesson start')}catch(e){toast(T('نەشیام پەخشێ ڕابگەهینم','تعذر إعلان البث على GitHub — تأكد من الإنترنت','Could not announce on GitHub'),5000);role=null;sess=null;render();return}
     toast(T('پەخش دەستپێکر','بدأ البث — ينتظر دخول البنات','Live lesson started'),3500);
     timers.push(setInterval(hostPoll,3000),setInterval(()=>{if(role==='host')putJ(annPath(),{v:1,sid:sess.sid,title:sess.title,folders:sess.folders,host:dev(),at:Date.now()},'live lesson').catch(()=>{})},60000),setInterval(tick,80));hostPoll()}
@@ -3871,7 +3889,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
         if(mm[2]==='o'){const o=await getJ(f.path);if(o&&o.sdp)await onOffer(pid,o)}
         else{let p=peers.get(pid);if(!p){p={pid,inN:0};peers.set(pid,p)}if(!p.open){p.relay=true;render()}relayRead(p,await getJ(f.path))}}}catch(e){}finally{polling=false}}
   async function end(){if(role!=='host')return;bcast({t:'end'});const s=sess;await sleep(400);for(const p of peers.values())closePeer(p);peers.clear();role=null;stopMedia();clear();render();toast(T('پەخش ب دوماهی هات','انتهى البث — الدرس محفوظ','Live lesson ended'),3000);
-    sess=s;const unsaved=!s.board&&!BOARD.id;if(unsaved)setTimeout(askSave,500);try{await del(annPath());for(const f of await ls(sdir()))await del(f.path)}catch(e){}sess=null}
+    sess=s;const unsaved=!s.board&&!BOARD.id;setTimeout(async()=>{await askGirls();if(unsaved)askSave()},500);try{await del(annPath());for(const f of await ls(sdir()))await del(f.path)}catch(e){}sess=null}
   /* an unsaved live board: ask once whether to keep it as a board */
   async function askSave(){if(BOARD.id)return;const fs=(await BOARD.folders()).list;
     dlg(T('ڤی تەختەیی پاشەکەفت بکەی؟','تحفظ هذا اللوح؟','Save this board?'),[el('p',{class:'note'},T('فۆلدەرەکێ هەلبژێرە','اختر الفولدر، أو «لا» ليبقى غير محفوظ.','Choose a folder, or No to leave it unsaved.')),el('div',{class:'lv-list'},...fs.map(f=>btn(f.name,()=>askSub(f),'lv-pick')))],[btn(T('نەخێر','لا','No'),()=>MODAL.close())])}
@@ -3891,7 +3909,7 @@ const LIVE=(()=>{const T=(k,a,e)=>L(k,a,e);
       const f=fl.find(x=>x.name===dev()+'.h.json');if(f&&fsha.get(f.name)!==f.sha){fsha.set(f.name,f.sha);relayRead(p,await getJ(f.path))}}catch(e){}finally{polling=false}}
   async function stop(quiet){if(role!=='guest')return;const p=peers.get('host');if(!quiet&&p){if(p.open)dcSend(p,{t:'bye'});else if(p.relay){relayPush(p,{t:'bye'});await relayFlush(p)}}await sleep(300);if(p)closePeer(p);peers.clear();const s=sess;role=null;stopMedia();clear();remoteLive.clear();render();paint();
     if(!quiet)toast(T('تو ژ پەخشێ دەرکەفتی — کۆپییا دەرسێ ل سەر ئامیرێ تە مایە','خرجتِ من البث — نسخة الدرس باقية على جهازك','You left — a copy stays on your device'),4000);
-    sess=s;if(sess){del(sdir()+'/'+dev()+'.o.json');del(sdir()+'/'+dev()+'.p.json')}sess=null;setTimeout(checkBanner,3000)}
+    sess=s;if(sess){del(sdir()+'/'+dev()+'.o.json');del(sdir()+'/'+dev()+'.p.json')}sess=null;if(S.pages.some(q=>q.items.length))setTimeout(()=>askHomework(s&&s.title),400);setTimeout(checkBanner,3000)}
   function clear(){while(timers.length)clearInterval(timers.pop());fsha.clear();polling=false}
   /* ---------- "live now" banner on the girls' devices ---------- */
   let checking=false;
