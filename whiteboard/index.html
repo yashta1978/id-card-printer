@@ -5495,7 +5495,7 @@ function start(){if(ov)return stop();S.tool='select';markTool();
   const dir=mkb('⇄',()=>{rtl=!rtl;try{localStorage.setItem('wb-bookdir',rtl?'rtl':'ltr')}catch(e){}nxt.textContent=rtl?'◀':'▶';prv.textContent=rtl?'▶':'◀';toast(rtl?T('ڕێبازا کتێبا عەرەبی/کوردی','اتجاه الكتاب العربي (السحب لليمين = التالية)','Right-to-left book'):T('ڕێبازا ئینگلیزی','اتجاه الكتاب الإنجليزي (السحب لليسار = التالية)','Left-to-right book'),2200)},T('ڕێباز','اتجاه التقليب','Direction'));
   const out=mkb('✎',stop,T('نڤیسین','كتابة','Write'));out.style.background='#1a9c4a';
   bar.append(prv,inp,tot,nxt,dir,out);document.body.append(ov,bar);
-  const U0=units();upd(U0,cur(U0));warm(U0,cur(U0));
+  const U0=units();show(U0,cur(U0));
   let x0=0,y0=0,vx=0,vy=0,on=false,pan=false;
   ov.onpointerdown=e=>{on=true;x0=e.clientX;y0=e.clientY;const U=units(),k=cur(U),v=page().view;vx=v.x;vy=v.y;pan=v.z>fitZ(U[k])*1.1;ov.setPointerCapture(e.pointerId)};
   ov.onpointermove=e=>{if(!on||!pan)return;const v=page().view;v.x=vx+e.clientX-x0;v.y=vy+e.clientY-y0;paint()};
