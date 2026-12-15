@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+<!-- © 2026 Mahir Mohammed Hassan (ماهر محمد حسن). Designed and Developed by Mahir Mohammed Hassan. All rights reserved. -->
+<meta charset="utf-8">
+<meta name="author" content="Mahir Mohammed Hassan">
+<meta name="copyright" content="© 2026 Mahir Mohammed Hassan. All rights reserved.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نوسخا کۆمپیوتەری — عەریزا مۆلەتێ</title>
+<style>
+.credit{margin:18px auto 10px;padding:0 12px;text-align:center;font:12px/1.6 Tahoma,Arial,sans-serif;color:#667085;direction:ltr;unicode-bidi:isolate}
+body{margin:0;font-family:Tahoma,"Noto Sans Arabic",system-ui,sans-serif;background:#eef1f4;color:#1b2733;line-height:1.7}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:6px 0 10px}
+.card{background:#fff;border:1px solid #d6dde4;border-radius:14px;padding:14px;margin-bottom:12px}
+button,a.btn{display:block;box-sizing:border-box;width:100%;font:inherit;font-weight:bold;font-size:16px;padding:12px;margin-top:8px;border-radius:11px;border:1px solid #1d4f91;background:#1d4f91;color:#fff;text-align:center;text-decoration:none;cursor:pointer}
+button.sec{background:#fff;color:#1d4f91}
+button:disabled{opacity:.5}
+#log div{padding:3px 0;border-bottom:1px solid #eef1f4;word-break:break-word}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+select{font:inherit;padding:6px;border-radius:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a href="../../" id="home"></a><select id="lang"><option value="ku">کوردی</option><option value="ar">العربية</option><option value="en">English</option></select></div>
+  <h1 id="t"></h1>
+  <div class="card"><div id="intro"></div></div>
+  <div class="card">
+    <button id="go"></button>
+    <div id="log"></div>
+    <button class="sec" id="nofont" hidden></button>
+    <a class="btn" id="save" hidden></a>
+    <button class="sec" id="share" hidden></button>
+  </div>
+  <div class="card" id="after"></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+let lang='ku';try{const v=localStorage.getItem('tools-lang');if(v==='ar'||v==='en')lang=v}catch(e){}
+const L=(ku,ar,en)=>lang==='ar'?ar:lang==='en'?en:ku;
+const CSS_URL='https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@600;700&family=Noto+Sans+Arabic:wght@400;500;700&display=swap';
+const OUT='petition-v10-pc.html';
+let result=null,busy=false,fonts=null;
+function texts(){
+  const d=document.documentElement;d.lang=lang;d.dir=lang==='en'?'ltr':'rtl';$('#lang').value=lang;
+  document.title=$('#t').textContent=L('عەریزا مۆلەتێ — نوسخا کۆمپیوتەری (بێ ئینترنێت)','عريضة الإجازة — نسخة الحاسوب (بلا إنترنت)','Leave petition — computer copy (offline)');
+  $('#home').textContent=L('⌂ لاپەڕێ سەرەکی','⌂ الصفحة الرئيسية','⌂ Main page');
+  $('#intro').textContent=L('ڤی دوگمەی ل سەر مۆبایلێ ب وای فای دابگرە. دێ فونتان داگریت و دگەل عەریزێ کەتە ناڤ ئێک فایل. پشتی وێ، ئینترنێت ناهێتە ڤێت.','اضغط الزر على الهاتف وأنت متصل بالإنترنت. يحمّل الخطوط ويدمجها مع العريضة في ملف واحد. بعدها لا يحتاج إنترنت.','Press the button on your phone while online. It downloads the fonts and packs them with the petition into one file that needs no internet.');
+  $('#go').textContent=L('نوسخا کۆمپیوتەری چێکە','اصنع نسخة الحاسوب','Make the computer copy');
+  $('#nofont').textContent=L('بێ فونت چێکە (Tahoma)','اصنعها بدون خط مدمج (Tahoma)','Make it without fonts (Tahoma)');
+  $('#save').textContent=L('⬇ فایلی دابگرە','⬇ تنزيل الملف','⬇ Download the file');
+  $('#share').textContent=L('↗ هنارتن / پاشەکەفت د «فایلان» دا','↗ مشاركة / حفظ في الملفات','↗ Share / save to Files');
+  $('#after').textContent=L('پشتی داگرتنێ: فایلی ب فلاشێ یان کێبلێ ببە سەر کۆمپیوتەری و ب Chrome یان Edge ڤەکە. ل کۆمپیوتەری، هەر جارەکا تو «پاشەکەفتکرن» بکەی، عەریزە د وێبگەرێدا دمینیت و PDF دهێتە دابەزاندن. چ داتایێن کەسی ل ڤێرە نینن.','بعد التنزيل: انقل الملف بالفلاش أو الكيبل إلى الكمبيوتر وافتحه بـChrome أو Edge. عند كل «پاشەکەفتکرن» تبقى العريضة في المتصفح ويُنزَّل PDF. لا توجد هنا أي بيانات شخصية.','After downloading, move the file to the computer and open it with Chrome or Edge. Each Save keeps the petition in the browser and downloads a PDF. No personal data is on this page.');
+}
+$('#lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('tools-lang',lang)}catch(x){}texts()};
+const line=t=>{const d=document.createElement('div');d.textContent=t;$('#log').append(d);return d};
+async function grab(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);return r}
+const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result.slice(f.result.indexOf(',')+1));f.onerror=rej;f.readAsDataURL(blob)});
+// the font style sheet lists one file per language block (unicode-range); read every block
+function parseCss(css){
+  const out=[];const re=/@font-face\s*\{([^}]*)\}/g;let m;
+  while((m=re.exec(css))){
+    const b=m[1],g=k=>{const r=new RegExp(k+'\\s*:\\s*([^;]+);').exec(b);return r?r[1].trim():''};
+    const u=/url\(([^)]+)\)/.exec(b);if(!u)continue;
+    out.push({family:g('font-family').replace(/['"]/g,''),weight:(g('font-weight')||'400'),range:g('unicode-range'),url:u[1].replace(/['"]/g,'')});
+  }
+  return out;
+}
+function isFont(u){const s=String.fromCharCode(...u.slice(0,4));return s==='wOF2'||s==='wOFF'||s==='OTTO'||(u[0]===0&&u[1]===1&&u[2]===0&&u[3]===0)}
+async function getFonts(){
+  const css=await (await grab(CSS_URL)).text();
+  const list=parseCss(css);if(list.length<3)throw new Error('css '+list.length);
+  const byUrl={};
+  for(let i=0;i<list.length;i++){
+    const f=list[i],row=line(`… ${i+1}/${list.length} ${f.family} ${f.weight}`);
+    if(!byUrl[f.url]){
+      const buf=new Uint8Array(await (await grab(f.url)).arrayBuffer());
+      if(buf.length<1500||!isFont(buf)){row.textContent='✖ '+f.family;throw new Error('font size '+buf.length)}
+      byUrl[f.url]=buf;
+    }
+    f.buf=byUrl[f.url];row.textContent=`✔ ${f.family} ${f.weight} — ${Math.round(f.buf.length/1024)} KB`;
+  }
+  // really load them once, so a bad file is found here and not on the computer
+  const t=line(L('… پشکنینا فونتان','… فحص الخطوط','… testing the fonts'));
+  const probe=list.find(f=>/Sans/.test(f.family))||list[0];
+  const ff=new FontFace('probe',probe.buf.slice().buffer,probe.range?{unicodeRange:probe.range}:{});
+  await ff.load();t.textContent='✔ '+L('فونت کار دکەن','الخطوط تعمل','the fonts work');
+  return list;
+}
+async function build(withFonts){
+  if(busy)return;busy=true;$('#go').disabled=$('#nofont').disabled=true;$('#log').replaceChildren();$('#save').hidden=$('#share').hidden=true;
+  try{
+    let list=[];
+    if(withFonts){try{list=await getFonts()}catch(e){line('✖ '+L('فونت نەهاتنە دابەزاندن — ئینترنێتێ بپشکنە و دووبارە بکە','تعذّر تحميل الخطوط — تأكد من الإنترنت وأعد المحاولة','fonts failed — check the connection and try again')+' ('+(e&&e.message||e)+')');$('#nofont').hidden=false;busy=false;$('#go').disabled=$('#nofont').disabled=false;return}}
+    const w=line(L('… چێکرنا فایلی','… تجهيز الملف','… building the file'));
+    const tpl=await (await grab('template.html')).text(),at=tpl.indexOf('<!--EMBED-->');
+    if(at<0)throw new Error('template');
+    const parts=[tpl.slice(0,at)];
+    for(let i=0;i<list.length;i++){const f=list[i];
+      parts.push(`<script type="application/octet-stream" id="emb-font-${i}" data-family="${f.family}" data-weight="${f.weight}" data-range="${f.range.replace(/"/g,'')}">`,await b64(new Blob([f.buf])),'<\/script>\n');}
+    parts.push(tpl.slice(at+'<!--EMBED-->'.length));
+    result=new File(parts,OUT,{type:'text/html'});
+    w.textContent='✔ '+L('فایل ئامادەیە','الملف جاهز','the file is ready')+(withFonts?'':' ('+L('بێ فونت','بدون خط مدمج','no fonts')+')')+` — ${(result.size/1e6).toFixed(1)} MB`;
+    const a=$('#save');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(result);a.download=result.name;a.hidden=false;
+    $('#share').hidden=!(navigator.canShare&&navigator.canShare({files:[result]}));
+  }catch(e){line('✖ '+L('نەبوو — دووبارە هەول بدە','لم ينجح — أعد المحاولة','failed — try again')+' ('+(e&&e.message||e)+')')}
+  busy=false;$('#go').disabled=$('#nofont').disabled=false;
+}
+$('#go').onclick=()=>build(true);
+$('#nofont').onclick=()=>build(false);
+$('#share').onclick=()=>navigator.share({files:[result]}).catch(()=>{});
+texts();
+</script>
+<div class="credit" data-noi18n dir="ltr">© 2026 · Designed &amp; Developed by Mahir Mohammed Hassan · ماهر محمد حسن</div>
+</body>
+</html>
