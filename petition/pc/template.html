@@ -1,4 +1,4 @@
-<!doctype html><html lang="ku" dir="rtl"><head><!-- © 2026 Mahir Mohammed Hassan (ماهر محمد حسن). Designed and Developed by Mahir Mohammed Hassan. All rights reserved. --><meta name="author" content="Mahir Mohammed Hassan"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="ku"><head><!-- © 2026 Mahir Mohammed Hassan (ماهر محمد حسن). Designed and Developed by Mahir Mohammed Hassan. All rights reserved. --><meta name="author" content="Mahir Mohammed Hassan"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>عريضة مۆلەت</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -717,16 +717,16 @@ select.fill option { background: var(--menu-bg); color: var(--menu-fg); }
     var closeTop = bodyTop + lines.length * LH + 100;
     centered(L.closing, W / 2, closeTop + LH / 2, 'rtl', false);
 
-    var l2 = st.title.trim() + '/ ' + st.name.trim();
+    var l1 = st.title.trim(), l2 = st.name.trim();
     var l3 = L.deptLabel + st.dept.trim();
     var l4 = dstr(st.write, ' / ');
     var pitch = LH + 15, sigGap = 0;
     var off = 256, endY = closeTop + LH + off + LH / 2 + 3 * pitch + sigGap + LH / 2;
     if (endY > H - 40) off = Math.max(70, off - (endY - (H - 40)));
     var sigTop = closeTop + LH + off, sy = sigTop + LH / 2;
-    var widest = Math.max(wid(l2, 'rtl', false), wid(l3, 'rtl', false), 200);
+    var widest = Math.max(wid(l1, 'rtl', false), wid(l2, 'rtl', false), wid(l3, 'rtl', false), 200);
     var cxs = Math.max(PADX + 142, PADX + widest / 2);
-    centered(L.signer, cxs, sy, 'rtl', false);
+    centered(l1, cxs, sy, 'rtl', false);
     centered(l2, cxs, sy + pitch, 'rtl', false);
     centered(l3, cxs, sy + 2 * pitch, 'rtl', false);
     centered(l4, cxs, sy + 3 * pitch, 'ltr', false);
@@ -1128,8 +1128,9 @@ select.fill option { background: var(--menu-bg); color: var(--menu-fg); }
     root.append(body, h('p', { class: 'closing', text: Lx.closing }));
 
     var sig = h('div', { class: 'sig' });
-    sig.append(h('p', { class: 'sline', text: Lx.signer }));
-    var l2 = h('p', { class: 'sline' }); l2.append(mkText('title', 'dl-title', 'الصفة', 'فەرمانبەر'), T('/ '), mkText('name', 'dl-name', 'الاسم', 'ناڤێ تەمام'));
+    var l1 = h('p', { class: 'sline' }); l1.append(mkText('title', 'dl-title', 'الصفة أو الرتبة', 'فەرمانبەر'));
+    sig.append(l1);
+    var l2 = h('p', { class: 'sline' }); l2.append(mkText('name', 'dl-name', 'الاسم', 'ناڤێ تەمام'));
     var l3 = h('p', { class: 'sline' }); l3.append(T(Lx.deptLabel), mkText('dept', 'dl-dept', 'القسم', 'هوبە'));
     var l4 = h('p', { class: 'sline' });
     var ww = wrapLtr(); ww.style.justifyContent = 'center';
@@ -1921,7 +1922,6 @@ select.fill option { background: var(--menu-bg); color: var(--menu-fg); }
     { k: 'b4', c: 0, label: 'دەق بەرێ جهێ کاری' },
     { k: 'b5', c: 1, label: 'دوماهیا ڕستەیێ' },
     { k: 'closing', c: 1, label: 'ڕستا داخستنێ' },
-    { k: 'signer', c: 1, label: 'ناڤێ واژۆکەری (داخازکەر)' },
     { k: 'deptLabel', c: 1, label: 'دەق بەرێ ناڤێ هوبێ' }
   ];
   function txNorm(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
