@@ -184,10 +184,11 @@ const I=(n,s)=>h('span',{html:ico(n,s),style:'display:inline-flex'});
 
 /* ===== state ===== */
 const KEY='sticklab-v1';
-const DEF_MATS=()=>['Craft sticks','Popsicle sticks','Mini craft sticks','Coffee stirrers','Craft matchsticks'].map((n,i)=>({id:'m'+(i+1),name:n,L:null,W:null,T:null,qty:null,price:null}));
+const PRESET={m1:['Craft sticks',150,19],m2:['Popsicle sticks',114,10],m3:['Mini craft sticks',76,10],m4:['Coffee stirrers',140,6],m5:['Craft matchsticks',50,2]};
+const DEF_MATS=()=>Object.keys(PRESET).map(id=>({id,name:PRESET[id][0],L:PRESET[id][1],W:PRESET[id][2],T:null,qty:null,price:null,est:true}));
 let S={mats:DEF_MATS(),proj:null,checks:{},saved:[],tab:'tpl',view:'3d',tool:'sel',sel:null,snap:5,drawMat:null,level:0,step:null,under:null};
 let mem={};
-function load(){try{const j=localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o.mats)S.mats=o.mats;S.proj=o.proj||null;S.checks=o.checks||{};S.saved=o.saved||[];if(o.snap)S.snap=o.snap}}catch(e){}}
+function load(){try{const j=localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o.mats){S.mats=o.mats;S.mats.forEach(m=>{const p=PRESET[m.id];if(p&&m.L==null&&m.W==null&&!m.est&&m.name===p[0]){m.L=p[1];m.W=p[2];m.est=true}})}S.proj=o.proj||null;S.checks=o.checks||{};S.saved=o.saved||[];if(o.snap)S.snap=o.snap}}catch(e){}}
 let saveT=0;
 function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify({mats:S.mats,proj:S.proj,checks:S.checks,saved:S.saved,snap:S.snap}))}catch(e){}};if(now)f();else saveT=setTimeout(f,300)}
 const mat=id=>S.mats.find(m=>m.id===id)||null;
@@ -649,16 +650,16 @@ function renderStock(){const p=$('#p-stock');p.innerHTML='';
  p.append(h('h2',null,'عودێن من'),h('p',{class:'mut'},'هەر عودەکێ ب ڤێرنیە یان مەسترەیێ بپێڤە و قیاسێن وی ب ملیمەتر بنڤیسە. هەمی حاسبە و بڕین و ڕەسم ب ڤان قیاسان دەینە کار. هەر جۆرەکێ دی دکارى زێدە بکەی.'));
  S.mats.forEach(m=>{const used=S.proj&&(S.proj.parts.some(x=>x.mat===m.id));
   const badge=h('span',{class:'badge'}),ins={};
-  const refresh=()=>{const ok=hasDims(m);badge.className='badge '+(ok?'ok':'bad');badge.textContent=ok?'تەمامە':'قیاس نەهاتینە';for(const k of['L','W','T'])ins[k].classList.toggle('miss',!(m[k]>0))};
-  const fi=(k,l,unit)=>{const i=h('input',{class:'num',inputmode:'decimal',value:m[k]==null?'':m[k],placeholder:unit,onchange:e=>{const v=num(e.target.value);m[k]=(v==null||v<0)?null:v;save();refresh();redraw();syncTitle()}});ins[k]=i;return h('div',{class:'fld'},h('label',null,l),i)};
+  const estBox=h('div',{class:'warn',style:'margin-top:8px'});const renderEst=()=>{estBox.innerHTML='';estBox.style.display=m.est?'':'none';if(m.est)estBox.append('درێژاهی و پانی قیاسێن تەخمینی یێن ئاسایینە ژ بازارێ. ب مەسترەیێ بپشکنە، پاشی بپێڤە. ستورایی ژ تە دڤێت. ',h('button',{class:'btn sm',onclick:()=>{delete m.est;save();renderStock()}},'قیاسێن من دروستن'))};const refresh=()=>{const ok=hasDims(m);badge.className='badge '+(ok?'ok':'bad');badge.textContent=ok?(m.est?'تەخمینی':'تەمامە'):'قیاس نەهاتینە';for(const k of['L','W','T'])ins[k].classList.toggle('miss',!(m[k]>0))};
+  const fi=(k,l,unit)=>{const i=h('input',{class:'num',inputmode:'decimal',value:m[k]==null?'':m[k],placeholder:unit,onchange:e=>{const v=num(e.target.value);m[k]=(v==null||v<0)?null:v;if(k==='L'||k==='W')delete m.est;save();refresh();renderEst();redraw();syncTitle()}});ins[k]=i;return h('div',{class:'fld'},h('label',null,l),i)};
   const f1=fi('L','درێژاهی mm','mm'),f2=fi('W','پانی mm','mm'),f3=fi('T','ستورایی mm','mm'),f4=fi('qty','ژمارا د دەستدا','ژمار'),f5=fi('price','بەهایێ عودەکی (ئارەزوومەندانە)','');
   p.append(h('div',{class:'card'},h('div',{class:'row'},h('input',{value:m.name,style:'flex:1;height:40px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-weight:700',onchange:e=>{m.name=e.target.value.trim()||m.name;save()}}),
     badge,
     h('button',{class:'ib',style:'color:var(--bad)',onclick:()=>{const go=()=>{S.mats=S.mats.filter(x=>x!==m);save();renderStock()};used?ask('ژێبرن','ئەڤ عودە د پرۆژەیا نوکە دا هاتیە بکارئینان. ژێبرنا وێ دێ قیاسان ژ ماکێتێ بەرەڤ بکەت.','ژێبرن',go,true):go()},html:ico('trash',20)})),
    h('div',{class:'grid3',style:'margin-top:8px'},f1,f2,f3),
-   h('div',{class:'grid2',style:'margin-top:8px'},f4,f5)));refresh()});
+   estBox,h('div',{class:'grid2',style:'margin-top:8px'},f4,f5)));refresh();renderEst()});
  p.append(h('button',{class:'btn pri',onclick:()=>{S.mats.push({id:uid(),name:'جۆرەکێ نوی',L:null,W:null,T:null,qty:null,price:null});save();renderStock()},html:ico('plus',18)+'زێدەکرنا جۆرەکی'}),
-  h('div',{class:'warn'},'دیارکرن: هەر قیاسەکێ بنڤیسی دێ بێتە پاراستن ل سەر ئامێرێ تە (هاتیە نڤیسین ل ڕێکا تایبەتی ل ناڤ وێبگەڕێ). چ قیاسەک وەکی دەستپێک نەهاتیە دانان.'))}
+  h('div',{class:'warn'},'دیارکرن: هەر قیاسەکێ بنڤیسی دێ بێتە پاراستن ل سەر ئامێرێ تە (هاتیە نڤیسین ل ڕێکا تایبەتی ل ناڤ وێبگەڕێ). درێژاهی و پانیا عودێن ئاسایی ب شێوەیێ تەخمینی هاتینە دانان و ب نیشانەکێ دیارکرینە؛ ستورایی چ نەهاتیە دانان.'))}
 
 /* --- lists --- */
 let listTab='need';
