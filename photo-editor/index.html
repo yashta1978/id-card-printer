@@ -345,6 +345,17 @@ body.dsk #dk-tools .dk-btn,body.dsk #dk-my .dk-btn{border-radius:8px}
 html[data-lang=en] body.dsk #menubar,html[data-lang=en] #dk-my,html[data-lang=en] #dk-opt,html[data-lang=en] #dk-right,html[data-lang=en] #dk-modal,html[data-lang=en] #dk-pal,html[data-lang=en] #dk-about,html[data-lang=en] .dk-card{direction:ltr}
 html[data-lang=en] #dk-right{border-inline-start:0;border-inline-end:1px solid var(--line)}
 .cust .tools{padding:10px 22px!important}
+
+/* v11.1 phone: closer to the desktop look */
+body:not(.dsk) #dk-brand,body:not(.dsk) #dk-spacer,body:not(.dsk) #dk-srch{display:none}
+body:not(.dsk) #dk-theme{flex:0 0 auto;min-height:36px;background:transparent;border:0;color:#fff;padding:6px 10px}
+body:not(.dsk) #dk-my{display:flex;align-items:center;gap:3px;background:var(--panel,#fff);border-bottom:1px solid var(--line,#d6dde4);padding:3px 6px;min-height:46px;flex:none;direction:rtl;overflow-x:auto}
+body:not(.dsk) #dk-my .tag{display:flex;align-items:center;color:var(--acc);padding:0 6px;border-inline-end:1px solid var(--line,#d6dde4);margin-inline-end:4px;height:30px}
+body:not(.dsk) #dk-my .dk-btn{height:38px;min-width:38px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;border-radius:9px;background:transparent;border:1px solid transparent;color:var(--ink,#1b2733);min-height:0}
+body:not(.dsk) #dk-my .dk-btn.on{background:var(--acc);color:#fff}
+body:not(.dsk) #dk-my .num{display:none}
+body:not(.dsk) #dk-my .tag span{display:none}
+body:not(.dsk) header button svg.ic{display:block;margin:auto}
 </style>
 </head>
 <body>
@@ -4134,7 +4145,7 @@ function place(on){const sh=$('#sheet');
   if(on){tools.after(stage);secProps.querySelector('.bd').append(sh)}
   else{$('header').after(stage);$('#dock').after(sh)}}
 function setDsk(){const on=isDsk();if(on===body.classList.contains('dsk'))return;body.classList.toggle('dsk',on);window.DSK=on;place(on);
-  if(on)$('#tray').classList.add('open');setTimeout(()=>{fitZoom();dkSync()},30)}
+  if(on)$('#tray').classList.add('open');setTimeout(()=>{try{buildMy();markMy()}catch(e){}fitZoom();dkSync()},30)}
 
 /* ---------- shell DOM ---------- */
 const brand=E('span',{id:'dk-brand',html:`<span class="logo">${ic('layout-grid',14)}</span><span class="nm"></span><i>v11</i>`});
@@ -4287,7 +4298,7 @@ addEventListener('online',syncStatus);addEventListener('offline',syncStatus);
 /* ---------- قائمتي ---------- */
 const preset=()=>P.my.presets[P.my.cur]||P.my.presets[0];
 function buildMy(){
-  my.className='';my.classList.add(P.my.size);const side=P.my.side;
+  const DK=body.classList.contains('dsk');my.className='';my.classList.add(DK?P.my.size:'m');const side=DK?P.my.side:'top';
   const col=side==='left'||side==='right';my.classList.toggle('col',col);my.classList.toggle('left',side==='left');
   if(col){mid.insertBefore(my,side==='left'?tools.nextSibling:right)}else $('#menu').after(my);
   my.replaceChildren();
@@ -4295,8 +4306,11 @@ function buildMy(){
   my.append(E('span',{cls:'tag',html:ic('star',14)+(col?'':'<span>'+M('قائمتی','قائمتي','My menu')+'</span>'),onclick:()=>{ps.length>1?(P.my.cur=(P.my.cur+1)%ps.length,save(),buildMy()):openCust()},title:ps.length>1?M('گوهۆڕینا ئامادەکراوان','تبديل المجموعة','Switch preset'):''}));
   if(ps.length>1)my.append(E('span',{cls:'num',style:'font-size:11px;color:var(--mut);white-space:nowrap',textContent:preset().name||''}));
   preset().items.forEach(id=>{const c=byId[id];if(!c)return;const k=P.my.keys[id]||c.key;
-    my.append(E('button',{cls:'dk-btn'+(id==='tool-'+tool?' on':''),'data-id':id,title:cname(c)+(k?'  ('+k+')':''),html:ic(c.ic,P.my.size==='l'?22:P.my.size==='s'?16:19)+(P.my.labels&&!col?'<span>'+cname(c)+'</span>':''),onclick:()=>runCmd(id)}))});
+    my.append(E('button',{cls:'dk-btn'+(id==='tool-'+tool?' on':''),'data-id':id,title:cname(c)+(k?'  ('+k+')':''),html:ic(c.ic,P.my.size==='l'?22:P.my.size==='s'?16:19)+(P.my.labels&&!col&&DK?'<span>'+cname(c)+'</span>':''),onclick:()=>{runCmd(id);if(!body.classList.contains('dsk'))setTimeout(markMy,60)}}))});
   my.append(E('button',{cls:'dk-btn',title:M('ڕێکخستنا قائمتی','تخصيص قائمتي','Customize my menu'),html:ic('settings',16),onclick:()=>openCust(),style:col?'':'margin-inline-start:auto'}))}
+function phoneIcons(){[['undo','undo-2'],['redo','redo-2'],['zfit','maximize'],['peek','eye'],['toolsbtn','sliders-horizontal'],['cmdbtn','search']].forEach(([id,n])=>{const b=document.getElementById(id);if(b){b.setAttribute('data-noi18n','');b.innerHTML=ic(n,20)}})}
+function markMy(){$$('#dk-my [data-id^=tool-]').forEach(b=>b.classList.toggle('on',b.dataset.id==='tool-'+tool))}
+phoneIcons();
 function applyLayout(){right.style.setProperty('--rw',P.rw+'px');$$('.dk-sec').forEach(s=>s.classList.toggle('shut',!!P.shut[s.id]));body.classList.toggle('nopanels',!P.panels)}
 /* customize dialog */
 const modal=E('div',{id:'dk-modal'});document.body.append(modal);
