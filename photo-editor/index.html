@@ -4150,6 +4150,7 @@ function buildMenus(){
 MENUS.help=[[M('دەربارەی ئەڤی بەرنامەی','حول البرنامج','About this program'),showAbout],[M('کورتەڕێ کلیلان','اختصارات لوحة المفاتيح','Keyboard shortcuts'),showAbout],[M('فەرمانان بگەڕێ','ابحث عن أمر','Command palette'),()=>openPalette(),'Ctrl+K'],0,[M('ڕێبەرا کۆن','الدليل','Guide'),help]];
 MENUS.view.length=VIEW_BASE;
 MENUS.view.push(0,[M('ڕووکارێ تاری / ڕوون','مظهر داكن / فاتح','Dark / light theme'),()=>setDark(!P.dark)],[M('تۆڕا یارمەتیدەر','شبكة مساعدة','Grid overlay'),()=>{P.grid=!P.grid;save();render()}],[M('پانێلان نیشان بدە / ڤەشێرە','إظهار / إخفاء اللوحات','Show / hide panels'),()=>setPanels(!P.panels),'Tab'],[M('ڕێکخستنا ئەسلی یا ڕووکاری','إعادة التخطيط الأصلي','Reset layout'),resetLayout],[M('قەبارێ ٪١٠٠','حجم 100٪','Actual size 100%'),()=>{zoom=96/25.4;render()},'Ctrl+1']);
+if(!document.getElementById('emb-lib'))MENUS.view.push(0,[M('💻 نوسخا کۆمپیوتەری','💻 نسخة الحاسوب','💻 Computer copy'),openPcMaker]);
 hb.textContent=M('یارمەتی','مساعدة','Help');
 sBtn.innerHTML=`${ic('search',15)}<span>${M('فەرمانان بگەڕێ','ابحث عن أمر','Search commands')}</span><kbd style="font:10px monospace;opacity:.6">Ctrl K</kbd>`;
 thBtn.title=M('ڕووکارێ تاری','مظهر داكن','Dark mode');}
@@ -4350,6 +4351,76 @@ function palRender(q,keep){const s=q.trim().toLowerCase();
   if(!keep)palI=0;const r=$('#dk-pr');r.replaceChildren(...palList.map((c,i)=>{const k=P.my.keys[c.id]||c.key;return E('div',{cls:'it'+(i===palI?' on':''),onclick:()=>{pal.classList.remove('open');runCmd(c.id)}},E('span',{html:ic(c.ic,17)}),E('span',{textContent:cname(c)}),k?E('small',{html:'<kbd>'+k+'</kbd>'}):null)}));
   if(!palList.length)r.append(E('div',{cls:'none',textContent:M('هیچ نەهاتە دیتن','لا شيء','Nothing found')}))}
 /* ---------- about ---------- */
+/* ---------- computer copy maker (phone only; hidden inside the offline copy) ---------- */
+function openPcMaker(){
+  const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
+  const FILES=[
+   ['lib','vision_bundle.mjs',1e5,[MPV+'vision_bundle.mjs']],
+   ['loader','vision_wasm_internal.js',1e5,[MPV+'wasm/vision_wasm_internal.js']],
+   ['wasm','vision_wasm_internal.wasm',8e6,[MPV+'wasm/vision_wasm_internal.wasm']],
+   ['seg','selfie_multiclass_256x256.tflite',1e6,['https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite','https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass/resolve/main/selfie_multiclass_256x256.tflite']],
+   ['face','face_landmarker.task',1e6,['https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task','https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/resolve/main/face_landmarker.task']]
+  ];
+  let ov=document.getElementById('pc-maker');if(ov)ov.remove();
+  ov=document.createElement('div');ov.id='pc-maker';ov.setAttribute('data-noi18n','');
+  ov.setAttribute('style','position:fixed;inset:0;z-index:99;background:#0008;display:flex;align-items:center;justify-content:center;direction:'+(I18N.lang==='en'?'ltr':'rtl'));
+  const bs='display:block;box-sizing:border-box;width:100%;font:inherit;font-weight:bold;font-size:16px;padding:12px;margin-top:8px;border-radius:11px;border:1px solid #0b6e69;background:#0b6e69;color:#fff;text-align:center;text-decoration:none;min-height:0';
+  ov.innerHTML=`<div style="background:var(--panel,#fff);color:var(--ink,#1b2733);border-radius:14px;width:min(460px,94vw);max-height:90vh;overflow:auto;padding:14px;font:14px/1.7 Tahoma,sans-serif">
+   <div style="display:flex;align-items:center;gap:8px"><b style="font-size:17px">${M('نوسخا کۆمپیوتەری (بێ ئینترنێت)','نسخة الحاسوب (بلا إنترنت)','Computer copy (offline)')}</b><button id="pcx" style="margin-inline-start:auto;border:0;background:none;color:inherit;font-size:22px;min-height:0">✕</button></div>
+   <p>${M('ڤی دوگمەی ل سەر مۆبایلێ ب وای فای دابگرە. دێ ئامرازان داگریت و دگەل دەستکارێ وێنەیان کەتە ناڤ ئێک فایل (نێزیکی ٤٠ مێگابایت).','اضغط الزر على الهاتف والأفضل بالواي فاي. ينزّل الأدوات ويدمجها مع محرر الصور في ملف واحد (نحو 40 ميغابايت).','Press the button on the phone, preferably on Wi‑Fi. It downloads the tools and packs them with the photo editor into one file (about 40 MB).')}</p>
+   <button id="pcgo" style="${bs}">${M('نوسخا کۆمپیوتەری چێکە','اصنع نسخة الحاسوب','Make the computer copy')}</button>
+   <div id="pclog" style="margin-top:6px;word-break:break-word"></div>
+   <a id="pcsave" hidden style="${bs}">${M('⬇ فایلی دابگرە','⬇ تنزيل الملف','⬇ Download the file')}</a>
+   <button id="pcshare" hidden style="${bs};background:transparent;color:#0b6e69">${M('↗ هنارتن / پاشەکەفت د «فایلان» دا','↗ مشاركة / حفظ في الملفات','↗ Share / save to Files')}</button>
+   <p style="font-size:12px;opacity:.8">${M('پشتی داگرتنێ: فایلی ب فلاشێ یان کێبلێ ببە سەر کۆمپیوتەری و ب Chrome یان Edge ڤەکە. وێنە ژ کۆمپیوتەری دەرناکەڤن.','بعد التنزيل: انقل الملف إلى الحاسوب بفلاشة أو كيبل وافتحه بكروم أو إيدج. الصور لا تخرج من الحاسوب.','Then move the file to the computer by USB stick or cable and open it with Chrome or Edge. Photos stay on the computer.')}</p></div>`;
+  document.body.append(ov);
+  const q=s=>ov.querySelector(s),got={};let busy=false,result=null;
+  q('#pcx').onclick=()=>ov.remove();ov.addEventListener('pointerdown',e=>{if(e.target===ov)ov.remove()});
+  q('#pcsave').hidden=true;q('#pcshare').hidden=true;
+  const line=t=>{const d=document.createElement('div');d.textContent=t;q('#pclog').append(d);return d};
+  const grab=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.blob()};
+  const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result.slice(f.result.indexOf(',')+1));f.onerror=rej;f.readAsDataURL(blob)});
+  async function trial(){
+    const url=(k,type)=>URL.createObjectURL(new Blob([got[k]],{type}));
+    const lib=await import(url('lib','text/javascript'));
+    const files={wasmLoaderPath:url('loader','text/javascript'),wasmBinaryPath:url('wasm','application/wasm')};
+    const bytes=async k=>new Uint8Array(await got[k].arrayBuffer());
+    const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#ccc';x.fillRect(0,0,256,256);x.fillStyle='#753';x.fillRect(70,60,116,196);
+    const seg=await lib.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetBuffer:await bytes('seg')},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false});
+    const m=seg.segment(c);if(!(m.confidenceMasks[0].getAsFloat32Array().length>0))throw new Error('mask');m.close&&m.close();
+    const face=await lib.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:await bytes('face')},runningMode:'IMAGE',numFaces:1,outputFaceBlendshapes:true});
+    face.detect(c);
+  }
+  q('#pcgo').onclick=async()=>{
+    if(busy)return;busy=true;q('#pcgo').disabled=true;q('#pclog').replaceChildren();q('#pcsave').hidden=q('#pcshare').hidden=true;
+    let step='';
+    try{
+      for(let i=0;i<FILES.length;i++){
+        const [k,name,min,urls]=FILES[i];step=name;
+        if(got[k]){line('✔ '+name);continue}
+        const row=line(`… ${i+1}/${FILES.length} ${name}`);let blob=null,why='';
+        for(const u of urls){try{const b=await grab(u);if(b.size<min){why='size '+b.size;continue}blob=b;break}catch(e){why=e.message}}
+        if(!blob){row.textContent='✖ '+name;throw new Error(why)}
+        got[k]=blob;row.textContent=`✔ ${name} — ${(blob.size/1e6).toFixed(1)} MB`;
+      }
+      step='test';const t=line(M('… پشکنینا ئامرازان','… فحص الأدوات','… testing the tools'));let ok=true;
+      try{await trial();t.textContent='✔ '+M('ئامراز کار دکەن','الأدوات تعمل','the tools work')}
+      catch(e){ok=false;t.textContent='⚠ '+M('ئامراز ل ڤێرێ کار نەکر','لم تعمل الأدوات عند الفحص','the tools did not start')+': '+(e&&e.message||e)}
+      step='build';const w=line(M('… چێکرنا فایلی','… تجهيز الملف','… building the file'));
+      const tpl=await (await grab(new URL('pc/template.html',location.href).href)).text(),at=tpl.indexOf('<!--EMBED-->');
+      if(at<0)throw new Error('template');
+      const parts=[tpl.slice(0,at)];
+      for(const [k] of FILES)parts.push(`<script type="application/octet-stream" id="emb-${k}">`,await b64(got[k]),'<\/script>\n');
+      parts.push(tpl.slice(at+'<!--EMBED-->'.length));
+      result=new File(parts,'wene-editor-v11-pc.html',{type:'text/html'});
+      w.textContent=(ok?'✔ ':'⚠ ')+M('فایل ئامادەیە','الملف جاهز','the file is ready')+` — ${(result.size/1e6).toFixed(0)} MB`;
+      const a=q('#pcsave');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(result);a.download=result.name;a.hidden=false;
+      q('#pcshare').hidden=!(navigator.canShare&&navigator.canShare({files:[result]}));
+    }catch(e){line('✖ '+M('نەبوو — ئینترنێتێ بپشکنە و دووبارە بکە','لم ينجح — تأكد من الإنترنت وأعد المحاولة','failed — check the connection and try again')+` (${step}: ${e&&e.message||e})`)}
+    busy=false;q('#pcgo').disabled=false;
+  };
+  q('#pcshare').onclick=()=>navigator.share({files:[result]}).catch(()=>{});
+}
 const about=E('div',{id:'dk-about'});about.setAttribute('style','position:fixed;inset:0;z-index:55;background:#0007;display:none;align-items:center;justify-content:center;direction:rtl');document.body.append(about);
 about.addEventListener('pointerdown',e=>{if(e.target===about)about.style.display='none'});
 function showAbout(){
