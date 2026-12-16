@@ -1,0 +1,10 @@
+{
+ "name": "ستۆدیۆیا ماکێتان",
+ "short_name": "ماکێت",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0a4358",
+ "theme_color": "#0a4358"
+}
