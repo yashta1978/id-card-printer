@@ -306,7 +306,7 @@ function genHouse(proj){
    let y=s*Math.cos(pr)-Math.sin(pr)*tR/2,z=Hq+s*Math.sin(pr)+Math.cos(pr)*tR/2;
    B.add('r1','sec',[-ov,y,z],[Lx+ov,y,z],[0,-Math.sin(pr),Math.cos(pr)]);
    y=Ly-s*Math.cos(pr)+Math.sin(pr)*tR/2;
-   B.add('r2','sec',[-ov,y,z],[Lx+ov,y,z],[0,Math.sin(pr),Math.cos(pr)])}
+   if(!(j===nR-1&&nR*wR>tot+1e-6))B.add('r2','sec',[-ov,y,z],[Lx+ov,y,z],[0,Math.sin(pr),Math.cos(pr)])}
  }
  if(GL)notes.push('بێ چەسپ: کۆشێن دیواران ب شقێن نیڤ-ستووریێ تێکەل دبن (ببینە ورقا «شق»). نێزیکییا تێکەلبوونێ '+R(TOL,2)+' mm ل سەر هەر شقەکێ.');
  proj.parts=B.parts;proj.groups=B.groups;proj.notes=notes}
@@ -332,31 +332,35 @@ function genBridge(proj){
  }else{
   let n=Math.round(P.panels);if(type!=='warren'){if(n%2)n++;if(n<4)n=4}else if(n<2)n=2;
   P.panels=n;const pw=span/n,Hh=P.height*k;
-  const B_=i=>[i*pw,z0],Tn=(i)=>[(type==='warren'?i+.5:i)*pw,z0+Hh];
-  B.grp('t1','ترۆسا ئێکێ','ڕەخێ ئێکێ یێ ترۆسێ ل سەر پلانا چاپکری (ل سەر کاغەزا مۆمێ) ب ڕێکا نێزیک نێزیک چێکە، و ب دەبوس یان قورسایی ڕاگرە.');
-  B.grp('t2','ترۆسا دووێ','ڕەخێ دووێ ب هەمان ڕێکێ و هەمان پێڤەران چێکە دا وەکی ئێک بن.');
-  B.grp('fb','تیرێن بنێ','تیرێن بنێ د ناڤبەرا دوو ترۆسان دا ل سەر گرێیێن خوارێ بچەسپینە.');
-  B.grp('ts','بەستەرێن سەری','بەستەرێن سەری دوو ترۆسان ب ئێک ڕادگرن، ل سەر گرێیێن ژورێ.');
-  B.grp('dk','ڕێگە (دێک)','عودێن ڕێگەی ل سەر تیرێن بنێ نێزیک ئێک بچەسپینە.');
-  for(const[gk,y]of[['t1',y1],['t2',y2]]){
-   const m=(P1,P2)=>B.add(gk,'main',[P1[0],y,P1[1]],[P2[0],y,P2[1]],[0,1,0]);
-   for(let i=0;i<n;i++)m(B_(i),B_(i+1));
+  const zb=dt+w/2,zt=zb+Hh; // بنێ ترۆسێ ل سەر دێکی یە
+  const B_=i=>[i*pw,zb],Tn=(i)=>[(type==='warren'?i+.5:i)*pw,zt];
+  B.grp('dk','ڕێگە (دێک)','ئێکەم عودێن ڕێگەی ب پانیا پردی نێزیک ئێک ل سەر ڕووەکێ تەخت بچەسپینە؛ ئەڤە بنگەهێ ترۆسان یە.');
+  B.grp('t1','ترۆسا ئێکێ — چینا ناڤخۆیی','تەنێ وەتەر و ستوونان (چینا ئێکێ) ل سەر پلانا چاپکری ب ڕێکا نێزیک نێزیک چێکە: وەترێ بنێ و سەری، پاشی ستوونێن ستووی د ناڤبەرا وان دا. ئەڤان ل سەر دێکی دانە.');
+  B.grp('t1d','ترۆسا ئێکێ — لار (چینا دەرڤە)','عودێن لار ل سەر ڕووێ ناڤخۆیی یێ چینا ئێکێ بچەسپینە (ڕووبەر ل سەر ڕووبەری)؛ ئەڤ چینا دووێ یە و دەرچوون د ناڤبەرا عودان دا نینە.');
+  B.grp('t2','ترۆسا دووێ — چینا ناڤخۆیی','ڕەخێ دووێ ب هەمان ڕێکا ترۆسا ئێکێ چێکە (وەتەر و ستوونان).');
+  B.grp('t2d','ترۆسا دووێ — لار (چینا دەرڤە)','لارێن ڕەخێ دووێ ل سەر ڕووێ ناڤخۆیی بچەسپینە.');
+  B.grp('ts','بەستەرێن سەری','بەستەرێن سەری ل سەر وەترێن سەری دانە دا دوو ترۆسان ب ئێک ڕابگرن.');
+  for(let j=0,nD=Math.ceil(span/dw);j<nD;j++){const x=(j+.5)*dw;B.add('dk','sec',[x,0,dt/2],[x,Wd,dt/2],[0,0,1])}
+  for(const[gk,gd,yc,sg]of[['t1','t1d',t/2,1],['t2','t2d',Wd-t/2,-1]]){
+   const used=[],kk=q=>q[0].toFixed(2)+','+q[1].toFixed(2);
+   const ch=(P1,P2)=>B.add(gk,'main',[P1[0],yc,P1[1]],[P2[0],yc,P2[1]],[0,1,0]);
+   const dg=(P1,P2)=>{let L=0;const a=kk(P1),b=kk(P2);while(used.some(u=>u.L===L&&(u.k.includes(a)||u.k.includes(b))))L++;used.push({L,k:[a,b]});const yd=yc+sg*t*(1+L);B.add(gd,'main',[P1[0],yd,P1[1]],[P2[0],yd,P2[1]],[0,1,0])};
+   const vt=i=>{const x=type==='warren'?Tn(i)[0]:i*pw;if(Hh-w>1)B.add(gk,'main',[x,yc,zb+w/2],[x,yc,zt-w/2],[0,1,0])};
+   for(let i=0;i<n;i++)ch(B_(i),B_(i+1));
    if(type==='warren'){
-    for(let i=0;i<n-1;i++)m(Tn(i),Tn(i+1));
-    for(let i=0;i<n;i++){m(B_(i),Tn(i));m(Tn(i),B_(i+1))}
+    for(let i=0;i<n-1;i++)ch(Tn(i),Tn(i+1));
+    for(let i=0;i<n;i++){dg(B_(i),Tn(i));dg(Tn(i),B_(i+1))}
    }else{
-    for(let i=1;i<n-1;i++)m(Tn(i),Tn(i+1));
-    m(B_(0),Tn(1));m(B_(n),Tn(n-1));
-    for(let i=1;i<n;i++)m(B_(i),Tn(i));
+    for(let i=1;i<n-1;i++)ch(Tn(i),Tn(i+1));
+    dg(B_(0),Tn(1));dg(B_(n),Tn(n-1));
+    for(let i=1;i<n;i++)vt(i);
     const hf=n/2;
-    for(let i=1;i<hf;i++){if(type==='pratt')m(Tn(i),B_(i+1));else m(B_(i),Tn(i+1))}
-    for(let i=hf+1;i<n;i++){if(type==='pratt')m(Tn(i),B_(i-1));else m(B_(i),Tn(i-1))}
+    for(let i=1;i<hf;i++){if(type==='pratt')dg(Tn(i),B_(i+1));else dg(B_(i),Tn(i+1))}
+    for(let i=hf+1;i<n;i++){if(type==='pratt')dg(Tn(i),B_(i-1));else dg(B_(i),Tn(i-1))}
    }}
-  for(let i=0;i<=n;i++)B.add('fb','main',[i*pw,0,z0],[i*pw,Wd,z0],[0,0,1]);
   const tops=type==='warren'?[...Array(n).keys()]:[...Array(n-1).keys()].map(i=>i+1);
-  for(const i of tops){const x=Tn(i)[0];B.add('ts','main',[x,0,z0+Hh],[x,Wd,z0+Hh],[0,0,1])}
-  const zd=z0+w/2+dt/2,nD=Math.ceil(span/dw);
-  for(let j=0;j<nD;j++){const x=(j+.5)*dw;B.add('dk','sec',[x,0,zd],[x,Wd,zd],[0,0,1])}
+  for(const i of tops){const x=Tn(i)[0];B.add('ts','main',[x,0,zt+w/2+t/2],[x,Wd,zt+w/2+t/2],[0,0,1])}
+  notes.push('ترۆس ب چەند چینان دروست دبیت: وەتەر و ستوون (چینا ناڤخۆیی) ل سەر دێکی، و لار ل سەر ڕووێ وان؛ لارێن ل گرێیەکێ دا ئێک دگەهن د چینێن جیاواز دانە دا تێکەل نەبن. ستووریا هەر عودەکی '+fmt(t,1)+' mm ێ.');
   notes.push(`دەڤەر: ${fmt(pw)} مم (مۆدێل) — ${fmt(pw*proj.scale/1000,2)} م ب ڕاستی`);
  }
  proj.parts=B.parts;proj.groups=B.groups;proj.notes=notes}
@@ -844,6 +848,7 @@ function printSheets(o){const html=buildSheets(o);if(!html){toast('ماکێتە�
 
 /* ===== editing tools: multi-select, clipboard, transform, align, menus, shortcuts ===== */
 Object.assign(IC,{
+ check2:'<path d="M4 12l5 5L20 6"/>',
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  lock:'<rect width="14" height="9" x="5" y="11" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  unlock:'<rect width="14" height="9" x="5" y="11" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
@@ -963,7 +968,7 @@ function editMenu(){const n=selIds().length,has=!!S.proj&&parts().length>0;menuS
  ['undo','پاشڤە',undo],['redo','پێشڤە',redo],'-',
  ['scissors','بڕین',cutSel,!n],['copy','کۆپی',copySel,!n],['file','لکاندن',pasteSel,!clip.length],['copy','دووبارەکرن',dupSel,!n],'-',
  ['trash','ژێبرنا هەلبژارتی',delSel,!n],['trash','ژێبرنا هەمیان',deleteAll,!has],'-',
- ['all','هەلبژارتنا هەمیان',selectAll,!has],['pointer','ڤەگێڕانا هەلبژارتنێ',invertSel,!has],['x','نەهەلبژارتن',clearSel,!n],'-',
+ ['all','هەلبژارتنا هەمیان',selectAll,!has],['check','پشکنینا تێکەلبوونا عودان',()=>checkOverlaps(true),!has],['pointer','ڤەگێڕانا هەلبژارتنێ',invertSel,!has],['x','نەهەلبژارتن',clearSel,!n],'-',
  ['group','کومکرن',groupSel,n<2],['group','ڤەکرنا کومکرنێ',ungroupSel,!n],['lock','قفلکرن',()=>lockSel(true),!n],['unlock','ڤەکرنا قفلی',()=>lockSel(false),!n],['eyeoff','ڤەشارتن',hideSel,!n],['eye','پیشاندانا هەمیان',showAll,!has]])}
 function viewMenu(){const t3=S.view==='3d';menuSheet('پیشاندان',[
  ['zin','مەزنکرن',()=>{t3?(cam.dist=Math.max(5,cam.dist/1.25)):(c2.z*=1.25);redraw()}],['zout','بچووککرن',()=>{t3?(cam.dist*=1.25):(c2.z/=1.25);redraw()}],['fit','هەمی ل شاشێ',()=>{fitView();redraw()}],['fit','ل سەر هەلبژارتی',fitSel,!selIds().length],'-',
@@ -1030,6 +1035,26 @@ function guideHTML(proj){const tol=proj&&proj.opts&&proj.opts.tol>=0?proj.opts.t
 function guideSheet(){sheet([h('div',{html:guideHTML(S.proj||{})}),h('button',{class:'btn',style:'margin-top:10px;width:100%',onclick:closeSheet},'داخستن')])}
 const _ri=renderInfo;renderInfo=function(){_ri();const p=selPart(),host=$('#infoHost');if(!host||!p||!p.nt||!p.nt.length||S.step!=null||selIds().length>1)return;
  host.append(h('div',{class:'info'},h('b',null,'شقێن ڤی عودی'),...p.nt.map(n=>h('div',{class:'mut num',style:'direction:ltr;text-align:left'},`${n.end==='a'?'A':'B'} · ${fmt(n.len,2)} × ${fmt(n.depth,2)} mm · ${n.side==='top'?'top':'bottom'}`)),h('div',{class:'mut'},'ورقا «شق» ببینە بۆ ڕێکا ببڕینێ.')))};
+
+/* ===== interference check (parts passing through each other) ===== */
+function obbOverlap(A,B,eps){const ax=[A.d,A.u,A.v,B.d,B.u,B.v];
+ for(const x of[A.d,A.u,A.v])for(const y of[B.d,B.u,B.v]){const c=V.cross(x,y);if(V.len(c)>1e-6)ax.push(V.norm(c))}
+ const T=V.sub(B.cen,A.cen),ha=[A.len/2,A.t/2,A.w/2],hb=[B.len/2,B.t/2,B.w/2];
+ for(const a of ax){const ra=Math.abs(V.dot(A.d,a))*ha[0]+Math.abs(V.dot(A.u,a))*ha[1]+Math.abs(V.dot(A.v,a))*ha[2];
+  const rb=Math.abs(V.dot(B.d,a))*hb[0]+Math.abs(V.dot(B.u,a))*hb[1]+Math.abs(V.dot(B.v,a))*hb[2];
+  if(Math.abs(V.dot(T,a))>=ra+rb-eps)return false}
+ return true}
+function findOverlaps(proj,eps=.3){const ps=proj.parts,bx=ps.map(boxOf),out=[],gl=!!(proj.opts&&proj.opts.glueless);
+ const bb=bx.map(b=>{const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(const c of b.c)for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],c[i]);mx[i]=Math.max(mx[i],c[i])}return{mn,mx}});
+ for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){
+  if(gl&&ps[i].nt&&ps[j].nt)continue; // corner notches are intentional
+  const a=bb[i],b=bb[j];if(a.mx[0]-eps<b.mn[0]||b.mx[0]-eps<a.mn[0]||a.mx[1]-eps<b.mn[1]||b.mx[1]-eps<a.mn[1]||a.mx[2]-eps<b.mn[2]||b.mx[2]-eps<a.mn[2])continue;
+  if(obbOverlap(bx[i],bx[j],eps))out.push([ps[i].id,ps[j].id])}
+ return out}
+function checkOverlaps(show){if(!S.proj||!S.proj.parts.length){toast('ماکێتەک نینە');return[]}const o=findOverlaps(S.proj);
+ if(show){if(!o.length)toast('چ عود د ناڤ ئێک دا نەچوون ✓');else{setSel([...new Set(o.flat())]);toast(o.length+' جووتێن عودان د ناڤ ئێک دا چوون (هاتنە هەلبژارتن)')}}
+ return o}
+window.__T.findOverlaps=findOverlaps;window.__T.checkOverlaps=checkOverlaps;
 
 </script>
 </body>
