@@ -188,7 +188,8 @@ const PRESET={m1:['Craft sticks',150,19,2],m2:['Popsicle sticks',114,10,2],m3:['
 const DEF_MATS=()=>Object.keys(PRESET).map(id=>({id,name:PRESET[id][0],L:PRESET[id][1],W:PRESET[id][2],T:PRESET[id][3],qty:null,price:null,est:true}));
 let S={mats:DEF_MATS(),proj:null,checks:{},saved:[],tab:'tpl',view:'3d',tool:'sel',sel:null,snap:5,drawMat:null,level:0,step:null,under:null};
 let mem={};
-function load(){try{const j=localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o.mats){S.mats=o.mats;S.mats.forEach(m=>{const p=PRESET[m.id];if(p&&m.name===p[0]){if(m.L==null&&m.W==null&&!m.est){m.L=p[1];m.W=p[2];m.est=true}if(m.est&&m.T==null)m.T=p[3]}})}S.proj=o.proj||null;S.checks=o.checks||{};S.saved=o.saved||[];if(o.snap)S.snap=o.snap}}catch(e){}}
+function fillPreset(m){const p=PRESET[m.id];if(!p||m.name!==p[0])return;let ch=false;['L','W','T'].forEach((k,i)=>{if(m[k]==null||!(m[k]>0)){m[k]=p[i+1];ch=true}});if(ch)m.est=true}
+function load(){try{const j=localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o.mats){S.mats=o.mats;S.mats.forEach(fillPreset)}S.proj=o.proj||null;S.checks=o.checks||{};S.saved=o.saved||[];if(o.snap)S.snap=o.snap}}catch(e){}}
 let saveT=0;
 function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify({mats:S.mats,proj:S.proj,checks:S.checks,saved:S.saved,snap:S.snap}))}catch(e){}};if(now)f();else saveT=setTimeout(f,300)}
 const mat=id=>S.mats.find(m=>m.id===id)||null;
@@ -603,7 +604,7 @@ function paramsSheet(tpl,edit){const T=TPL[tpl]||{F:[],roles:[['main','عود']]
   for(const[r]of T.roles)np.roles[r]=$('#r_'+r).value;if(!np.roles.sec)np.roles.sec=np.roles.main;
   for(const f of T.F){const el=$('#f_'+f.key);const v=num(el.value);if(v==null||v<f.min||v>f.max)return fail(`«${f.label}» دڤێت ل ناڤبەرا ${f.min} و ${f.max} بیت`);np.p[f.key]=f.type==='bool'?(v?1:0):v}
   if(tpl==='free'){np.parts=pr.parts;np.groups=pr.groups}
-  else{try{genProject(np)}catch(e){if(String(e.message).startsWith('dims:'))return fail('قیاسێن ئەڤان عودان نەهاتینە نڤیسین: '+e.message.slice(5)+' — تەبا «عودێن من» ڤەکە');return fail('خەلەتی: '+e.message)}}
+  else{try{[...new Set(Object.values(np.roles))].forEach(id=>{const m=S.mats.find(x=>x.id===id);if(m)fillPreset(m)});save();genProject(np)}catch(e){if(String(e.message).startsWith('dims:'))return fail('قیاسێن ئەڤان عودان نەهاتینە نڤیسین: '+e.message.slice(5)+' — تەبا «عودێن من» ڤەکە');return fail('خەلەتی: '+e.message)}}
   const go=()=>{S.proj=np;S.sel=null;S.step=null;resetHist();save(true);closeSheet();setTab('studio');toast(tpl==='free'?'پێڤەر هاتە نویکرن':'ماکێت هاتە چێکرن: '+np.parts.length+' عود')};
   if(edit&&pr.custom&&tpl!=='free')ask('پشتڕاستکرن','ماکێتێ ڤە دێ ژ نوی ڤە هێتە چێکرن و دەستکارییێن تە دێ ژێچن.','بەردەوام بە',go,true);else go()}},edit?'جێبەجێکرن':'چێکرن'),h('button',{class:'btn',onclick:closeSheet},'پاشگەزبوون')));
  function fail(m){err.textContent=m;err.style.display='block';err.scrollIntoView({block:'nearest'});return false}
