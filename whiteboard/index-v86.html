@@ -6026,8 +6026,9 @@ const WL86=(()=>{const T=(k,a,e)=>L(k,a,e);
 /* ---- 2) pull from the Tasks page: next exam + the next school day's homework, with «open the lesson» ---- */
 const TK86=(()=>{const T=(k,a,e)=>L(k,a,e);let cache=null,at=0;
   async function data(){if(cache&&Date.now()-at<60000)return cache;let d=null;
-    for(const u of [SITE86.base+'tasks-data.json',SITE86.raw+'tasks-data.json']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(r.ok){d=await r.json();break}}catch(e){}}
-    if(!d)for(const u of [SITE86.base+'index.html',SITE86.raw+'index.html']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(r.ok){d=parseIndex(await r.text());if(d)break}}catch(e){}}
+    /* the live Tasks page (index.html) stays the source until tasks-data.json replaces it; the data file is the fallback */
+    for(const u of [SITE86.base+'index.html',SITE86.raw+'index.html']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(r.ok){d=parseIndex(await r.text());if(d)break}}catch(e){}}
+    if(!d)for(const u of [SITE86.base+'tasks-data.json',SITE86.raw+'tasks-data.json']){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(r.ok){d=await r.json();break}}catch(e){}}
     if(d){cache=d;at=Date.now()}return d}
   function line(s,start){const a=s.indexOf(start);if(a<0)return'';const b=s.indexOf('\n',a);return s.slice(a,b<0?undefined:b)}
   function parseIndex(s){const a=s.indexOf('var TIMETABLE'),b=s.indexOf('var DAYN');if(a<0||b<a)return null;
