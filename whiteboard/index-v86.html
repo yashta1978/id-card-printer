@@ -4161,7 +4161,7 @@ const LESSONS=(()=>{const T=(k,a,e)=>L(k,a,e);
     try{const hw=await homework(g[0]);if(!hw.length){list.replaceChildren(el('p',{class:'note'},T('','لم أجد واجباً مسجلاً لها.','No homework found.')));return}
       list.replaceChildren(...hw.map(h=>btn(h.title,()=>{MODAL.close();loadBook(g,h)},'lv-pick')))}catch(e){list.replaceChildren(el('p',{class:'note'},'⚠ '+T('','تعذّر الاتصال بمشروع الدروس','Could not reach the lessons')+' ('+(e&&e.message||e)+')'))}}
   async function loadBook(g,h){toast('…',2000);let D=null;try{D=parseD(await txt(h.href))}catch(e){toast('⚠ '+(e&&e.message||e),4000);return}
-    if(!D||!(D.L||D.EX||D.pages)){dlg(h.title,[el('p',{class:'note'},T('','هذا الكتاب بصيغة مختلفة لم أدعمها بعد.','This book uses another format — not supported yet.'))],[btn(T('','رجوع','Back'),()=>{MODAL.close();pickBook(g)})]);return}
+    if(!D||!(D.L||D.EX||D.pages)){/* v86: a lesson that is not a page book opens on the board as a working lesson */MODAL.close();try{WL86.open(h.href,h.title)}catch(e){dlg(h.title,[el('p',{class:'note'},T('','هذا الكتاب بصيغة مختلفة لم أدعمها بعد.','This book uses another format — not supported yet.'))],[btn(T('','رجوع','Back'),()=>{MODAL.close();pickBook(g)})])}return}
     pendCtx={g,h,D};if(here){ctx={g,h,D,pages:S.pages,id:BOARD.id};here=false}menu(g,h,D)}
   /* ---- v64: choose by daily homework / exam / chapter / whole lesson / page count ---- */
   const dg=t=>String(t==null?'':t).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776);
